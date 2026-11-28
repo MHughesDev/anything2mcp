@@ -402,6 +402,12 @@ opaque_id! {
 }
 
 opaque_id! {
+    /// One autonomy grant a person made: a level at a scope until an expiry
+    /// (spec section 227).
+    pub struct GrantId: "grant", "g";
+}
+
+opaque_id! {
     /// One recorded policy decision.
     pub struct DecisionId: "decision", "d";
 }
