@@ -457,6 +457,16 @@ impl World {
             .await
     }
 
+    /// The same call, made by the person at the command line: what a
+    /// secret is stored through, since no secret's value is taken from an
+    /// agent at the MCP door (decision 0496, point 4).
+    pub(super) async fn as_person(&self, action: &str, input: Json) -> Response {
+        let person = Caller::new(self.caller.principal.clone(), FrontDoor::Command, false);
+        self.kernel
+            .dispatch(Request::new(action, input, person))
+            .await
+    }
+
     pub(super) async fn ok(&self, action: &str, input: Json) -> Json {
         let response = self.call(action, input).await;
         assert!(response.ok, "{action}: {:?}", response.error);
@@ -1359,7 +1369,7 @@ async fn a_planted_secret_appears_in_no_result() {
     // released as a secret: the customer's name of one order.
     let secret = "Example Customer One";
     let stored = world
-        .call(
+        .as_person(
             "secret.set",
             json!({"name": "example_password", "value": secret}),
         )

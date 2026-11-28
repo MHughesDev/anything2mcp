@@ -168,7 +168,7 @@ async fn a_piece_that_holds_a_registered_secret_is_left_out_of_the_export_and_na
     // registered as a secret after the read was kept.
     let run = world.read_an_order().await;
     let stored = world
-        .call(
+        .as_person(
             "secret.set",
             json!({"name": "example_export_secret", "value": "Example Customer One"}),
         )

@@ -37,10 +37,6 @@ impl World {
         caller
     }
 
-    async fn as_person(&self, action: &str, input: Json) -> Response {
-        self.call_as(&self.person(), action, input).await
-    }
-
     async fn readers(&self) -> Response {
         self.as_person(
             "toolset.create",

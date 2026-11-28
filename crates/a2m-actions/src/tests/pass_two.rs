@@ -221,7 +221,7 @@ async fn a_capture_before_the_committing_step_is_stored_first_and_a_secret_in_it
     .await;
     let secret = "secret-for-tests-capture-7";
     let stored = world
-        .call(
+        .as_person(
             "secret.set",
             json!({"name": "example_capture_secret", "value": secret}),
         )
