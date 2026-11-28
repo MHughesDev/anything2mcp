@@ -5,8 +5,8 @@
 //! served is small: the handshake and `ping` of revision 2025-11-25,
 //! `server/discover` and `subscriptions/listen` of revision 2026-07-28,
 //! and `tools/list`, `tools/call`, `resources/templates/list`,
-//! `resources/list`, and `resources/read` in both. Everything else is an
-//! unknown method.
+//! `resources/list`, `resources/read`, `prompts/list`, and `prompts/get` in
+//! both. Everything else is an unknown method.
 //!
 //! A result of the stateless revision says its type and names the server
 //! in its `_meta`; a result of the handshake revision carries neither. A
@@ -27,6 +27,7 @@ use tokio::task::JoinHandle;
 
 use crate::codes;
 use crate::http::{Answer, error_message, rpc_error};
+use crate::prompts;
 use crate::resources;
 use crate::settings::Revision;
 use crate::tools::{Asker, Called, Core, Following, Follows, KEY_META, Rendered, Route, ToolEntry};
@@ -49,46 +50,22 @@ fn server_info() -> Json {
 
 /// A capability is named only when it is served. Resources are read in
 /// both revisions; only the stateless one subscribes to them, through
-/// `subscriptions/listen` (decision 0478).
+/// `subscriptions/listen` (decision 0478). Prompts are served in both
+/// (decision 0496); their list never changes while the server runs.
 fn capabilities(stateless: bool) -> Json {
     if stateless {
-        json!({"tools": {}, "resources": {"subscribe": true}})
+        json!({"tools": {}, "resources": {"subscribe": true}, "prompts": {}})
     } else {
-        json!({"tools": {}, "resources": {}})
+        json!({"tools": {}, "resources": {}, "prompts": {}})
     }
 }
 
+/// The instructions of this endpoint's toolset, made from the guides and
+/// the registry, so that every tool they name is one this toolset lists
+/// and the fields they give `a2m_action_run` are its schema's (decisions
+/// 0219 and 0496).
 fn instructions(core: &Core) -> String {
-    instructions_for(
-        core.toolset.as_str(),
-        &action_run_fields(core.kernel.actions()),
-    )
-}
-
-/// The input fields of `action.run`, as the registry defines them: the
-/// instructions name these and no others, so they cannot say one thing
-/// and the schema another (decision 0219).
-fn action_run_fields(registry: &a2m_actions::ActionRegistry) -> Vec<String> {
-    registry
-        .find("action.run")
-        .map(|def| {
-            def.input
-                .fields
-                .iter()
-                .map(|field| field.name.clone())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// The instructions of a toolset, naming the fields of `a2m_action_run`
-/// as `fields` gives them.
-fn instructions_for(toolset: &str, fields: &[String]) -> String {
-    let named: Vec<String> = fields.iter().map(|field| format!("`{field}`")).collect();
-    format!(
-        "The `{toolset}` toolset of Anything2MCP. Every tool is deterministic: the same input does the same thing. A failed call answers with one JSON object as text: class, code, message, fix, and retry_safe; do what `fix` says. A write waits for a person's approval and says so in its result. A result's `next` names the call to make next: call its `tool` with its `args`, exactly as given. An action whose own tool is not listed here is called through `a2m_action_run`, whose arguments are {}: the action's name, and the action's own input. A tool that is not listed is found with `a2m_tool_search` and called with `a2m_tool_call`.",
-        named.join(" and ")
-    )
+    a2m_actions::instructions(core.kernel.actions(), core.builtin)
 }
 
 /// A result as the revision of its request wants it.
@@ -149,6 +126,8 @@ pub(crate) async fn serve(
         ("resources/templates/list", _) => resources::templates(core, id, stateless),
         ("resources/list", _) => resources::list(id, stateless),
         ("resources/read", _) => resources::read(core, &asker, params, id, stateless).await,
+        ("prompts/list", _) => prompts::list(params, id, stateless),
+        ("prompts/get", _) => prompts::get(core, params, id, stateless),
         ("subscriptions/listen", true) => resources::listen(core, asker, params, id).await,
         _ => unknown_method(id),
     }
@@ -498,35 +477,39 @@ async fn followed(core: &Core, following: &mut Option<Following>, asker: &Asker)
 
 #[cfg(test)]
 mod instruction_tests {
-    use super::*;
+    use a2m_actions::{ActionRegistry, BuiltInToolset};
 
     /// The instructions and the schema of `a2m_action_run` say one thing:
-    /// every name the sentence about it gives in backticks, other than a
-    /// tool's, is a field of `action.run`, and every field is named.
+    /// every name the sentence about its arguments gives in backticks,
+    /// other than a tool's, is a field of `action.run`, and every field is
+    /// named, in the instructions of each toolset.
     #[test]
     fn the_instructions_name_the_fields_the_action_run_schema_takes() {
-        let registry = a2m_actions::ActionRegistry::kernel_only();
-        let fields = action_run_fields(&registry);
-        assert!(fields.contains(&"action".to_owned()), "{fields:?}");
-        assert!(fields.contains(&"input".to_owned()), "{fields:?}");
-        let text = instructions_for("use", &fields);
-        let sentence = text
-            .split(". ")
-            .find(|sentence| sentence.contains("through `a2m_action_run`"))
-            .unwrap();
-        let named: Vec<&str> = sentence
-            .split('`')
-            .skip(1)
-            .step_by(2)
-            .filter(|name| !name.starts_with("a2m_"))
-            .collect();
-        let mut sorted_named = named.clone();
-        sorted_named.sort_unstable();
-        let mut sorted_fields: Vec<&str> = fields.iter().map(String::as_str).collect();
-        sorted_fields.sort_unstable();
-        assert_eq!(sorted_named, sorted_fields, "{sentence}");
-        // The schema refuses what the sentence once named, `args`.
+        let registry = ActionRegistry::kernel_only();
         let def = registry.find("action.run").unwrap();
+        let fields: Vec<&str> = def.input.fields.iter().map(|f| f.name.as_str()).collect();
+        assert!(fields.contains(&"action"), "{fields:?}");
+        assert!(fields.contains(&"input"), "{fields:?}");
+        for toolset in [BuiltInToolset::Use, BuiltInToolset::Build] {
+            let text = a2m_actions::instructions(&registry, toolset);
+            let sentence = text
+                .lines()
+                .flat_map(|line| line.split(". "))
+                .find(|sentence| sentence.contains("whose arguments are"))
+                .unwrap();
+            assert!(sentence.contains("`a2m_action_run`"), "{sentence}");
+            let mut named: Vec<&str> = sentence
+                .split('`')
+                .skip(1)
+                .step_by(2)
+                .filter(|name| !name.starts_with("a2m_"))
+                .collect();
+            named.sort_unstable();
+            let mut sorted_fields = fields.clone();
+            sorted_fields.sort_unstable();
+            assert_eq!(named, sorted_fields, "{sentence}");
+        }
+        // The schema refuses what the sentence once named, `args`.
         assert!(def.input.fields.iter().all(|field| field.name != "args"));
     }
 }

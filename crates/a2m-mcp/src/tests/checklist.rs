@@ -199,7 +199,7 @@ async fn checklist(world: &World, wire: &mut Wire) {
             "{via} asked {asked}: {answer}"
         );
         let served: Vec<&String> = result["capabilities"].as_object().unwrap().keys().collect();
-        assert_eq!(served, ["resources", "tools"], "{answer}");
+        assert_eq!(served, ["prompts", "resources", "tools"], "{answer}");
         assert!(result["capabilities"]["tools"].get("listChanged").is_none());
         // A stateless server holds no stream for the handshake revision to
         // be told on: its resources are read, never subscribed to.

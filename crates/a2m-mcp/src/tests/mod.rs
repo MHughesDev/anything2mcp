@@ -14,6 +14,7 @@ mod engine;
 mod checklist;
 mod door;
 mod lost;
+mod prompts;
 mod resources;
 mod wire;
 mod world;
