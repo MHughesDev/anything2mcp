@@ -43,6 +43,7 @@ The danger is the agent itself. Text from a wrapped system reaches the agent, an
 ## What was inferred
 
 - `trusted` decides reversibility from the operation's declared effect class: `irreversible` asks; every other write class runs. A write whose hazard is above `none` is treated as irreversible for this purpose, because a hazard is a claim that harm cannot be taken back.
+- **Rule 3 still decides an irreversible write.** Rule 3 says an operation declared `irreversible` is approved by a person as that. So at every level, `full` included, an irreversible write, and a write whose hazard is above `none`, waits for a person; `full` runs every other write and publishes without asking. The decision core keeps that answer in one place, so that if the owner rules that a scoped, expiring `full` grant is the approval "as that", it changes there and nowhere else.
 - `dry-run` is a level, not a mode of the engine: what it sends is what `ask` would send before approval, and nothing after.
 - A grant from the administrator's file is scoped and expires like any other; the file may name no grant longer than its own expiry setting allows.
 - The decision does not loosen rule 10: autonomy is never a go-ahead to write against a real business application from this repository's tests.
