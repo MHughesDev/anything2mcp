@@ -14,6 +14,7 @@ use a2m_core::{
 use a2m_expr::Bindings;
 use serde::Serialize;
 
+use crate::autonomy::{AUTONOMY_RULES, Autonomy, AutonomyFact, AutonomyOutcome, AutonomyStep};
 use crate::failure;
 use crate::model::{
     ActingFor, ActionName, ActionRef, Context, IdentityKind, ModuleName, PrincipalKind,
@@ -215,9 +216,59 @@ impl Verdict {
     }
 }
 
-/// Decides one request against one set. Pure: the same set and the same
-/// request give the same verdict.
+/// Decides one request against one set, with no autonomy grant: the level
+/// `ask`, which changes no answer. Pure: the same set and the same request
+/// give the same verdict.
 pub(crate) fn evaluate(set: &Compiled, request: &Request) -> Verdict {
+    evaluate_with(set, request, &AutonomyFact::none())
+}
+
+/// Decides one request against one set, with the autonomy level in force
+/// as one more fact. Pure: the same set, request, and fact give the same
+/// verdict.
+///
+/// The level speaks only to `WriteWithoutPerson` about a write, and only
+/// after the guardrails and the toolsets: where the level lets the write
+/// run without a person, it is a permit, which any forbid outweighs; where
+/// the level is `read-only` or `dry-run`, or a limit says `stop`, the
+/// write is refused, even one a pre-approval rule would let through. Under
+/// `ask` the verdict is the one the set alone gives.
+pub(crate) fn evaluate_with(set: &Compiled, request: &Request, autonomy: &AutonomyFact) -> Verdict {
+    let about_a_write = request.question == Question::WriteWithoutPerson
+        && request.context.effect != EffectClass::Read;
+    let step =
+        about_a_write.then(|| autonomy.step(request.context.effect, request.context.hazard, false));
+    let verdict = decide_by_set(set, request, step.as_ref());
+    match step {
+        Some(step) => narrowed_by_autonomy(verdict, &step),
+        None => verdict,
+    }
+}
+
+/// What a level that does not let a write run makes of the set's verdict.
+fn narrowed_by_autonomy(verdict: Verdict, step: &AutonomyStep) -> Verdict {
+    // A refusal stands as it is: the level never loosens one.
+    if verdict.refusal.is_some() {
+        return verdict;
+    }
+    match step.outcome {
+        AutonomyOutcome::Refuse | AutonomyOutcome::Preview => Verdict {
+            answer: Answer::Deny,
+            rules: vec![step.rule()],
+            refusal: Autonomy::refusal(step),
+        },
+        // A limit that dropped the write to `ask` is named beside the rules
+        // that make it wait.
+        AutonomyOutcome::Ask if step.limit.is_some() && verdict.answer == Answer::Deny => {
+            let mut rules = verdict.rules;
+            rules.push(step.rule());
+            Verdict { rules, ..verdict }
+        }
+        AutonomyOutcome::Ask | AutonomyOutcome::Run => verdict,
+    }
+}
+
+fn decide_by_set(set: &Compiled, request: &Request, step: Option<&AutonomyStep>) -> Verdict {
     let settings = &set.layers.settings;
     let forbids: Vec<&Guardrail> = GUARDRAILS
         .iter()
@@ -245,6 +296,19 @@ pub(crate) fn evaluate(set: &Compiled, request: &Request) -> Verdict {
             rules,
             refusal: None,
         },
+        // The level a person granted lets this write run without a person:
+        // a permit, bound to one run and one diff as a pre-approval is.
+        Ok(_)
+            if step.is_some_and(|step| step.outcome == AutonomyOutcome::Run)
+                && request.run.is_some()
+                && request.diff_hash.is_some() =>
+        {
+            Verdict {
+                answer: Answer::Allow,
+                rules: step.map(AutonomyStep::rule).into_iter().collect(),
+                refusal: None,
+            }
+        }
         Ok(Permits { effect_too_low, .. }) => Verdict {
             answer: Answer::Deny,
             rules: vec![DEFAULT_DENY.to_owned()],
@@ -427,6 +491,8 @@ pub enum RuleKind {
     PreApproval,
     /// A toolset's narrowing.
     Toolset,
+    /// The autonomy level a person granted, or one of its limits.
+    Autonomy,
     /// A rule of a set this binary can no longer read.
     Unknown,
 }
@@ -438,6 +504,9 @@ pub(crate) fn kind_of(rule: &str) -> RuleKind {
     }
     if BASE_RULES.iter().any(|(id, _)| *id == rule) {
         return RuleKind::Engine;
+    }
+    if AUTONOMY_RULES.iter().any(|(id, _)| *id == rule) {
+        return RuleKind::Autonomy;
     }
     match rule.split_once('.').map(|(kind, _)| kind) {
         Some("grant") => RuleKind::Grant,
@@ -479,7 +548,11 @@ pub(crate) fn describe(set: Option<&Compiled>, rule: &str) -> String {
     if let Some(guardrail) = GUARDRAILS.iter().find(|g| g.id == rule) {
         return guardrail.says.to_owned();
     }
-    if let Some((_, says)) = BASE_RULES.iter().find(|(id, _)| *id == rule) {
+    if let Some((_, says)) = BASE_RULES
+        .iter()
+        .chain(AUTONOMY_RULES)
+        .find(|(id, _)| *id == rule)
+    {
         return (*says).to_owned();
     }
     if rule == toolset::UNKNOWN_TOOLSET {
@@ -671,11 +744,15 @@ mod tests {
         PrincipalId, RunId, Sensitivity, TargetName, WorkspaceId,
     };
 
-    use super::{Answer, GUARDRAILS, evaluate, guardrails_digest};
+    use super::{
+        Answer, GUARDRAILS, RuleKind, describe, evaluate, evaluate_with, guardrails_digest, kind_of,
+    };
+    use crate::autonomy::{AtLimit, AutonomyFact, EffectiveLevel, Resolution, ScopeKind};
     use crate::failure::{
         APPROVAL_REFUSED, EFFECT_TOO_HIGH, IDENTITY_NOT_ALLOWED, NOT_GRANTED,
         POLICY_EVALUATION_FAILED,
     };
+    use crate::model::ToolsetName;
     use crate::model::{
         ActingFor, ActionName, ActionRef, Context, IdentityKind, ModuleName, OptionName,
         PrincipalKind, PrincipalRef, Question, Request, Resource, Role, RunRef, ToolRef,
@@ -1470,5 +1547,248 @@ mod tests {
         assert!(!report.ok());
         assert_eq!(report.failed[0].name, "a viewer writes");
         assert_eq!(report.failed[0].got, Answer::Deny);
+    }
+
+    fn at_level(level: a2m_core::AutonomyLevel) -> AutonomyFact {
+        AutonomyFact {
+            effective: EffectiveLevel {
+                level,
+                grant: Some(a2m_core::GrantId::from_bytes([9; 16])),
+                scope: ScopeKind::Default,
+                reason: Resolution::Narrowest,
+            },
+            ..AutonomyFact::none()
+        }
+    }
+
+    fn unattended(effect: EffectClass, hazard: Hazard) -> Request {
+        let mut context = context(effect);
+        context.hazard = hazard;
+        ask(
+            PrincipalRef::person(id(1)),
+            Question::WriteWithoutPerson,
+            tool("example_orders_order_update"),
+            context,
+        )
+    }
+
+    #[test]
+    fn a_level_that_lets_a_write_run_is_a_permit_bound_to_its_run_and_diff() {
+        use a2m_core::AutonomyLevel::{Full, Trusted};
+        let set = local();
+        let write = unattended(EffectClass::Write, Hazard::None);
+        assert_eq!(evaluate(&set.compiled, &write).answer, Answer::Deny);
+        for (level, rule) in [(Trusted, "autonomy.trusted"), (Full, "autonomy.full")] {
+            let verdict = evaluate_with(&set.compiled, &write, &at_level(level));
+            assert_eq!(verdict.answer, Answer::Allow, "{level}");
+            assert_eq!(verdict.rules, [rule]);
+            assert_eq!(kind_of(rule), RuleKind::Autonomy);
+            assert!(describe(None, rule).contains(&format!("`{level}`")));
+        }
+        // Not bound to a run and a diff, the write still waits.
+        let mut unbound = write.clone();
+        unbound.diff_hash = None;
+        let verdict = evaluate_with(&set.compiled, &unbound, &at_level(Full));
+        assert_eq!(verdict.answer, Answer::Deny);
+        assert!(verdict.refusal.is_none());
+        // `trusted` asks for a write with a hazard: the run waits.
+        for hazard in Hazard::ALL.iter().copied().filter(|h| *h != Hazard::None) {
+            let verdict = evaluate_with(
+                &set.compiled,
+                &unattended(EffectClass::Write, hazard),
+                &at_level(Trusted),
+            );
+            assert_eq!(verdict.answer, Answer::Deny, "{hazard}");
+            assert!(verdict.refusal.is_none());
+        }
+        let verdict = evaluate_with(
+            &set.compiled,
+            &unattended(EffectClass::Irreversible, Hazard::None),
+            &at_level(Trusted),
+        );
+        assert_eq!(verdict.rules, ["guardrail.irreversible_needs_a_person"]);
+        assert!(verdict.refusal.is_none());
+    }
+
+    #[test]
+    fn the_guardrails_stand_under_full() {
+        let full = at_level(a2m_core::AutonomyLevel::Full);
+        let set = local();
+        // An irreversible write, and one with a hazard, still wait for a
+        // person: the level is a permit, and a guardrail is a forbid.
+        let irreversible = evaluate_with(
+            &set.compiled,
+            &unattended(EffectClass::Irreversible, Hazard::None),
+            &full,
+        );
+        assert_eq!(irreversible.answer, Answer::Deny);
+        assert_eq!(
+            irreversible.rules,
+            ["guardrail.irreversible_needs_a_person"]
+        );
+        assert!(irreversible.refusal.is_none());
+        let hazard = evaluate_with(
+            &set.compiled,
+            &unattended(EffectClass::Write, Hazard::SendsOutside),
+            &full,
+        );
+        assert_eq!(hazard.rules, ["guardrail.hazard_needs_a_person"]);
+
+        // The settings in force, as forbids, outweigh the level.
+        let with = |change: fn(&mut Settings)| {
+            let mut set = local();
+            change(&mut set.compiled.layers.settings);
+            set
+        };
+        let write = unattended(EffectClass::Write, Hazard::None);
+        let off = with(|settings| settings.pre_approval = false);
+        let waits = evaluate_with(&off.compiled, &write, &full);
+        assert_eq!(waits.rules, ["limit.no_pre_approval"]);
+        assert!(waits.refusal.is_none());
+        let tests_only = with(|settings| settings.writes_outside_tests = false);
+        let refused = evaluate_with(&tests_only.compiled, &write, &full);
+        assert_eq!(refused.refusal.unwrap().code(), &NOT_GRANTED);
+        let ceiling = with(|settings| settings.agent_effect_ceiling = EffectClass::Read);
+        let mut by_an_agent = write.clone();
+        by_an_agent.context.caller_is_agent = true;
+        let refused = evaluate_with(&ceiling.compiled, &by_an_agent, &full);
+        assert_eq!(refused.refusal.unwrap().code(), &EFFECT_TOO_HIGH);
+
+        // A toolset that does not allow writes without a person holds too.
+        let mut layers = BuiltIn::local(id(1), workspace()).layers().clone();
+        layers.toolsets.push(crate::toolset::Toolset {
+            name: ToolsetName::new("build").unwrap(),
+            who: vec![Subject::Anyone],
+            tools: vec![Scope::Pattern("*".to_owned())],
+            max_effect: EffectClass::Irreversible,
+            identity_mode: IdentityKind::PerUserSession,
+            allow_pre_approval: false,
+        });
+        layers.tests.clear();
+        let narrowed = CandidateSet::compile(&layers, DeploymentShape::Local).unwrap();
+        let mut through = write.clone();
+        through.context.toolset = Some(ToolsetName::new("build").unwrap());
+        through.context.identity_mode = Some(IdentityKind::PerUserSession);
+        let verdict = evaluate_with(&narrowed.compiled, &through, &full);
+        assert_eq!(verdict.answer, Answer::Deny);
+        assert!(
+            verdict
+                .rules
+                .iter()
+                .all(|rule| rule.starts_with("toolset.build.")),
+            "{:?}",
+            verdict.rules
+        );
+        // Nor does a level answer any other question.
+        let use_tool = ask(
+            PrincipalRef::person(id(2)),
+            Question::UseTool,
+            tool("example_orders_order_update"),
+            context(EffectClass::Write),
+        );
+        assert_eq!(
+            evaluate_with(&set.compiled, &use_tool, &full),
+            evaluate(&set.compiled, &use_tool)
+        );
+    }
+
+    #[test]
+    fn read_only_and_dry_run_refuse_a_write_even_a_pre_approved_one() {
+        use crate::failure::{AUTONOMY_DRY_RUN, AUTONOMY_READ_ONLY};
+        use a2m_core::AutonomyLevel::{DryRun, ReadOnly};
+        let loose = loosest();
+        let write = unattended(EffectClass::Write, Hazard::None);
+        assert_eq!(evaluate(&loose.compiled, &write).answer, Answer::Allow);
+        for (level, rule, code) in [
+            (ReadOnly, "autonomy.read_only", AUTONOMY_READ_ONLY),
+            (DryRun, "autonomy.dry_run", AUTONOMY_DRY_RUN),
+        ] {
+            for set in [&loose, &local()] {
+                for effect in [EffectClass::Write, EffectClass::Irreversible] {
+                    let verdict = evaluate_with(
+                        &set.compiled,
+                        &unattended(effect, Hazard::None),
+                        &at_level(level),
+                    );
+                    assert_eq!(verdict.answer, Answer::Deny);
+                    assert_eq!(verdict.rules, [rule]);
+                    assert_eq!(verdict.refusal.unwrap().code(), &code);
+                }
+            }
+            // A read is not affected.
+            let read = unattended(EffectClass::Read, Hazard::None);
+            assert_eq!(
+                evaluate_with(&loose.compiled, &read, &at_level(level)),
+                evaluate(&loose.compiled, &read)
+            );
+        }
+        // A refusal the set gives stands as it is.
+        let mut tests_only = loosest();
+        tests_only.compiled.layers.settings.writes_outside_tests = false;
+        let refused = evaluate_with(&tests_only.compiled, &write, &at_level(ReadOnly));
+        assert_eq!(refused.rules, ["limit.writes_only_to_test_records"]);
+    }
+
+    #[test]
+    fn a_limit_drops_a_write_to_ask_or_stops_it() {
+        use crate::failure::AUTONOMY_LIMIT_REACHED;
+        let set = local();
+        let write = unattended(EffectClass::Write, Hazard::None);
+        let mut at_limit = at_level(a2m_core::AutonomyLevel::Full);
+        at_limit.counts.this_run = at_limit.limits.writes_per_run;
+        let waits = evaluate_with(&set.compiled, &write, &at_limit);
+        assert_eq!(waits.answer, Answer::Deny);
+        assert!(waits.refusal.is_none());
+        assert_eq!(
+            waits.rules,
+            ["default.deny", "autonomy.limit.writes_per_run"]
+        );
+        at_limit.limits.at_limit = AtLimit::Stop;
+        let stopped = evaluate_with(&set.compiled, &write, &at_limit);
+        assert_eq!(stopped.rules, ["autonomy.limit.writes_per_run"]);
+        assert_eq!(stopped.refusal.unwrap().code(), &AUTONOMY_LIMIT_REACHED);
+        // A pre-approval rule is the set's own permit, and a limit on the
+        // level does not take it away; `stop` does.
+        let loose = loosest();
+        at_limit.limits.at_limit = AtLimit::DropToAsk;
+        assert_eq!(
+            evaluate_with(&loose.compiled, &write, &at_limit).answer,
+            Answer::Allow
+        );
+    }
+
+    #[test]
+    fn under_ask_every_verdict_is_the_one_the_set_alone_gives() {
+        let ask_grant = at_level(a2m_core::AutonomyLevel::Ask);
+        let mut busy = ask_grant.clone();
+        busy.counts.this_day = u32::MAX;
+        busy.limits.at_limit = AtLimit::Stop;
+        let sets = [local(), loosest()];
+        let questions = [
+            Question::UseTool,
+            Question::WriteWithoutPerson,
+            Question::ActAs,
+            Question::SetOption,
+        ];
+        for set in &sets {
+            for question in questions {
+                for effect in EffectClass::ALL.iter().copied() {
+                    for hazard in Hazard::ALL.iter().copied() {
+                        for bound in [true, false] {
+                            let mut request = unattended(effect, hazard);
+                            request.question = question;
+                            if !bound {
+                                request.run = None;
+                                request.diff_hash = None;
+                            }
+                            let alone = evaluate(&set.compiled, &request);
+                            for fact in [&AutonomyFact::none(), &ask_grant, &busy] {
+                                assert_eq!(evaluate_with(&set.compiled, &request, fact), alone);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

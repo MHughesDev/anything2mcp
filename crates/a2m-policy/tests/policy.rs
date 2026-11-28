@@ -14,8 +14,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use a2m_core::{
-    Digest, EffectClass, Environment, Failure, FailureClass, Hazard, OperationName, PrincipalId,
-    RunId, RunState, TargetName, Timestamp, WorkspaceId,
+    AutonomyLevel, Digest, EffectClass, Environment, Failure, FailureClass, GrantId, Hazard,
+    OperationName, PrincipalId, RunId, RunState, TargetName, Timestamp, WorkspaceId,
 };
 use a2m_ledger::{
     DATABASE_FILE_NAME, Durability, Fence, NewRun, Opened, RetentionClass, Store, StoreConfig,
@@ -24,9 +24,10 @@ use a2m_ledger::{
 use a2m_logs::ManualClock;
 use a2m_policy::{
     APPROVAL_MISSING, APPROVAL_REFUSED, APPROVAL_STALE, ActionName, ActionRef, Answer,
-    ApprovalSurface, ApproveWrites, Approved, BuiltIn, Channel, Context, Decision, Declined, Grant,
-    IdentityKind, KILL_SWITCH_ON, KillScope, KillSwitch, LIMIT_EXCEEDED, LayerChange, LimitCheck,
-    ModuleName, Outcome, POLICY_EVALUATION_FAILED, POLICY_TESTS_FAILED, PRESENCE_REQUIRED, Policy,
+    ApprovalSurface, ApproveWrites, Approved, Autonomy, AutonomyCall, AutonomyFact, AutonomyGrant,
+    AutonomyScope, BuiltIn, Channel, Context, Decision, Declined, Grant, GrantSource, IdentityKind,
+    KILL_SWITCH_ON, KillScope, KillSwitch, LIMIT_EXCEEDED, LayerChange, LimitCheck, ModuleName,
+    Outcome, POLICY_EVALUATION_FAILED, POLICY_TESTS_FAILED, PRESENCE_REQUIRED, Policy,
     PolicyHealth, PolicyLayers, PolicyTest, PreApproval, PresenceCheck, PrincipalKind,
     PrincipalRef, PublishProof, PublishReview, Question, Quota, Request, Resource, Role,
     RoleBinding, RoleGrant, RuleKind, SECOND_ADMIN_REQUIRED, Scope, Subject, ToolRef, Toolset,
@@ -1956,4 +1957,93 @@ async fn the_catalog_is_asked_without_recording() {
     assert_eq!(selected, Some(vec![get]));
     assert_eq!(absent, None);
     assert_eq!(count(&raw, "SELECT COUNT(*) FROM decisions"), rows);
+}
+
+#[tokio::test]
+async fn a_person_s_level_is_recorded_with_the_decision_and_the_kill_switch_beats_full() {
+    let stand = local("autonomy").await;
+    let now = Timestamp::from_unix_millis(START);
+    let grant = |number: u8, level: AutonomyLevel, scope: AutonomyScope| AutonomyGrant {
+        id: GrantId::from_bytes([number; 16]),
+        level,
+        scope,
+        record_filter: None,
+        expires_at: Some(Timestamp::from_unix_millis(START + 60_000)),
+        granted_by: person(1),
+        granted_at: now,
+        source: GrantSource::Presence,
+    };
+    // Full everywhere except production.
+    let grants = [
+        grant(1, AutonomyLevel::Full, AutonomyScope::Default),
+        grant(
+            2,
+            AutonomyLevel::Ask,
+            AutonomyScope::Environment(Environment::new("production").unwrap()),
+        ),
+    ];
+    let write = || {
+        let mut request = ask(1, Question::WriteWithoutPerson, tool(), EffectClass::Write);
+        request.run = Some(RunId::from_bytes([5; 16]));
+        request.diff_hash = Some(diff());
+        request
+    };
+    let fact_for = |request: &Request| AutonomyFact {
+        effective: Autonomy::resolve(&grants, &AutonomyCall::of(request), now).unwrap(),
+        ..AutonomyFact::none()
+    };
+
+    let request = write();
+    let fact = fact_for(&request);
+    assert_eq!(fact.effective.grant, Some(GrantId::from_bytes([1; 16])));
+    let runs = stand
+        .policy
+        .decide_alone_with(request.clone(), fact.clone(), Durability::Synced)
+        .await;
+    assert_eq!(runs.answer, Answer::Allow);
+    assert!(runs.clearance().is_some(), "an allowed write is cleared");
+    // With no grant, the same request waits for a person, as it always did.
+    let waits = stand.policy.decide_alone(request).await;
+    assert_eq!(waits.answer, Answer::Deny);
+    assert!(matches!(waits.outcome(), Outcome::NeedsApproval));
+
+    // In production the narrower grant asks.
+    let mut in_production = write();
+    in_production.context.environment = Environment::new("production").unwrap();
+    let production_fact = fact_for(&in_production);
+    assert_eq!(production_fact.effective.level, AutonomyLevel::Ask);
+    let asks = stand
+        .policy
+        .decide_alone_with(in_production, production_fact, Durability::Synced)
+        .await;
+    assert!(matches!(asks.outcome(), Outcome::NeedsApproval));
+
+    // The decision and the rule that made it are stored, and explained.
+    let raw = stand.folder.raw();
+    assert_eq!(count(&raw, "SELECT COUNT(*) FROM decisions"), 3);
+    let explainer = stand.policy.clone();
+    let id = runs.id;
+    let why = stand
+        .store
+        .read(move |tx| explainer.explain(tx, id, workspace()))
+        .await
+        .unwrap();
+    assert_eq!(why.rules.len(), 1);
+    assert_eq!(why.rules[0].id, "autonomy.full");
+    assert_eq!(why.rules[0].kind, RuleKind::Autonomy);
+
+    // The kill switch is checked first, and `full` does not get past it.
+    let target = KillScope::Target(TargetName::new("example").unwrap());
+    set_switch(&stand, switch(target, true, None))
+        .await
+        .unwrap();
+    let stopped = stand
+        .policy
+        .decide_alone_with(write(), fact, Durability::Synced)
+        .await;
+    let Outcome::Refused(refusal) = stopped.outcome() else {
+        panic!("a write under `full` got past the kill switch")
+    };
+    assert_eq!(refusal.code(), &KILL_SWITCH_ON);
+    assert!(stopped.clearance().is_none());
 }
