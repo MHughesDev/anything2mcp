@@ -8,7 +8,7 @@ Who may change what ([record 0055](0055-agents-plan-build-and-merge-without-wait
 
 Records 0001 to 0054 were written when the product was named Web2MCP, and keep the names of their time. [Record 0056](0056-one-name-everywhere-anything2mcp.md) has the key from the earlier names to the present ones.
 
-Some numbers have no record: 0118, 0125 to 0129, 0174, 0210, 0227 to 0229, and 0235 were set aside for work that did not need them, and were never written. A missing number is not a missing decision.
+Some numbers have no record: 0503 and 0504 were held for the builders of pull request 30 and not needed; 0118, 0125 to 0129, 0174, 0210, 0227 to 0229, and 0235 were set aside for work that did not need them, and were never written. A missing number is not a missing decision.
 
 | # | Decision | Status |
 | --- | --- | --- |
@@ -499,3 +499,4 @@ Some numbers have no record: 0118, 0125 to 0129, 0174, 0210, 0227 to 0229, and 0
 | 0507 | [In a cloud agent's container the engine builds and tries, and writes only at a granted level](0507-in-a-cloud-agents-container-the-engine-builds-and-tries-and-writes-only-at-a-granted-level.md) | Accepted (owner decision) |
 | 0508 | [Every door gets every change, and the agent plugin serves one combined toolset](0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md) | Accepted (owner decision) |
 | 0509 | [Packs and doors are modules a person switches on, and the agent plugin is the full package](0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md) | Accepted (owner decision) |
+| 0510 | [The autonomy decision core puts the environment above the target, and keeps the guardrails under `full`](0510-the-autonomy-decision-core-orders-scopes-with-the-environment-above-the-target-and-keeps-the-guardrails-under-full.md) | Accepted (design decision) |

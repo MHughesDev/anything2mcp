@@ -99,6 +99,18 @@ policy_name! {
     RuleId: "rule"
 }
 
+policy_name! {
+    /// The name of a project, as `a2m-actions` names the project folder a
+    /// call comes from: the scope of an autonomy grant (spec section 227).
+    ProjectName: "project"
+}
+policy_name! {
+    /// The name of one caller connection: the connection the local engine
+    /// gave one client. It names a connection, never a make of client: no
+    /// client is special.
+    ConnectionName: "caller connection"
+}
+
 impl RuleId {
     /// A rule's name made by this crate, which is well formed by construction.
     pub(crate) fn known(text: &str) -> Self {

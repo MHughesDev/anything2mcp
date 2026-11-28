@@ -10,6 +10,7 @@ use a2m_core::{
 use a2m_ledger::{Durability, PolicyKey, Store, Tx, WriteClearance};
 
 use crate::approval::{ApprovalSurface, PresenceCheck};
+use crate::autonomy::AutonomyFact;
 use crate::failure::{self, DECISION_NOT_FOUND, POLICY_TESTS_FAILED};
 use crate::model::{
     Context, PrincipalRef, Question, Request, Resource, Role, RuleId, ToolRef, ToolsetName, word,
@@ -432,7 +433,31 @@ impl Policy {
     /// with it. If the record itself cannot be written, the answer is a
     /// denial with the code `policy_evaluation_failed`.
     pub fn decide(&self, tx: &mut Tx<'_>, request: &Request) -> Decision {
-        let (verdict, version) = self.verdict(tx, request);
+        self.decide_with(tx, request, &AutonomyFact::none())
+    }
+
+    /// [`Policy::decide`], with the autonomy level a person granted for the
+    /// call as one more fact (spec section 227, decision 0505).
+    ///
+    /// The kill switches are consulted first, then the guardrails and the
+    /// toolsets, as always. The level speaks only to `WriteWithoutPerson`
+    /// about a write: where [`crate::Autonomy::outcome`] says `Run`, and no
+    /// forbid applies, the write is allowed without a person, bound to its
+    /// run and its diff (rule `autonomy.trusted` or `autonomy.full`); where
+    /// it says `Refuse` or `Preview`, the write is refused with
+    /// `autonomy_read_only`, `autonomy_limit_reached`, or `autonomy_dry_run`,
+    /// even where a pre-approval rule would let it through. The guardrails
+    /// stand at every level: an irreversible write, and one whose hazard is
+    /// not `none`, still wait for a person under `full`. With
+    /// [`AutonomyFact::none`], `ask`, the decision is the one `decide` gave
+    /// before levels existed.
+    pub fn decide_with(
+        &self,
+        tx: &mut Tx<'_>,
+        request: &Request,
+        autonomy: &AutonomyFact,
+    ) -> Decision {
+        let (verdict, version) = self.verdict(tx, request, autonomy);
         let bound_to_diff = request.run.is_some() && request.diff_hash.is_some();
         let recorded = (|| {
             let id = DecisionId::from_parts(tx.now(), tx.random()?)?;
@@ -512,13 +537,27 @@ impl Policy {
     /// effect is not `read`, or that is bound to a diff, is synced whatever
     /// `durability` says.
     pub async fn decide_alone_as(&self, request: Request, durability: Durability) -> Decision {
+        self.decide_alone_with(request, AutonomyFact::none(), durability)
+            .await
+    }
+
+    /// [`Policy::decide_alone_as`], with the autonomy level in force as
+    /// [`Policy::decide_with`] weighs it.
+    pub async fn decide_alone_with(
+        &self,
+        request: Request,
+        autonomy: AutonomyFact,
+        durability: Durability,
+    ) -> Decision {
         let durability = Self::durability_for(&request, durability);
         let policy = self.clone();
         let asked = request.clone();
         let decided = self
             .inner
             .store
-            .write(durability, move |tx| Ok(policy.decide(tx, &asked)))
+            .write(durability, move |tx| {
+                Ok(policy.decide_with(tx, &asked, &autonomy))
+            })
             .await;
         decided.unwrap_or_else(|_| Decision {
             id: DecisionId::from_bytes([0; 16]),
@@ -536,10 +575,26 @@ impl Policy {
     /// "what could this person do?" and "who can call this tool?" asked over
     /// a catalog. Kill switches are consulted as `decide` consults them.
     pub fn would(&self, tx: &mut Tx<'_>, request: &Request) -> Answer {
-        self.verdict(tx, request).0.answer
+        self.would_with(tx, request, &AutonomyFact::none())
     }
 
-    fn verdict(&self, tx: &mut Tx<'_>, request: &Request) -> (Verdict, Option<Digest>) {
+    /// [`Policy::would`], with the autonomy level in force as
+    /// [`Policy::decide_with`] weighs it: what `autonomy.status` asks.
+    pub fn would_with(
+        &self,
+        tx: &mut Tx<'_>,
+        request: &Request,
+        autonomy: &AutonomyFact,
+    ) -> Answer {
+        self.verdict(tx, request, autonomy).0.answer
+    }
+
+    fn verdict(
+        &self,
+        tx: &mut Tx<'_>,
+        request: &Request,
+        autonomy: &AutonomyFact,
+    ) -> (Verdict, Option<Digest>) {
         // Kill switches come first, before any rule.
         let stopped = if request.question.is_work() {
             store::switches_on(tx, self.key()).map(|on| covers(&on, request))
@@ -550,7 +605,7 @@ impl Policy {
         let version = set.as_ref().map(|set| set.version);
         let verdict = match (stopped, set) {
             (Ok(true), _) => Verdict::deny(rules::KILL_SWITCH, failure::kill_switch_on()),
-            (Ok(false), Some(set)) => rules::evaluate(&set, request),
+            (Ok(false), Some(set)) => rules::evaluate_with(&set, request, autonomy),
             (Err(_), _) | (_, None) => {
                 Verdict::deny(rules::EVALUATION_ERROR, failure::evaluation_failed())
             }

@@ -20,6 +20,7 @@
 mod name;
 mod vocabulary;
 
+mod autonomy;
 mod canonical;
 mod code_book;
 pub mod codes;
@@ -52,6 +53,7 @@ pub mod __name {
     pub use serde;
 }
 
+pub use autonomy::AutonomyLevel;
 pub use canonical::{CanonicalJson, PackPayload};
 pub use code_book::{CodeBook, CodeEntry, Passes, ThenAction};
 pub use compiled_target::{
@@ -81,8 +83,8 @@ pub use finding::{
 };
 pub use ident::{
     AccountName, ApprovalId, AuthProviderName, ControlName, CredentialRef, DecisionId, Environment,
-    Epoch, FileKindName, Identity, InvalidId, JobId, LintCode, OperationName, PrincipalId, RunId,
-    RunnerId, SessionId, StepKind, SurfaceKind, SurfaceName, TargetName, Verb, Version,
+    Epoch, FileKindName, GrantId, Identity, InvalidId, JobId, LintCode, OperationName, PrincipalId,
+    RunId, RunnerId, SessionId, StepKind, SurfaceKind, SurfaceName, TargetName, Verb, Version,
     WorkspaceId,
 };
 pub use kind::{AccessKind, Mode};
