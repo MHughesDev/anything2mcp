@@ -486,3 +486,4 @@ Some numbers have no record: 0118, 0125 to 0129, 0174, 0210, 0227 to 0229, and 0
 | 0493 | [The first release has its full scope again, and the prepared preview is not tagged](0493-the-first-release-has-its-full-scope-again-and-the-prepared-preview-is-not-tagged.md) | Accepted (owner decision); its packages kept after the release superseded by 0494 |
 | 0494 | [The first release is the whole design, the shared server with it](0494-the-first-release-is-the-whole-design-the-shared-server-with-it.md) | Accepted (owner decision) |
 | 0492 | [A drift yields a repair bundle, and a person accepts a repair a pack proposed by rule](0492-a-drift-yields-a-repair-bundle-and-a-person-accepts-a-repair-a-pack-proposed-by-rule.md) | Accepted (design decision) |
+| 0998 | [A client's TOML file is edited in one table with `toml_edit`](0998-a-clients-toml-file-is-edited-in-one-table-with-toml-edit.md) | Accepted (design decision) |

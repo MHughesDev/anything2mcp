@@ -1,0 +1,14 @@
+# The client profile `claude-code`, shipped with the program (decision 0496).
+# A profile of the same name in the `clients` folder of the settings folder
+# wins over this one.
+#
+# Its user-scope servers are kept in `~/.claude.json`, under `mcpServers`;
+# an entry with `command` and no `type` is a stdio server. Checked on
+# 2026-11-28 against the client's own documentation of MCP servers.
+format = "json"
+key = "mcpServers"
+
+[path]
+linux = "~/.claude.json"
+macos = "~/.claude.json"
+windows = "~/.claude.json"

@@ -1,0 +1,17 @@
+# A synthetic Codex configuration: comments and layout are kept.
+model = "example-model"
+approval_policy = "on-request"
+
+[projects."/home/someone/example"]
+trust_level = "trusted"
+
+# Another server, which must be left as it is.
+[mcp_servers.other]
+command = "other-program"
+args = ["serve", "--port", "0"]
+
+[mcp_servers.other.env]
+EXAMPLE_LEVEL = "2"
+
+[tui]
+notifications = true

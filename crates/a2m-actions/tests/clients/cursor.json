@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "other": {
+      "command": "other-program",
+      "args": ["serve"],
+      "env": {"EXAMPLE_LEVEL": "2"}
+    }
+  }
+}

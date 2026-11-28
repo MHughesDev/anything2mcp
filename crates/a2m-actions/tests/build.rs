@@ -3798,6 +3798,44 @@ async fn a_client_is_given_the_stdio_proxy_by_a_client_profile_and_its_other_ent
         )
         .await;
     assert_eq!(odd.error.unwrap().code, "schema_invalid");
+
+    // Decision 0496: a profile this build carries prints the entry in its
+    // client's shape, for an agent too, and writes nothing.
+    let shaped = world
+        .call(
+            &agent,
+            "client.connect",
+            json!({"client": "vscode", "print": true}),
+        )
+        .await
+        .result
+        .unwrap();
+    assert_eq!(shaped["profile"], "shipped", "{shaped}");
+    assert_eq!(shaped["entry"]["type"], "stdio");
+    assert_eq!(shaped["written"], false);
+    assert!(shaped.get("file").is_none());
+    // One the person keeps under a carried profile's name wins over it, and
+    // the answer says so.
+    std::fs::write(
+        clients.join("cursor.toml"),
+        format!("format = \"json\"\nkey = \"servers\"\n[path]\nlinux = \"{shown}\"\nmacos = \"{shown}\"\nwindows = \"{shown}\"\n"),
+    )
+    .unwrap();
+    std::fs::write(&file, before).unwrap();
+    let kept = world
+        .call(
+            &world.person,
+            "client.connect",
+            json!({"client": "cursor", "yes": true}),
+        )
+        .await
+        .result
+        .unwrap();
+    assert_eq!(kept["profile"], "kept", "{kept}");
+    assert_eq!(kept["written"], true);
+    let now: Json = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(now["servers"]["other"]["command"], "other-program");
+    assert_eq!(now["servers"]["anything2mcp"], kept["entry"]);
     world.kernel.close(CloseReason::Asked).await;
 }
 
