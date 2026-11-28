@@ -29,6 +29,22 @@ Every tool is generated from published files, so names, descriptions, and result
 
 The `use` toolset lists these eight, `a2m_tool_describe`, and the three `a2m_action_*` tools: twelve, which is its cap. Every other action is reached through `a2m_action_run`, and the list's limit `tools.listed_limit` (19 by default) leaves the rest of its places to a target's pipelines ([decision 0280](../../decisions/0280-the-use-toolset-lists-at-most-twelve-tools.md)).
 
+**The `build` toolset lists task-shaped tools first** ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md), point 3; [decision 0500](../../decisions/0500-the-build-toolset-lists-the-task-tools-first-and-a-secret-is-typed-on-the-page.md)). Each is the face of one action, and each new action is a composition of actions that exist; every answer ends with its `next`. In order:
+
+| Tool | What it does | Input | Annotations |
+| --- | --- | --- | --- |
+| `a2m_target_wrap` | Wrap a system in one call: make the folder a project where it is not one yet (only if it passes every other rule of a project folder), register the target at the address, scout it, and answer the report's summary and counts with the next step. Resumable; never writes to the system | `address` (required), `kind`, `name` (derived from the address's host or a path's last part when left out) | Not read-only, not destructive, not idempotent, open-world |
+| `a2m_scout_report` | The scout's report, one list read whole in pages | `target`, `scout`, `part`, `limit`, `offset` | Read-only |
+| `a2m_draft_lint` | Compile the drafts and report every problem | As in the catalog | Read-only |
+| `a2m_draft_try` | A sandboxed trial of a drafted read | As in the catalog | Open-world |
+| `a2m_draft_ready` | Make the tried reads ready and ask a person to publish; answers `needs_person` with the link | As in the catalog | A write |
+| `a2m_target_status` | With a target, its state and next step; with none, every target of the project, what waits, and on whom | `target` (optional) | Read-only |
+| `a2m_session_login` | Ask the person to sign in; a sign-in the person must do answers `needs_person` with the link | As in the catalog | A write |
+| `a2m_secret_request` | Ask the person to type a named secret on the engine's page, where it is sealed for them alone; takes no value | `target`, `name` | Not read-only, not destructive |
+| `a2m_drift_report` | The drift marks of one target or every target, what each stops, and the repairs waiting for a person | `target` (optional) | Read-only |
+
+Then `a2m_action_search`, `a2m_action_describe`, and `a2m_action_run`, then the toolset's other actions in catalog order up to its cap of 15; the rest are reached through `a2m_action_run`. **No tool takes a secret's value from an agent:** `secret.set` refuses a value through the MCP door, `a2m_action_run` included, with `secret_value_not_taken`, and keeps it on the command line, REST, and the SDK, which are the person's own programs.
+
 **Names.** `{target}_{module}_{object}_{verb}` in lowercase with underscores, at most 64 characters (`OperationName` in `a2m-core`); pipelines are named for their outcome. The build fails on duplicates or near-duplicates, and on two names that differ only by a suffix such as `_v2`. A name never carries a version: it stays the tool's name in every version of its target, and a breaking change is shown to the person who publishes it ([decision 0439](../../decisions/0439-a-tools-name-carries-no-version-and-a-breaking-change-is-named-at-publish.md)).
 
 **Descriptions** are the biggest factor in correct use ([Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools)) and are generated from a required template: purpose in the user's words; when to use it and what to prefer instead; preconditions; side effects; what it returns; limits. A tool's whole definition is bounded text: the description and every free-text field of its schemas, at most 1,024 characters each and 8,192 in all, with no character that can reorder, hide, or restyle text ([decision 0325](../../decisions/0325-what-a-browser-can-reach-and-what-a-tools-definition-may-hold.md)).
