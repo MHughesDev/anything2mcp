@@ -14,7 +14,7 @@ anything2mcp tool call <tool> --input '{...}'       # one of them
 anything2mcp connect [<profile>]                    # print the MCP client block; a client profile kept as data writes it into that client's file
 ```
 
-A system with no description that the scout can read is learned from the person's own use: `anything2mcp learn <name>` asks for a capture, the person begins and ends it on the engine's page, and `anything2mcp capture stop <name>` scouts what it saw. `anything2mcp serve` runs the engine as a server in the configured deployment shape, which is after the first release.
+A system with no description that the scout can read is learned from the person's own use: `anything2mcp learn <name>` asks for a capture, the person begins and ends it on the engine's page, and `anything2mcp capture stop <name>` scouts what it saw. `anything2mcp serve` runs the engine as a server in the configured deployment shape: the home server is the next release, and the other shapes are held ([decision 0495](../../decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)).
 
 Principles behind the commands:
 

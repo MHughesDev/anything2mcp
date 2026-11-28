@@ -48,6 +48,10 @@ Decisions taken in this spec:
 | Engine faults | No ledger, no write; nothing unverified runs; three health states | Best effort | Fail closed, and say why |
 | Version rollout | Published, then candidate with shadowed reads, then current | Switch on publish | A bad version is the likeliest self-inflicted failure |
 | Secrets on runners | User-device sessions never leave the device; server runners get wrapped material per job | Control plane holds everything | Limits what any one compromise exposes |
+| How a person reaches it | Through the agent they already use: the agent judges at build time, the engine is the gated runtime; the server describes itself with instructions and prompts; a plugin is an extra ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md)) | A product of its own with its own interface | The agent is already where the person works; the guarantees stay in one engine |
+| One server or many | One MCP server that builds tools and serves them, `build` and `use` | One generated server per system | One runtime, gate, and vault hold every guarantee |
+| The first release | The solo shape on macOS and Linux, its core loop, six packs, and the agent front door; preview, next, and held groups for the rest ([decision 0495](../../decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)) | The whole design, the shared server with it (decision 0494) | A release that reaches people through their agent sooner, on one machine |
+| Approval on a home server | A passkey with user verification from the person's device, bound to the diff ([decision 0497](../../decisions/0497-the-home-server-shape-is-the-next-release-and-a-person-approves-there-with-a-passkey.md)) | The operating system's prompt at the machine | A home server has no person at it |
 
 Open questions:
 
@@ -66,5 +70,6 @@ Open questions:
 - [ ] Who approves write runs, and through which channel?
 - [x] Are the package names free on crates.io, pip, and npm? `anything2mcp` was free on all three on 2026-11-17, and is held on none until a release is published ([publishing setup](../../plan/publishing-setup.md)).
 - [ ] How long must traces and audit records be kept?
+- [ ] Does the closeness of the name AnythingMCP, a self-hosted gateway of 2026, call for a change of this product's name? The owner's question; nothing is renamed until the owner answers.
 
 Research still to do before the matching phase: durable-execution patterns for the ledger; session lifetime and device rules under Entra; vault design per operating system; remote sign-in to a hosted browser; selector repair; enterprise approval patterns; prompt-injection defenses; testing against third-party apps; desktop automation on servers; lessons from RPA products.

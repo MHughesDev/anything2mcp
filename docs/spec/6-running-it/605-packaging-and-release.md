@@ -164,6 +164,18 @@ A provider package may be written in any language. Python is the first language 
 - A provider installed with pip is listed as present and not enabled until a person enables it.
 - Rule six is unchanged: everything on the path of a run is Rust, except a plug-in, which is a declared, supervised process.
 
+## Packages for agents
+
+A person most often installs the product into the agent they already use ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md), point 6; [decision 0498](../../decisions/0498-one-binary-and-pip-and-npm-are-launchers-of-it.md)). Beside the binary the project ships, generated from one source of skills, `agent/skills/`, and one MCP entry:
+
+- **A Claude Code plugin**, with its marketplace file `.claude-plugin/marketplace.json` at the repository's root, and the plugin under `agent/claude-code/`.
+- **An Agent Plugins 1.0 package** under `agent/agent-plugin/`, for the clients that read that format.
+- **Later, an `.mcpb` bundle** for a desktop chat client (roadmap row AF10).
+
+The MCP entry in each starts `npx -y anything2mcp stdio`, with `uvx anything2mcp stdio` as the alternative; until the packages are published, it names a local binary. The packages carry no engine logic: the skills are build-time help for the agent, and every guarantee stays in the engine. A generator in `tools/` writes both from the one source, and CI fails when what it would write differs from what is committed, or when a manifest does not match its schema.
+
+The install paths, in the order the README gives them: the agent plugin; then `npx` or `uvx`; then a manual download of the binary from a release.
+
 ## The pip package
 
 The way in is `pip install anything2mcp`.
@@ -176,6 +188,8 @@ The way in is `pip install anything2mcp`.
 - **Today.** `bindings/python/` builds the wheel with maturin 1.16.0 in its `bin` mode: the binary, the script `a2m` and the file `a2m.cmd`, and the package with a client that sends one action and returns the engine's answer, with one typed method per action generated from the OpenAPI document the engine serves ([decision 0156](../../decisions/0156-the-clients-are-generated-from-the-served-document-and-reach-windows-by-the-pipe.md), [decision 0135](../../decisions/0135-the-wheel-carries-the-binary-and-a-thin-client-and-npm-uses-platform-packages.md)). It is proven on Linux x86-64 only. The placeholder of [decision 0046](../../decisions/0046-the-pip-name-is-held-by-a-placeholder-published-on-a-version-tag.md) is no longer in the tree.
 
 ## The clients
+
+In the first release the clients are preview, and their documented surface is cut to searching, calling, getting a run, resuming, and cancelling ([decision 0495](../../decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md), group 2). What else they generate stays, and is not documented as promised. Generated SDKs beyond these thin clients are held.
 
 A client is a thin, typed client of the engine, generated and not written. It contains no engine logic, no platform-specific code, no branch on what a result means, and no credential.
 
@@ -198,7 +212,7 @@ remote = anything2mcp.connect("https://mcp.example.com", toolset="orders")   # a
 - **Synchronous and asynchronous clients,** with few or no third-party dependencies.
 - **Compatibility.** A client states the engine interface version it needs and gives a clear error on a mismatch.
 
-**No in-process bindings in the first release** ([decision 0025](../../decisions/0025-pip-and-npm-packages-ship-the-binary-with-a-thin-sdk-no-in-process-bindings-yet.md)). Loading the engine inside the Python process would mean shipping it a second time as a native library; maturin's own guidance notes that shipping a binary and a library together doubles the wheel. A host that needs the engine in its own process uses the Rust crate's library facade. A separate bindings package can be added later if a real need appears.
+**No in-process bindings** ([decision 0025](../../decisions/0025-pip-and-npm-packages-ship-the-binary-with-a-thin-sdk-no-in-process-bindings-yet.md); held with no target release by [decision 0495](../../decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)). Loading the engine inside the Python process would mean shipping it a second time as a native library; maturin's own guidance notes that shipping a binary and a library together doubles the wheel. A host that needs the engine in its own process uses the Rust crate's library facade. A separate bindings package can be added later if a real need appears.
 
 ## The npm package
 
@@ -210,7 +224,8 @@ remote = anything2mcp.connect("https://mcp.example.com", toolset="orders")   # a
 ## The Rust crate
 
 - Building the binary from source with `cargo` is how it is built today. The crate is not published to crates.io, so `cargo install anything2mcp` is not a route ([decision 0242](../../decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md)).
-- Only the product crate is published. The `a2m-*` and `a2m-pack-*` crates are parts of one workspace, and are published only if embedding the engine as a library ever needs them, by a decision record.
+- No embedded-library product is offered ([decision 0498](../../decisions/0498-one-binary-and-pip-and-npm-are-launchers-of-it.md)): the product crate keeps its library facade for the workspace's own tests and tools.
+- Only the product crate would be published. The `a2m-*` and `a2m-pack-*` crates are parts of one workspace, and are published only if embedding the engine as a library ever needs them, by a decision record.
 - All crates share one version number.
 
 ## Standalone installs

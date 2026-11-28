@@ -78,10 +78,10 @@ Everything else is left untried: a command with unknown effect, a tool not marke
 Three things, and the report lists them in this order.
 
 1. **Meaning.** What things are called, which capabilities are worth being tools, what a field's unit is when the system does not say, what counts as the same record.
-2. **Writes.** Everything about them: the operation, its record matching, its read-back rule, its effect class, and above all where a test write is allowed. The developer declares test records ([section 403](403-testing-and-publish-gates.md)). Without one, a write can be drafted and can never be verified.
+2. **Writes.** Everything about them: the operation, its record matching, its read-back rule, its effect class and hazard, and above all where a test write is allowed. The developer or the developer's agent drafts a write as plain target files, with the agent's own file tools or `draft.write`, and declares its effect, hazard, and read-back ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md), point 4). The judgment stays with the person who approves it: compiling, linting, the gates, and the person's approval are unchanged, and the agent never approves or publishes. The developer declares test records ([section 403](403-testing-and-publish-gates.md)). Without one, a write can be drafted and can never be verified.
 3. **Open questions.** Whatever the scout could not decide is in the unknowns ledger, each with the observation that would settle it. `unknown.settle` closes one with evidence.
 
-An agent is well suited to all three, and the product gives it the same tools a person has: the report, the findings, the drafts, the sandbox. The agent works at build time. Nothing it writes runs until it has passed the compiler and the gates.
+An agent is well suited to all three, and the product gives it the same tools a person has: the report, the findings, the drafts, the sandbox. Usually it is the developer's own agent, the one they already work with, and the product meets it as the front door: the server's instructions and prompts say how to wrap a system and add a write, and the `build` toolset lists the task-shaped tools first. The agent works at build time. Nothing it writes runs until it has passed the compiler and the gates, and a person has approved it.
 
 ## What only a person does
 
