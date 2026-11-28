@@ -20,6 +20,7 @@
 mod clean;
 pub mod codes;
 mod http;
+mod prompts;
 mod protocol;
 mod proxy;
 mod resources;
