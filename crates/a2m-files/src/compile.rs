@@ -765,6 +765,22 @@ impl<'a> Compiler<'a> {
             else {
                 continue;
             };
+            if !self.set.surface_kinds.contains_key(&kind)
+                && let Some(pack) = self.set.not_built.get(&kind)
+            {
+                self.error(
+                    codes::PACK_NOT_BUILT,
+                    Stage::Validate,
+                    &kind_doc.at,
+                    format!(
+                        "This build has no `{pack}` pack, which serves `{kind}` surfaces: it was built without it."
+                    ),
+                    format!(
+                        "Use the full build of Anything2MCP, which has every pack, or a build with the `{pack}` pack."
+                    ),
+                );
+                continue;
+            }
             let Some(spec) = self.set.surface_kinds.get(&kind) else {
                 let known: Vec<&str> = self
                     .set
