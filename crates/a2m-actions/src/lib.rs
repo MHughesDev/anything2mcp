@@ -41,6 +41,7 @@ mod paths;
 mod person;
 mod places;
 mod project;
+pub mod prompts;
 mod registry;
 mod render;
 mod runner;
@@ -84,6 +85,7 @@ pub use person::{
     PreviewRecord, SessionAsk, SignInAsk, SurfaceLink, WaitingApproval,
 };
 pub use project::PROJECT_SETTINGS_DIFFER;
+pub use prompts::{Prompt, PromptArgument, instructions, prompt, prompts};
 pub use registry::{ActionRegistry, CATALOG_FORMAT, Catalog, CatalogEntry, CatalogField};
 pub use runner::RunnerLoop;
 pub use settings::{Settings, Sources};
