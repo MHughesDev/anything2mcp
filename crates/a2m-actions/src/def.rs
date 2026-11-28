@@ -192,7 +192,39 @@ impl BuiltInToolset {
             Self::Build => "build",
         }
     }
+
+    /// The actions the toolset lists first, in this order, before every
+    /// other action marked for it, whatever the catalog's order (decision
+    /// 0496, point 2). For `build`, the task-shaped tools of the developer's
+    /// agent, then the three that reach every other action. An action named
+    /// here is listed only where it is marked for the toolset and built;
+    /// one that is always takes its place under the cap first.
+    #[must_use]
+    pub const fn first(self) -> &'static [&'static str] {
+        match self {
+            Self::Use => &[],
+            Self::Build => BUILD_FIRST,
+        }
+    }
 }
+
+/// The `build` toolset's first tools, in order: the task-shaped tools, then
+/// `action.search`, `action.describe`, and `action.run` (decision 0496,
+/// point 2).
+pub const BUILD_FIRST: &[&str] = &[
+    "target.wrap",
+    "scout.report",
+    "draft.lint",
+    "draft.try",
+    "draft.ready",
+    "target.status",
+    "session.login",
+    "secret.request",
+    "drift.report",
+    "action.search",
+    "action.describe",
+    "action.run",
+];
 
 /// Which health state an action can run in (spec section 224).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

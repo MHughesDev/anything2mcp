@@ -27,7 +27,7 @@ This is a design draft. The list is settled action by action as each phase build
 | `run.undo` | Build the reverse diff of a completed write run, for approval | Operator | No | 9, not built |
 | `run.trace` | Summary of one of the caller's own runs' trace: each step's kind, outcome, and time, and each kept capture by its reference, never a value ([decision 0469](../decisions/0469-a-runs-trace-is-summarized-for-its-person-and-exported-as-one-file-in-the-working-folder.md)) | Viewer | No | 1 |
 | `session.status` | Whether each target is signed in for the caller | Viewer | use | 2 |
-| `session.login` | Ask the caller's person to sign in to a target; the person gives any credential on the engine's own page, never through an input | Viewer | use | 2 |
+| `session.login` | Ask the caller's person to sign in to a target; the person gives any credential on the engine's own page, never through an input. Listed in both toolsets: an agent that builds asks for a sign-in as one that uses tools does (decision 0496) | Viewer | use and build | 2 |
 | `session.revoke` | End one of the caller's own sessions | Viewer | No | 2 |
 | `watch.create` | Ask for a watch: one published read with one fixed input, repeated at an interval until an end, recording what was added, changed, or went out of view, and ending early when a condition over its result holds ([decision 0291](../decisions/0291-a-watch-ends-when-its-condition-holds-on-a-checks-own-result.md)); nothing runs until the caller's person confirms it ([decision 0283](../decisions/0283-watches-reach-an-agent-through-the-registry-and-their-person-confirms-each-on-the-page.md)) | Viewer | No | 5 |
 | `watch.confirm` | Confirm a watch, so that its checks begin: a person's act on the engine's page, never an agent's | The person | No | 5 |
@@ -41,9 +41,10 @@ This is a design draft. The list is settled action by action as each phase build
 
 | Action | Purpose | Who | Listed | Phase |
 | --- | --- | --- | --- | --- |
+| `target.wrap` | Wrap a system in one call: the `add` shortcut's steps (`target.add`, `scout.run`, `scout.report`) as one action, for the same caller. A folder that holds no project file yet, and passes every other rule of a project folder, is made a project as `init` makes it; a name left out is derived from the address's host, or a path's last part, by a fixed rule; a target already in the project is not added again, and an unfinished scout goes on, so a call again resumes. Answers the report's summary and counts, with `next` the report's own where it is `draft.ready` or `session.login`, else `scout.report` (decision 0496) | Builder | build | 5 |
 | `target.add` | Register a target in the project | Builder | No | 5 |
 | `target.probe` | Platform, framework, support tier, and surfaces at an address or in a running desktop app | Builder | build | 5 |
-| `target.status` | The target's build state and the next action | Builder | build | 5 |
+| `target.status` | The target's build state and the next action. With no target, every target of the project: what waits, and on whom, the person (an act on the engine's page: a publish, a sign-in, a secret, a repair) or the agent (the target's own next step), each with its `next` (decision 0496) | Builder | build | 5 |
 | `target.list` | Targets in the project and their versions | Builder | No | 5 |
 | `auth.detect` | The sign-in method, with evidence, and a recommended identity kind | Builder | build | 2 |
 | `screen.snapshot` | Compact accessibility snapshot of the current page or window | Builder | build | 1, not built |
@@ -83,6 +84,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `scout.report` | The last scout's report, or the one `scout` names, such as a capture's: found, drafted, proven, open, and what to look at first; each list counted and cut to its first entries, one read whole in pages with `part`, `limit`, `offset`. A report from a capture says so, how it ended, and that its coverage is partial | Builder | build | Stage E |
 | `repair.propose` | The repair bundle of a drift: the drift, the tools it stops, two shapes of the surface from findings of a discovery, before and now, the draft file that holds the knowledge, and the change the pack's repair proposer proposes as a diff with its digest, or why it proposes none; keeps and writes nothing ([decision 0492](../decisions/0492-a-drift-yields-a-repair-bundle-and-a-person-accepts-a-repair-a-pack-proposed-by-rule.md)) | Builder | No | 9 |
 | `repair.accept` | Write the repair a bundle proposes into the drafts, exactly as shown: a person's act on the engine's page, never an agent's; publishes nothing, and the draft goes through the gates and a publish like any other | The person | No | 9 |
+| `drift.report` | The drift marks of one target, or of every target with a published version: the knowledge each marks, the bindings and published tools it stops now, and when it was made ([decision 0380](../decisions/0380-a-drift-marks-the-knowledge-it-was-seen-in-and-stops-every-binding-that-relies-on-it.md), decision 0396); and each `repair.accept` that waits for the caller's person on the engine's page; each with its `next`. Read only (decision 0496) | Builder | build | 5 |
 
 ## Publishing and versions
 
@@ -114,7 +116,8 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `runner.enroll`, `runner.list`, `runner.drain`, `runner.revoke` | Manage runners | Admin | No | 7, not built |
 | `killswitch.set` | Stop a target, a workspace, or the whole system | Admin | No | 3 |
 | `audit.query` | Read the audit log | Auditor | No | 6 |
-| `secret.set` | Store a secret from a prompt or standard input | Admin | No | 2 |
+| `secret.set` | Store a secret from a prompt or standard input. A value through the MCP door, where an agent calls, is overwritten and refused, `secret_value_not_taken`, and nothing is stored; the command line, the REST route, and the SDK method of the person's own programs keep it, and a press on the page `secret.request` asks for carries the value beside the call (decision 0496) | Admin | No | 2 |
+| `secret.request` | Ask the caller's person to type a named secret on the engine's own page, as `secret.set` of that name, a person's act: takes no value and answers `needs_person` with the page's link; what the person types goes with their press to the vault, for them alone, and is registered with the redactor first (decision 0496) | Builder | build | 5 |
 | `vault.rotate` | Rotate a key layer | Admin | No | 9, not built |
 | `delegation.grant`, `delegation.revoke`, `delegation.list` | A person lets an agent act for them, and withdraws it | The person | No | 7, not built |
 
@@ -133,7 +136,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `reach.list` | The reaches a person has named: label, the names of the facts each states, whether it is in force here, and the person's own entries; no digest | The person | No | N3 |
 | `browser.install` | Fetch a pinned browser | Local user | No | 1, not built |
 | `plugin.install`, `plugin.list` | Manage plug-ins | Admin | No | 8, not built |
-| `client.connect` | Give the configuration an MCP client needs to start the stdio proxy: printed for `generic`, or set in the file a client profile names, shown first, by a local person | Local user | No | 5 |
+| `client.connect` | Give the configuration an MCP client needs to start the stdio proxy: printed for `generic`, or set in the JSON or TOML file a client profile names (one this build carries, or one the user keeps, which wins), shown first, by a local person | Local user | No | 5 |
 | `trace.show` | View a run's evidence | Auditor | No | 1 |
 | `trace.export` | Export a run's evidence to one file, `.anything2mcp/exports/<run>.json` in the project: its events, its step trace, and its text captures, with a manifest naming each piece and what was left out and why; read back before its digest is given ([decision 0469](../decisions/0469-a-runs-trace-is-summarized-for-its-person-and-exported-as-one-file-in-the-working-folder.md)) | Auditor | No | 1 |
 | `action.search`, `action.describe`, `action.run` | Reach any action without listing it | Any | use and build | 5 |
@@ -143,7 +146,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 ## What is deliberately absent
 
 - No action approves a write or a publish on a local machine ([spec section 222](../spec/2-kernel/222-front-doors-and-the-local-engine.md)).
-- No action reads a secret back.
+- No action reads a secret back, and no action takes a secret's value from an agent at the MCP door: `secret.request` asks the person to type it on the engine's page (decision 0496).
 - No action runs as another person, and `session.end` cannot be used to enter a session.
 
 ## Shortcuts

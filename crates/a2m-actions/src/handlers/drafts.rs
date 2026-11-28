@@ -547,7 +547,7 @@ handler!(
 
 /// The names of the targets in the project folder: each folder under
 /// `targets/` that holds a `target.yaml`. Looks at the disk.
-fn project_targets(project_folder: &std::path::Path) -> Result<Vec<String>, Failure> {
+pub(crate) fn project_targets(project_folder: &std::path::Path) -> Result<Vec<String>, Failure> {
     let targets = project(project_folder)?.join(TARGETS_FOLDER)?;
     if !targets.is_dir() {
         return Ok(Vec::new());
@@ -646,7 +646,12 @@ handler!(
     /// person is named, with its page (decision 0485, point 2).
     target_status,
     |kernel, call| {
-        let target = TargetName::new(call.required("target")?)?;
+        // With no target, every target of the project: what waits, and on
+        // whom (decision 0496, point 2).
+        let Some(named) = call.text("target") else {
+            return super::status::every_target(kernel, call).await;
+        };
+        let target = TargetName::new(named)?;
         let workspace = call.caller.principal.workspace;
         let listed = target.clone();
         let versions = kernel

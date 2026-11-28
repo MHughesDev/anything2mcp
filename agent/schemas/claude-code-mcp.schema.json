@@ -1,0 +1,22 @@
+{
+  "$comment": "Written on 2026-11-28 from the client's MCP documentation (code.claude.com/docs/en/mcp), which publishes no JSON Schema file: a plugin's `.mcp.json` holds `mcpServers`, and an entry with `command` and no `type` is a stdio server, with optional `args` and `env`. See README.md.",
+  "type": "object",
+  "required": ["mcpServers"],
+  "additionalProperties": false,
+  "properties": {
+    "mcpServers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["command"],
+        "properties": {
+          "type": {"const": "stdio"},
+          "command": {"type": "string", "minLength": 1},
+          "args": {"type": "array", "items": {"type": "string"}},
+          "env": {"type": "object", "additionalProperties": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

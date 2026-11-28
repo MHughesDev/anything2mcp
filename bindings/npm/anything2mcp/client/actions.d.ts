@@ -220,6 +220,13 @@ export interface DraftWriteInput {
 }
 
 /**
+ * The input of `drift.report`.
+ */
+export interface DriftReportInput {
+  target?: string;
+}
+
+/**
  * The input of `engine.logs`.
  */
 export interface EngineLogsInput {
@@ -521,6 +528,14 @@ export interface ScoutRunInput {
 }
 
 /**
+ * The input of `secret.request`.
+ */
+export interface SecretRequestInput {
+  name: string;
+  target: string;
+}
+
+/**
  * The input of `secret.set`.
  */
 export interface SecretSetInput {
@@ -624,7 +639,16 @@ export interface TargetShowInput {
  * The input of `target.status`.
  */
 export interface TargetStatusInput {
-  target: string;
+  target?: string;
+}
+
+/**
+ * The input of `target.wrap`.
+ */
+export interface TargetWrapInput {
+  address: string;
+  kind?: string;
+  name?: string;
 }
 
 /**
@@ -1011,6 +1035,14 @@ export declare abstract class Actions {
   draftWrite(input: DraftWriteInput, options?: CallOptions): Promise<Response>;
 
   /**
+   * The drift marks of one target, or of every target: the knowledge each marks, the
+   * published tools it stops, and when it was made; and each repair that waits for a
+   * person on the engine's page. Each with its next step. Read only. The engine action
+   * is `drift.report`.
+   */
+  driftReport(input?: DriftReportInput, options?: CallOptions): Promise<Response>;
+
+  /**
    * The local engine's recent log lines. The engine action is `engine.logs`.
    */
   engineLogs(input?: EngineLogsInput, options?: CallOptions): Promise<Response>;
@@ -1271,6 +1303,14 @@ export declare abstract class Actions {
   scoutRun(input: ScoutRunInput, options?: CallOptions): Promise<Response>;
 
   /**
+   * Ask the caller's person to type a named secret on the engine's own page, where it
+   * is sealed in the vault for them alone. Takes no value, and answers the page's link:
+   * the secret is never shown to the program that asked. The engine action is
+   * `secret.request`.
+   */
+  secretRequest(input: SecretRequestInput, options?: CallOptions): Promise<Response>;
+
+  /**
    * Store a secret under a name, taken from a prompt or standard input. Nothing reads
    * it back. The engine action is `secret.set`.
    */
@@ -1354,10 +1394,19 @@ export declare abstract class Actions {
   targetShow(input: TargetShowInput, options?: CallOptions): Promise<Response>;
 
   /**
-   * The target's build state and the next action to take. The engine action is
-   * `target.status`.
+   * The target's build state and the next action to take. With no target, every target
+   * of the project: what waits, and on whom, the person or the agent, each with its
+   * next step. The engine action is `target.status`.
    */
-  targetStatus(input: TargetStatusInput, options?: CallOptions): Promise<Response>;
+  targetStatus(input?: TargetStatusInput, options?: CallOptions): Promise<Response>;
+
+  /**
+   * Wrap a system in one call: make the folder a project where it is not one yet,
+   * register the target at the address, scout it, and answer the report's summary and
+   * counts with the next step. Resumable as `scout.run` is; never writes to the system.
+   * The engine action is `target.wrap`.
+   */
+  targetWrap(input: TargetWrapInput, options?: CallOptions): Promise<Response>;
 
   /**
    * Run the publish gates on a target's drafts and return the evidence. The engine

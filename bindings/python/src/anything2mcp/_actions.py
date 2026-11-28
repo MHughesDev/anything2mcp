@@ -47,6 +47,7 @@ ACTIONS = (
     "draft.ready",
     "draft.try",
     "draft.write",
+    "drift.report",
     "engine.logs",
     "engine.start",
     "engine.status",
@@ -87,6 +88,7 @@ ACTIONS = (
     "run.trace",
     "scout.report",
     "scout.run",
+    "secret.request",
     "secret.set",
     "self.update",
     "session.end",
@@ -101,6 +103,7 @@ ACTIONS = (
     "target.probe",
     "target.show",
     "target.status",
+    "target.wrap",
     "test.run",
     "tool.call",
     "tool.describe",
@@ -642,6 +645,21 @@ class Actions:
             },
             idempotency_key,
         )
+
+    def drift_report(
+        self,
+        *,
+        target: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> "Response":
+        """The drift marks of one target, or of every target: the knowledge each
+        marks, the published tools it stops, and when it was made; and each
+        repair that waits for a person on the engine's page. Each with its next
+        step. Read only.
+
+        The engine action is ``drift.report``.
+        """
+        return self._action("drift.report", {"target": target}, idempotency_key)
 
     def engine_logs(
         self,
@@ -1311,6 +1329,29 @@ class Actions:
             idempotency_key,
         )
 
+    def secret_request(
+        self,
+        *,
+        name: str,
+        target: str,
+        idempotency_key: Optional[str] = None,
+    ) -> "Response":
+        """Ask the caller's person to type a named secret on the engine's own page,
+        where it is sealed in the vault for them alone. Takes no value, and
+        answers the page's link: the secret is never shown to the program that
+        asked.
+
+        The engine action is ``secret.request``.
+        """
+        return self._action(
+            "secret.request",
+            {
+                "name": name,
+                "target": target,
+            },
+            idempotency_key,
+        )
+
     def secret_set(
         self,
         *,
@@ -1547,14 +1588,41 @@ class Actions:
     def target_status(
         self,
         *,
-        target: str,
+        target: Optional[str] = None,
         idempotency_key: Optional[str] = None,
     ) -> "Response":
-        """The target's build state and the next action to take.
+        """The target's build state and the next action to take. With no target,
+        every target of the project: what waits, and on whom, the person or the
+        agent, each with its next step.
 
         The engine action is ``target.status``.
         """
         return self._action("target.status", {"target": target}, idempotency_key)
+
+    def target_wrap(
+        self,
+        *,
+        address: str,
+        kind: Optional[str] = None,
+        name: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> "Response":
+        """Wrap a system in one call: make the folder a project where it is not one
+        yet, register the target at the address, scout it, and answer the
+        report's summary and counts with the next step. Resumable as `scout.run`
+        is; never writes to the system.
+
+        The engine action is ``target.wrap``.
+        """
+        return self._action(
+            "target.wrap",
+            {
+                "address": address,
+                "kind": kind,
+                "name": name,
+            },
+            idempotency_key,
+        )
 
     def test_run(
         self,

@@ -399,6 +399,12 @@ jobs:
         run: python3 tools/test_release_files.py
       - name: Prove the notices check fails on a stale notices file
         run: python3 tools/test_notices.py
+      # The agent packages are generated from agent/skills/ and one MCP
+      # entry, and held to their schemas (decision 0496).
+      - name: Hold the agent packages to their sources and schemas
+        run: python3 tools/agent_packages.py --check
+      - name: Prove the agent-packages check fails on a stale, stray, or invalid file
+        run: python3 tools/test_agent_packages.py
 
   bindings:
     name: Wheel and npm packages on ${{ matrix.os }}

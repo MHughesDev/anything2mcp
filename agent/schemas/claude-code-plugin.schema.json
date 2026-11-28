@@ -1,0 +1,24 @@
+{
+  "$comment": "Written on 2026-11-28 from the client's plugin manifest reference (code.claude.com/docs/en/plugins-reference), which publishes no JSON Schema file: `name` is the only required key, kebab-case, and not one of the names the reference reserves; the other keys are those the reference's table lists, with the types it gives. Only the keys this package uses are typed here; any other key is refused, so that a key the client would strip is noticed. See README.md.",
+  "type": "object",
+  "required": ["name"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^(?!claude-|anthropic-|anthropics-|cc-plugin-)(?!(claude|anthropic|anthropics|claude-code|claude-mods)$)[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "displayName": {"type": "string"},
+    "version": {"type": "string"},
+    "description": {"type": "string"},
+    "author": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {"name": {"type": "string", "minLength": 1}, "email": {"type": "string"}, "url": {"type": "string"}}
+    },
+    "homepage": {"type": "string", "pattern": "^https://"},
+    "repository": {"type": "string"},
+    "license": {"type": "string"},
+    "keywords": {"type": "array", "items": {"type": "string"}}
+  }
+}
