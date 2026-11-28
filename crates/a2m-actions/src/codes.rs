@@ -60,6 +60,9 @@ a2m_core::failure_codes! {
     PERSON_REQUIRED = Policy, "person_required",
         meaning "A person's act was asked for by a caller that cannot give one.",
         next "Ask the person to do it themselves, through a program that acts for them.";
+    SECRET_VALUE_NOT_TAKEN = Policy, "secret_value_not_taken",
+        meaning "A secret's value came through the MCP door, where an agent calls: no tool takes one from an agent (decision 0496, point 4). The value was taken out of the call, overwritten, and stored nowhere.",
+        next "Call `secret.request` with the target and the secret's name, and give the person the link: they type it on the engine's page. Or the person runs `anything2mcp secret set <name> --stdin` at a terminal.";
     CALLER_NOT_VERIFIED = Policy, "caller_not_verified",
         meaning "The caller's credential is not one this engine accepts.",
         next "Call from the account that runs the engine.";

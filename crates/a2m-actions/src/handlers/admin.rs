@@ -166,7 +166,30 @@ handler!(
         // The value is taken out of the call, so that nothing that prints
         // or keeps the call afterwards holds it, and the bytes it was
         // handed over in are overwritten once the secret holds its own.
-        let handed = call.input.remove("value");
+        let mut handed = call.input.remove("value");
+        // No secret's value is taken from the MCP door, where an agent
+        // calls (decision 0496, point 4): the value is overwritten before
+        // anything else is done, and the call is refused. A press on the
+        // page of a `secret.set` that `secret.request` asked for carries the
+        // value beside the call, never in it, and is taken.
+        if call.caller.door == crate::dispatch::FrontDoor::Mcp && handed.is_some() {
+            if let Some(Json::String(value)) = handed.take() {
+                // Kept out of every answer, log, and trace from here on,
+                // as any secret is.
+                kernel.register_secret(&Secret::new(value.as_str()));
+                let mut bytes = value.into_bytes();
+                bytes.fill(0);
+            }
+            return Err(codes::policy(
+                codes::SECRET_VALUE_NOT_TAKEN,
+                "No tool takes a secret's value from an agent: the value was overwritten and stored nowhere.",
+                format!(
+                    "Call `secret.request` with the target and `name` `{}`, and give the person the link: they type it on the engine's page. Or the person runs `anything2mcp secret set {} --stdin` at a terminal.",
+                    codes::shown(&name),
+                    codes::shown(&name)
+                ),
+            ));
+        }
         // What the person typed on the page of a `secret.set` that
         // `secret.request` asked for (decision 0496, point 4): it came with
         // their press, and only a press carries a proof of presence.

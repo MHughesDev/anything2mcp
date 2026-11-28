@@ -116,7 +116,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `runner.enroll`, `runner.list`, `runner.drain`, `runner.revoke` | Manage runners | Admin | No | 7, not built |
 | `killswitch.set` | Stop a target, a workspace, or the whole system | Admin | No | 3 |
 | `audit.query` | Read the audit log | Auditor | No | 6 |
-| `secret.set` | Store a secret from a prompt or standard input | Admin | No | 2 |
+| `secret.set` | Store a secret from a prompt or standard input. A value through the MCP door, where an agent calls, is overwritten and refused, `secret_value_not_taken`, and nothing is stored; the command line, the REST route, and the SDK method of the person's own programs keep it, and a press on the page `secret.request` asks for carries the value beside the call (decision 0496) | Admin | No | 2 |
 | `secret.request` | Ask the caller's person to type a named secret on the engine's own page, as `secret.set` of that name, a person's act: takes no value and answers `needs_person` with the page's link; what the person types goes with their press to the vault, for them alone, and is registered with the redactor first (decision 0496) | Builder | build | 5 |
 | `vault.rotate` | Rotate a key layer | Admin | No | 9, not built |
 | `delegation.grant`, `delegation.revoke`, `delegation.list` | A person lets an agent act for them, and withdraws it | The person | No | 7, not built |
@@ -146,7 +146,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 ## What is deliberately absent
 
 - No action approves a write or a publish on a local machine ([spec section 222](../spec/2-kernel/222-front-doors-and-the-local-engine.md)).
-- No action reads a secret back.
+- No action reads a secret back, and no action takes a secret's value from an agent at the MCP door: `secret.request` asks the person to type it on the engine's page (decision 0496).
 - No action runs as another person, and `session.end` cannot be used to enter a session.
 
 ## Shortcuts

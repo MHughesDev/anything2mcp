@@ -486,3 +486,4 @@ Some numbers have no record: 0118, 0125 to 0129, 0174, 0210, 0227 to 0229, and 0
 | 0493 | [The first release has its full scope again, and the prepared preview is not tagged](0493-the-first-release-has-its-full-scope-again-and-the-prepared-preview-is-not-tagged.md) | Accepted (owner decision); its packages kept after the release superseded by 0494 |
 | 0494 | [The first release is the whole design, the shared server with it](0494-the-first-release-is-the-whole-design-the-shared-server-with-it.md) | Accepted (owner decision) |
 | 0492 | [A drift yields a repair bundle, and a person accepts a repair a pack proposed by rule](0492-a-drift-yields-a-repair-bundle-and-a-person-accepts-a-repair-a-pack-proposed-by-rule.md) | Accepted (design decision) |
+| 0999 | [The build toolset lists the task tools first, and a secret is typed on the page](0999-the-build-toolset-lists-the-task-tools-first-and-a-secret-is-typed-on-the-page.md) | Accepted (design decision) |
