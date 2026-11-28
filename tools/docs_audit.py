@@ -24,7 +24,9 @@ LINK = re.compile(r"\[([^\]]+)\]\((<[^>]+>|[^()\s]+(?:\([^()\s]*\)[^()\s]*)*)\)"
 
 
 # Folders that hold what a build or an install produced, never a document of ours.
-NOT_OURS = (".git/", "target/", "node_modules/", ".venv/", "venv/", "site-packages/")
+# `.claude/worktrees/` holds builders' copies of the repository, made as the
+# page on continuing in a cloud session says; each is audited in its own copy.
+NOT_OURS = (".git/", ".claude/worktrees/", "target/", "node_modules/", ".venv/", "venv/", "site-packages/")
 
 
 def load():
@@ -457,6 +459,7 @@ def main():
     for path in sorted(repo.rglob("*")):
         rel = path.relative_to(repo).as_posix()
         if (not path.is_file() or skipped & set(rel.split("/")) or rel.startswith(history)
+                or rel.startswith(".claude/worktrees/")
                 or (path.suffix not in kinds and not path.name.startswith("."))):
             continue
         try:
