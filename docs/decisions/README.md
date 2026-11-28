@@ -491,3 +491,8 @@ Some numbers have no record: 0118, 0125 to 0129, 0174, 0210, 0227 to 0229, and 0
 | 0497 | [The home-server shape is the next release, and a person approves there with a passkey](0497-the-home-server-shape-is-the-next-release-and-a-person-approves-there-with-a-passkey.md) | Accepted (owner decision) |
 | 0498 | [One binary, and pip and npm are launchers of it](0498-one-binary-and-pip-and-npm-are-launchers-of-it.md) | Accepted (owner decision) |
 | 0499 | [Proposed: rule 9 says that it is about wrapped systems, not the agents that call the product](0499-proposed-rule-9-says-it-names-wrapped-systems-and-not-the-agents-that-call-the-product.md) | Proposed |
+| 0505 | [A person sets the agent's autonomy level, and the agent can never raise it](0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md) | Accepted (owner decision) |
+| 0506 | [Tools live in the engine, and the product adds nothing to a client but its own entry](0506-tools-live-in-the-engine-and-the-product-adds-nothing-to-a-client-but-its-own-entry.md) | Accepted (owner decision) |
+| 0507 | [In a cloud agent's container the engine builds and tries, and writes only at a granted level](0507-in-a-cloud-agents-container-the-engine-builds-and-tries-and-writes-only-at-a-granted-level.md) | Accepted (owner decision) |
+| 0508 | [Every door gets every change, and the agent plugin serves one combined toolset](0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md) | Accepted (owner decision) |
+| 0509 | [Packs and doors are modules a person switches on, and the agent plugin is the full package](0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md) | Accepted (owner decision) |
