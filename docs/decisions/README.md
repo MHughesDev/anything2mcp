@@ -491,3 +491,4 @@ Some numbers have no record: 0118, 0125 to 0129, 0174, 0210, 0227 to 0229, and 0
 | 0497 | [The home-server shape is the next release, and a person approves there with a passkey](0497-the-home-server-shape-is-the-next-release-and-a-person-approves-there-with-a-passkey.md) | Accepted (owner decision) |
 | 0498 | [One binary, and pip and npm are launchers of it](0498-one-binary-and-pip-and-npm-are-launchers-of-it.md) | Accepted (owner decision) |
 | 0499 | [Proposed: rule 9 says that it is about wrapped systems, not the agents that call the product](0499-proposed-rule-9-says-it-names-wrapped-systems-and-not-the-agents-that-call-the-product.md) | Proposed |
+| 0500 | [The build toolset lists the task tools first, and a secret is typed on the page](0500-the-build-toolset-lists-the-task-tools-first-and-a-secret-is-typed-on-the-page.md) | Accepted (design decision) |

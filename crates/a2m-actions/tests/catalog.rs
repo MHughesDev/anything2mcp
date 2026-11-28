@@ -366,8 +366,55 @@ fn no_action_without_a_handler_is_listed_up_front_and_the_trial_is() {
         !build.iter().any(|name| name == "endpoints.infer"),
         "{build:?}"
     );
+    // The task-shaped tools come first, in their order, then the three that
+    // reach every other action (decision 0496, point 2); then the others
+    // in catalog order, and what the cap leaves out is reached by name.
+    assert_eq!(
+        build
+            .iter()
+            .take(12)
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        [
+            "target.wrap",
+            "scout.report",
+            "draft.lint",
+            "draft.try",
+            "draft.ready",
+            "target.status",
+            "session.login",
+            "secret.request",
+            "drift.report",
+            "action.search",
+            "action.describe",
+            "action.run",
+        ]
+    );
+    assert_eq!(build.len(), BuiltInToolset::Build.cap(), "{build:?}");
+    let past: Vec<String> = registry
+        .past_cap(BuiltInToolset::Build)
+        .iter()
+        .map(|def| def.name.to_string())
+        .collect();
     for built in ["capture.start", "capture.stop"] {
-        assert!(build.iter().any(|name| name == built), "{built}");
+        assert!(
+            past.iter().chain(&build).any(|name| name == built),
+            "{built}"
+        );
+        assert!(registry.find(built).unwrap().built(), "{built}");
+    }
+    assert!(!past.is_empty(), "the cap leaves nothing out: {build:?}");
+    // No action whose input is a secret's value is listed in any toolset
+    // (decision 0496, point 4).
+    for toolset in [BuiltInToolset::Use, BuiltInToolset::Build] {
+        assert!(
+            !registry
+                .toolset(toolset)
+                .iter()
+                .any(|def| def.name.as_str() == "secret.set"),
+            "{}",
+            toolset.as_str()
+        );
     }
 }
 

@@ -174,7 +174,11 @@ pub struct StdioProxy {
 
 impl StdioProxy {
     pub fn start(machine: &Machine, args: &[&str]) -> Self {
-        let mut command = machine.program(args);
+        Self::of(machine.program(args))
+    }
+
+    /// The real program's `stdio`, as `command` starts it.
+    pub fn of(mut command: Command) -> Self {
         // The stdio proxy holds no key and opens no store: it only copies.
         command
             .env_remove(PASSPHRASE_VARIABLE)

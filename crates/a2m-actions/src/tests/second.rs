@@ -489,7 +489,7 @@ async fn a_secret_comes_from_standard_input_and_only_a_shortcut_whose_steps_are_
     );
     // What the command line sends after it read standard input.
     let stored = world
-        .call(
+        .as_person(
             "secret.set",
             json!({"name": "example_password", "value": "secret-for-tests-1"}),
         )
@@ -502,7 +502,7 @@ async fn a_secret_comes_from_standard_input_and_only_a_shortcut_whose_steps_are_
         json!({"name": "example_password"}),
         json!({"name": "example_password", "stdin": true, "value": "secret-for-tests-2"}),
     ] {
-        let refused = world.call("secret.set", input).await;
+        let refused = world.as_person("secret.set", input).await;
         assert_eq!(
             error_of(&refused),
             (FailureClass::Input, "schema_invalid".to_owned())

@@ -141,6 +141,36 @@ pub(crate) fn check(
     settings: &Settings,
     places: &Places,
 ) -> Result<PathBuf, ProjectRefused> {
+    check_as(stated, paths, settings, places, false)
+}
+
+/// Checks a folder a front door stated that holds no project file yet, for
+/// `target.wrap` to make it a project (decision 0496, point 1): every rule
+/// [`check`] holds a project folder to, but the project file, whose place
+/// must be empty instead. So no folder is made a project that would not be
+/// taken as one once it is. Touches the disk: call it off the async
+/// threads.
+///
+/// # Errors
+///
+/// As [`check`]; and the folder that holds anything at the project file's
+/// name is refused.
+pub(crate) fn check_unmade(
+    stated: &Path,
+    paths: &Paths,
+    settings: &Settings,
+    places: &Places,
+) -> Result<PathBuf, ProjectRefused> {
+    check_as(stated, paths, settings, places, true)
+}
+
+fn check_as(
+    stated: &Path,
+    paths: &Paths,
+    settings: &Settings,
+    places: &Places,
+    unmade: bool,
+) -> Result<PathBuf, ProjectRefused> {
     // The engine's own folders and the project are kept apart, and the
     // refusal says why, with the paths (decision 0219).
     if let Some(folder) = std::fs::canonicalize(stated)
@@ -188,7 +218,7 @@ pub(crate) fn check(
             });
         }
     }
-    check_plain(stated, paths, settings, places).map_err(|why| ProjectRefused {
+    check_plain(stated, paths, settings, places, unmade).map_err(|why| ProjectRefused {
         why: why.to_owned(),
         fix: None,
     })
@@ -289,6 +319,7 @@ fn check_plain(
     paths: &Paths,
     settings: &Settings,
     places: &Places,
+    unmade: bool,
 ) -> Result<PathBuf, &'static str> {
     let folder = std::fs::canonicalize(stated)
         .ok()
@@ -347,6 +378,17 @@ fn check_plain(
     // A project folder is one a person made a project: it holds a project
     // file, itself a file and not a link, that reads as a settings file.
     let file = folder.join(PROJECT_FILE_NAME);
+    if unmade {
+        // A folder to be made a project: nothing may be at the project
+        // file's name, and the folder is held to the rules below as a
+        // project folder is, but for the file.
+        if std::fs::symlink_metadata(&file).is_ok() {
+            return Err(
+                "it holds something at the project file's name, `anything2mcp.toml`, already",
+            );
+        }
+        return unmade_rest(folder, settings, places, temporary);
+    }
     let is_file = std::fs::symlink_metadata(&file)
         .is_ok_and(|found| found.is_file() && found.len() <= PROJECT_FILE_LIMIT);
     if !is_file {
@@ -388,17 +430,50 @@ fn check_plain(
 
     // What a person allowed: any folder that holds a project file, or only
     // those inside the folders the setting lists.
-    let roots = settings.list(ALLOWED_ROOTS);
-    let allowed = roots.iter().any(|root| {
+    if !allowed_by_roots(&folder, settings) {
+        return Err("it is not inside a folder the setting `files.allowed_roots` allows");
+    }
+    a2m_provider::resolved_path(&folder).map_err(|_| "there is no such folder")
+}
+
+/// The rules [`check_plain`] holds a folder to after its project file, for
+/// a folder that holds none yet: nobody but the person may change it, and
+/// it is inside what `files.allowed_roots` allows.
+fn unmade_rest(
+    folder: PathBuf,
+    settings: &Settings,
+    places: &Places,
+    temporary: bool,
+) -> Result<PathBuf, &'static str> {
+    let mut kept = vec![folder.clone()];
+    if temporary && let Some(temp) = places.temp.as_ref().map(|temp| real(temp)) {
+        kept.extend(
+            folder
+                .ancestors()
+                .skip(1)
+                .take_while(|above| above.starts_with(&temp) && *above != temp)
+                .map(Path::to_path_buf),
+        );
+    }
+    for path in &kept {
+        if let Some(why) = others_may_change(path) {
+            return Err(why);
+        }
+    }
+    if !allowed_by_roots(&folder, settings) {
+        return Err("it is not inside a folder the setting `files.allowed_roots` allows");
+    }
+    a2m_provider::resolved_path(&folder).map_err(|_| "there is no such folder")
+}
+
+/// Whether `files.allowed_roots` allows `folder` as a project folder.
+fn allowed_by_roots(folder: &Path, settings: &Settings) -> bool {
+    settings.list(ALLOWED_ROOTS).iter().any(|root| {
         root == PROJECT_ROOT_WORD || {
             let root = Path::new(root);
             root.is_absolute() && folder.starts_with(real(root))
         }
-    });
-    if !allowed {
-        return Err("it is not inside a folder the setting `files.allowed_roots` allows");
-    }
-    a2m_provider::resolved_path(&folder).map_err(|_| "there is no such folder")
+    })
 }
 
 /// The code that opens the warning a request is given when its project's

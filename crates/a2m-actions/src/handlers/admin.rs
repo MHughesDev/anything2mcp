@@ -166,21 +166,54 @@ handler!(
         // The value is taken out of the call, so that nothing that prints
         // or keeps the call afterwards holds it, and the bytes it was
         // handed over in are overwritten once the secret holds its own.
-        let secret = match (call.input.remove("value"), from_stdin) {
-            (Some(Json::String(value)), false) => {
+        let mut handed = call.input.remove("value");
+        // No secret's value is taken from the MCP door, where an agent
+        // calls (decision 0496, point 4): the value is overwritten before
+        // anything else is done, and the call is refused. A press on the
+        // page of a `secret.set` that `secret.request` asked for carries the
+        // value beside the call, never in it, and is taken.
+        if call.caller.door == crate::dispatch::FrontDoor::Mcp && handed.is_some() {
+            if let Some(Json::String(value)) = handed.take() {
+                // Kept out of every answer, log, and trace from here on,
+                // as any secret is.
+                kernel.register_secret(&Secret::new(value.as_str()));
+                let mut bytes = value.into_bytes();
+                bytes.fill(0);
+            }
+            return Err(codes::policy(
+                codes::SECRET_VALUE_NOT_TAKEN,
+                "No tool takes a secret's value from an agent: the value was overwritten and stored nowhere.",
+                format!(
+                    "Call `secret.request` with the target and `name` `{}`, and give the person the link: they type it on the engine's page. Or the person runs `anything2mcp secret set {} --stdin` at a terminal.",
+                    codes::shown(&name),
+                    codes::shown(&name)
+                ),
+            ));
+        }
+        // What the person typed on the page of a `secret.set` that
+        // `secret.request` asked for (decision 0496, point 4): it came with
+        // their press, and only a press carries a proof of presence.
+        let typed = call
+            .given
+            .as_ref()
+            .filter(|_| call.presence.is_some())
+            .and_then(|given| given.get(super::secrets::SECRET_ROLE));
+        let owned = match (handed, from_stdin, typed) {
+            (None, false, Some(_)) => None,
+            (Some(Json::String(value)), false, _) => {
                 let secret = Secret::new(value.as_str());
                 let mut handed = value.into_bytes();
                 handed.fill(0);
-                secret
+                Some(secret)
             }
-            (Some(_), true) => {
+            (Some(_), true, _) => {
                 return Err(codes::input(
                     codes::SCHEMA_INVALID,
                     "The call gives the secret both as `value` and from standard input.",
                     "Give one of them.",
                 ));
             }
-            (None, true) => {
+            (None, true, _) => {
                 return Err(codes::input(
                     codes::SCHEMA_INVALID,
                     "The secret was to come from standard input, and the call carries none. Only the command line reads standard input.",
@@ -191,10 +224,20 @@ handler!(
                 return Err(codes::input(
                     codes::SCHEMA_INVALID,
                     "`secret.set` needs the secret.",
-                    "On a command line give `--stdin` and pipe the secret in; elsewhere give `value`.",
+                    "On a command line give `--stdin` and pipe the secret in; an agent asks its person with `secret.request`.",
                 ));
             }
         };
+        let Some(secret) = owned.as_ref().or(typed) else {
+            return Err(codes::input(
+                codes::SCHEMA_INVALID,
+                "`secret.set` needs the secret.",
+                "On a command line give `--stdin` and pipe the secret in; an agent asks its person with `secret.request`.",
+            ));
+        };
+        // Registered with the redactor before anything else is done with
+        // it, so that no answer, log, or trace can carry it.
+        kernel.register_secret(secret);
         let reference = CredentialRef::new(&format!("{}{name}", CredentialRef::SCHEME))
             .map_err(|_| {
                 codes::input(
@@ -216,7 +259,7 @@ handler!(
                 &principal.workspace,
                 &Identity::Person(principal.principal.id),
                 &reference,
-                &secret,
+                secret,
             )
             .await?;
         // The secret is sealed. A change that cannot be written to the

@@ -550,6 +550,7 @@ handler!(
             idempotency_key: None,
             project: call.project.clone(),
             project_refused: call.project_refused.clone(),
+            stated_project: None,
             presence: None,
             given: None,
             decided: None,

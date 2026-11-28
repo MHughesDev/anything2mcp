@@ -469,10 +469,18 @@ fn files_holding(folder: &Path, needle: &[u8]) -> Vec<std::path::PathBuf> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_capture_records_only_once_its_person_begins_it_on_the_page_and_ends_as_asked() {
     let world = open().await;
+    // The person stores the secret: no secret's value is taken from an
+    // agent at the MCP door (decision 0496, point 4).
+    let person = Caller::new(world.agent.principal.clone(), FrontDoor::Command, false);
     let stored = world
-        .call(
-            "secret.set",
-            json!({"name": "example_password", "value": PLANTED}),
+        .kernel
+        .dispatch(
+            Request::new(
+                "secret.set",
+                json!({"name": "example_password", "value": PLANTED}),
+                person,
+            )
+            .in_project(world.project.path().to_path_buf()),
         )
         .await;
     assert!(stored.ok, "{:?}", stored.error);

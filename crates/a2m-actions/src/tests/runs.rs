@@ -202,7 +202,7 @@ async fn the_desk_shows_the_change_a_waiting_run_would_make_and_no_other() {
         .parse()
         .unwrap();
     let stored = world
-        .call(
+        .as_person(
             "secret.set",
             json!({"name": "example_password", "value": "Masked rail"}),
         )

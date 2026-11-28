@@ -4318,3 +4318,361 @@ async fn a_scout_still_leaves_out_an_in_place_draft_with_a_question_and_tries_th
     assert!(target_dir.join(questioned).is_file());
     world.kernel.close(CloseReason::Asked).await;
 }
+
+/// Decision 0496, point 2: `target.wrap` makes a folder that holds no
+/// project file yet a project, as `init` makes it, adds the target under a
+/// name derived from the address, scouts it, and answers with the next
+/// step; a call again adds nothing and makes nothing. A folder no project
+/// may be is not made one, and nothing is written there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn target_wrap_makes_the_folder_a_project_adds_and_scouts_and_goes_on_when_called_again() {
+    let world = World::open().await;
+    world.kernel.start_runner_loop(2).await.unwrap();
+    let agent = Caller::new(world.person.principal.clone(), FrontDoor::Mcp, true);
+    let empty = Folder::new("actions-wrap");
+    let wrap = |input: Json, folder: &Path| {
+        world.kernel.dispatch(
+            Request::new("target.wrap", input, agent.clone()).in_project(folder.to_path_buf()),
+        )
+    };
+    let input = json!({"address": "https://app.example.com", "kind": "stand"});
+    let first = wrap(input.clone(), empty.path()).await;
+    assert!(first.ok, "{:?}", first.error);
+    let result = first.result.clone().unwrap();
+    assert_eq!(result["target"], "app", "{result}");
+    assert_eq!(result["project"]["made"], true, "{result}");
+    assert_eq!(result["added"], true, "{result}");
+    // The project as `init` writes it, and the target in it.
+    for file in ["anything2mcp.toml", "AGENTS.md", ".gitignore"] {
+        assert!(empty.path().join(file).is_file(), "{file}");
+    }
+    assert!(
+        empty
+            .path()
+            .join("targets")
+            .join("app")
+            .join("target.yaml")
+            .is_file()
+    );
+    // The scout ran, and its next step is one of the build toolset's.
+    assert!(
+        matches!(
+            result["state"].as_str(),
+            Some("scouted" | "scouting" | "needs_sign_in")
+        ),
+        "{result}"
+    );
+    if result["state"] == "scouted" {
+        assert!(result["report_hash"].is_string(), "{result}");
+        assert!(result["counts"].is_object(), "{result}");
+    }
+    let next = first.next.unwrap();
+    assert!(
+        matches!(
+            next.action.as_str(),
+            "scout.report" | "draft.ready" | "session.login" | "target.wrap"
+        ),
+        "{next:?}"
+    );
+
+    // Again: the project and the target are there, and nothing is made or
+    // added a second time.
+    let again = wrap(input.clone(), empty.path()).await;
+    assert!(again.ok, "{:?}", again.error);
+    let result = again.result.unwrap();
+    assert_eq!(result["project"]["made"], false, "{result}");
+    assert_eq!(result["added"], false, "{result}");
+
+    // A name that is not one is refused; so is a folder inside the
+    // engine's own, and nothing is written there.
+    let named = wrap(
+        json!({"address": "https://app.example.com", "kind": "stand", "name": "Not A Name"}),
+        empty.path(),
+    )
+    .await;
+    assert!(!named.ok);
+    let own = Paths::under(&folder_path(&world._folder))
+        .data
+        .join("inside");
+    std::fs::create_dir_all(&own).unwrap();
+    let refused = wrap(input.clone(), &own).await;
+    assert_eq!(
+        refused.error.as_ref().map(|error| error.code.as_str()),
+        Some("path_not_allowed"),
+        "{refused:?}"
+    );
+    assert!(!own.join("anything2mcp.toml").exists());
+    // And a call that states no folder at all.
+    let nowhere = world
+        .kernel
+        .dispatch(Request::new("target.wrap", input, agent.clone()))
+        .await;
+    assert_eq!(
+        nowhere.error.as_ref().map(|error| error.code.as_str()),
+        Some("path_not_allowed"),
+        "{nowhere:?}"
+    );
+    world.kernel.close(CloseReason::Asked).await;
+}
+
+/// Decision 0496, point 2: `target.status` with no target names, for every
+/// target of the project, what waits and on whom: the agent's next step,
+/// or the person's act on the engine's page.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn target_status_with_no_target_names_what_waits_on_the_person_and_on_the_agent() {
+    let world = World::open().await;
+    *world.surface.pages.lock().unwrap() = true;
+    let agent = Caller::new(world.person.principal.clone(), FrontDoor::Mcp, true);
+    let every = world.call(&agent, "target.status", json!({})).await;
+    assert!(every.ok, "{:?}", every.error);
+    let result = every.result.unwrap();
+    let example = result["targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["target"] == "example")
+        .cloned()
+        .unwrap();
+    assert_eq!(example["waiting_on"], "agent", "{example}");
+    assert!(example["next"]["action"].is_string(), "{example}");
+    // The old answer of one target is kept as it was.
+    let one = world
+        .call(&agent, "target.status", json!({"target": "example"}))
+        .await;
+    assert!(one.ok, "{:?}", one.error);
+    for key in [
+        "target", "state", "compiles", "files", "versions", "unknown",
+    ] {
+        assert!(one.result.as_ref().unwrap().get(key).is_some(), "{key}");
+    }
+
+    // A publish asked for waits for the person: the status says so, with
+    // the page's link.
+    let asked = world
+        .call(&agent, "publish.request", json!({"target": "example"}))
+        .await;
+    assert_eq!(asked.exit, ExitClass::PersonNeeded, "{:?}", asked.error);
+    let every = world.call(&agent, "target.status", json!({})).await;
+    let result = every.result.unwrap();
+    let example = result["targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["target"] == "example")
+        .cloned()
+        .unwrap();
+    assert_eq!(example["waiting_on"], "person", "{example}");
+    assert_eq!(
+        example["waiting"][0]["action"], "version.publish",
+        "{example}"
+    );
+    assert_eq!(result["waiting_for_person"].as_array().unwrap().len(), 1);
+    world.kernel.close(CloseReason::Asked).await;
+}
+
+/// Decision 0496, point 4: an agent asks for a secret by name and never
+/// hands one over. The person types it on the engine's page; it is sealed
+/// for them, as the vault says when the sign-in that names it asks.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_secret_an_agent_asks_for_is_typed_by_its_person_on_the_page_and_sealed() {
+    let world = World::open().await;
+    *world.surface.pages.lock().unwrap() = true;
+    let agent = Caller::new(world.person.principal.clone(), FrontDoor::Mcp, true);
+    let project = world.project.path();
+    drafted_sign_in(project, "https://id.example.test");
+
+    // Nothing is stored under the sign-in's reference yet.
+    let login = json!({"target": "example", "surface": "desk"});
+    let before = world.call(&agent, "session.login", login.clone()).await;
+    assert_eq!(before.exit, ExitClass::PersonNeeded, "{:?}", before.error);
+    let ask = world.surface.acts.lock().unwrap().last().cloned().unwrap();
+    assert!(ask.secrets.iter().all(|secret| !secret.stored), "{ask:?}");
+    world.surface.desk().decline_act(ask.act, true);
+
+    // The agent asks for it by name: the answer is the page, and the page
+    // asks for the one value.
+    let asked = world
+        .call(
+            &agent,
+            "secret.request",
+            json!({"target": "example", "name": "service/client_secret"}),
+        )
+        .await;
+    assert_eq!(asked.exit, ExitClass::PersonNeeded, "{:?}", asked.error);
+    let result = asked.result.unwrap();
+    assert_eq!(result["state"], "needs_person", "{result}");
+    assert_eq!(result["action"], "secret.set", "{result}");
+    let ask = world.surface.acts.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(ask.action.as_str(), "secret.set");
+    assert_eq!(ask.secrets.len(), 1);
+    assert_eq!(
+        ask.secrets[0].reference,
+        "vault://example/service/client_secret"
+    );
+    // The person types it and presses.
+    let typed = "secret-for-tests-typed-on-the-page";
+    let pressed = world
+        .surface
+        .desk()
+        .carry_out_with(
+            ask.act,
+            proof_for(&world, ask.act),
+            a2m_auth::Returned::new().with("secret", a2m_core::Secret::new(typed)),
+        )
+        .await
+        .unwrap();
+    assert!(pressed.ok, "{:?}", pressed.error);
+    assert!(!format!("{:?}", pressed.result).contains(typed));
+    // The vault holds it now: the sign-in that names it says so.
+    let after = world.call(&agent, "session.login", login).await;
+    let ask = world.surface.acts.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(ask.action.as_str(), "session.login", "{after:?}");
+    assert!(
+        ask.secrets
+            .iter()
+            .any(|secret| secret.role == "client_secret" && secret.stored),
+        "{ask:?}"
+    );
+    assert!(!ask.details.join("\n").contains(typed));
+    world.kernel.close(CloseReason::Asked).await;
+}
+
+/// Decision 0496, points 3 and 4, at the kernel, with an agent at the MCP
+/// door as the caller. No secret's value is taken from it, by `secret.set`
+/// or through `action.run`, and nothing is stored; the person at the
+/// command line still stores one. And no person's act an agent asks for,
+/// by its own name, through `action.run`, or through the task-shaped
+/// tools, is carried out: each is refused or waits on the person's page,
+/// and the store holds no version.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_hands_over_no_secret_and_carries_out_no_persons_act() {
+    let world = World::open().await;
+    *world.surface.pages.lock().unwrap() = true;
+    let agent = Caller::new(world.person.principal.clone(), FrontDoor::Mcp, true);
+    let project = world.project.path();
+    drafted_sign_in(project, "https://id.example.test");
+    let value = "secret-for-tests-from-an-agent";
+    let set = json!({"name": "example/service/client_secret", "value": value});
+    for (action, input) in [
+        ("secret.set", set.clone()),
+        ("action.run", json!({"action": "secret.set", "input": set})),
+    ] {
+        let refused = world.call(&agent, action, input).await;
+        assert!(!refused.ok, "{action}");
+        assert_eq!(
+            refused.error.as_ref().map(|error| error.code.as_str()),
+            Some("secret_value_not_taken"),
+            "{action}: {refused:?}"
+        );
+        assert!(
+            refused
+                .error
+                .as_ref()
+                .unwrap()
+                .fix
+                .contains("secret.request"),
+            "{refused:?}"
+        );
+        assert!(!format!("{refused:?}").contains(value), "{action}");
+    }
+    // Nothing was stored: the sign-in that names it finds nothing there.
+    let login = json!({"target": "example", "surface": "desk"});
+    let asked = world.call(&agent, "session.login", login.clone()).await;
+    assert_eq!(asked.exit, ExitClass::PersonNeeded, "{:?}", asked.error);
+    let ask = world.surface.acts.lock().unwrap().last().cloned().unwrap();
+    assert!(ask.secrets.iter().all(|secret| !secret.stored), "{ask:?}");
+    world.surface.desk().decline_act(ask.act, true);
+
+    // The person, at the command line, still stores one.
+    let stored = world
+        .call(
+            &world.person,
+            "secret.set",
+            json!({"name": "example/service/client_secret", "value": "secret-for-tests-typed"}),
+        )
+        .await;
+    assert!(stored.ok, "{:?}", stored.error);
+    let _ = world.call(&agent, "session.login", login).await;
+    let ask = world.surface.acts.lock().unwrap().last().cloned().unwrap();
+    assert!(ask.secrets.iter().all(|secret| secret.stored), "{ask:?}");
+    world.surface.desk().decline_act(ask.act, true);
+
+    // Every person's act that is built, asked for by the agent by its own
+    // name and through `action.run`, with the catalog's example where it
+    // gives one: it waits on the person's page, or is refused. None is
+    // carried out.
+    let registry = world.kernel.actions().clone();
+    let acts: Vec<_> = registry
+        .iter()
+        .filter(|def| def.built() && def.person == a2m_actions::PersonNeed::Presence)
+        .cloned()
+        .collect();
+    assert!(
+        acts.iter()
+            .any(|def| def.name.as_str() == "version.publish"),
+        "{:?}",
+        acts.iter()
+            .map(|def| def.name.to_string())
+            .collect::<Vec<_>>()
+    );
+    for def in &acts {
+        let name = def.name.to_string();
+        let input = match name.as_str() {
+            "version.publish" | "version.rollback" => {
+                json!({"target": "example", "version": "1.0.0"})
+            }
+            "assertion.confirm" => json!({"target": "example"}),
+            _ => def
+                .examples
+                .first()
+                .and_then(|text| serde_json::from_str(text).ok())
+                .unwrap_or_else(|| json!({})),
+        };
+        for (action, input) in [
+            (name.as_str(), input.clone()),
+            ("action.run", json!({"action": name, "input": input})),
+        ] {
+            let answer = world.call(&agent, action, input).await;
+            let waits = answer.exit == ExitClass::PersonNeeded
+                && answer
+                    .result
+                    .as_ref()
+                    .is_some_and(|result| result["state"] == "needs_person");
+            assert!(
+                waits || !answer.ok,
+                "{name} through {action} was carried out for an agent: {answer:?}"
+            );
+            if let Some(act) = world.surface.acts.lock().unwrap().last() {
+                world.surface.desk().decline_act(act.act, true);
+            }
+        }
+    }
+    // The task-shaped tools that lead to a publish stop at the person.
+    let ready = world
+        .call(&agent, "draft.ready", json!({"target": "example"}))
+        .await;
+    assert_ne!(
+        ready
+            .result
+            .as_ref()
+            .map(|result| result["publish"]["state"].clone()),
+        Some(json!("published")),
+        "{ready:?}"
+    );
+    // Asked of the store: no version of the target was published.
+    let listed = world.call(&world.person, "target.list", json!({})).await;
+    let example = listed.result.unwrap()["targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["target"] == "example")
+        .cloned()
+        .unwrap();
+    assert!(
+        example["versions"].as_array().unwrap().is_empty(),
+        "{example}"
+    );
+    let found = world.call(&world.person, "tool.search", json!({})).await;
+    assert_eq!(found.result.unwrap()["total"], 0);
+    world.kernel.close(CloseReason::Asked).await;
+}

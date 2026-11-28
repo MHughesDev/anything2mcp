@@ -9,6 +9,7 @@ pub(crate) mod canaries;
 pub(crate) mod captures;
 mod client;
 mod drafts;
+mod drift_report;
 mod machine;
 mod meta;
 mod promote;
@@ -18,11 +19,14 @@ mod ready;
 mod repairs;
 mod scout;
 pub(crate) mod scout_report;
+mod secrets;
 pub(crate) mod sessions;
+mod status;
 pub(crate) mod tools;
 mod traces;
 mod versions;
 pub(crate) mod watches;
+mod wrap;
 
 pub(crate) use scout::{SCOUT_SCRATCH, discovery_report_json};
 
@@ -42,6 +46,26 @@ macro_rules! handler {
     };
 }
 pub(crate) use handler;
+
+/// A step of an action that composes others, dispatched for the same
+/// caller in the same project folder: the same request a face would make,
+/// decided by the policy engine and checked by its own handler.
+pub(crate) async fn step(
+    kernel: &crate::kernel::Kernel,
+    call: &crate::dispatch::Call,
+    action: &str,
+    input: serde_json::Value,
+) -> crate::dispatch::Response {
+    kernel
+        .dispatch(crate::dispatch::Request {
+            action: action.to_owned(),
+            input,
+            caller: call.caller.clone(),
+            idempotency_key: None,
+            project: call.project.clone(),
+        })
+        .await
+}
 
 /// The kernel's function for an action, when it is built.
 pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
@@ -80,6 +104,7 @@ pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
         "target.show" => tools::target_show,
         "version.diff" => tools::version_diff,
         "version.rollback" => versions::version_rollback,
+        "target.wrap" => wrap::target_wrap,
         "target.add" => build::target_add,
         "target.list" => drafts::target_list,
         "target.status" => drafts::target_status,
@@ -120,6 +145,7 @@ pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
         "policy.who_can" => access::policy_who_can,
         "audit.query" => admin::audit_query,
         "secret.set" => admin::secret_set,
+        "secret.request" => secrets::secret_request,
         "killswitch.set" => admin::killswitch_set,
         "session.status" => admin::session_status,
         "session.login" => sessions::session_login,
@@ -130,6 +156,7 @@ pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
         "canary.confirm" => canaries::canary_confirm,
         "repair.propose" => repairs::repair_propose,
         "repair.accept" => repairs::repair_accept,
+        "drift.report" => drift_report::drift_report,
         "canary.get" => canaries::canary_get,
         "canary.list" => canaries::canary_list,
         "canary.end" => canaries::canary_end,

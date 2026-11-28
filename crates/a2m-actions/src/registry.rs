@@ -185,12 +185,13 @@ impl ActionRegistry {
         codes::nearest(wrong, self.defs.iter().map(|def| def.name.as_str()))
     }
 
-    /// The actions a built-in toolset lists up front, in catalog order: the
-    /// three `action.*` tools first among those kept, then the marked
-    /// actions until the toolset's cap is reached. An action that is not built
-    /// is never listed up front (decision 0306); it is found by
-    /// `action.search`. A marked action past the
-    /// cap is reached through `action.run` (decision 0094).
+    /// The actions a built-in toolset lists up front: first those the
+    /// toolset names first ([`BuiltInToolset::first`]), in that order, then
+    /// the other marked actions in catalog order, the three `action.*`
+    /// tools always among those kept, until the toolset's cap is reached.
+    /// An action that is not built is never listed up front (decision 0306);
+    /// it is found by `action.search`. A marked action past the cap is
+    /// reached through `action.run` (decision 0094).
     #[must_use]
     pub fn toolset(&self, toolset: BuiltInToolset) -> Vec<&ActionDef> {
         let marked: Vec<&ActionDef> = self
@@ -198,22 +199,37 @@ impl ActionRegistry {
             .iter()
             .filter(|def| def.listed.in_toolset(toolset) && def.built())
             .collect();
-        let always = marked
+        let named = toolset.first();
+        let first: Vec<&ActionDef> = named
+            .iter()
+            .filter_map(|name| {
+                marked
+                    .iter()
+                    .copied()
+                    .find(|def| def.name.as_str() == *name)
+            })
+            .collect();
+        let rest: Vec<&ActionDef> = marked
+            .into_iter()
+            .filter(|def| !named.contains(&def.name.as_str()))
+            .collect();
+        let always = rest
             .iter()
             .filter(|def| def.listed == Listed::UseAndBuild)
             .count();
-        let room = toolset.cap().saturating_sub(always);
+        let room = toolset
+            .cap()
+            .saturating_sub(first.len())
+            .saturating_sub(always);
         let mut taken = 0;
-        marked
-            .into_iter()
-            .filter(|def| {
-                if def.listed == Listed::UseAndBuild {
-                    return true;
-                }
-                taken += 1;
-                taken <= room
-            })
-            .collect()
+        let kept = rest.into_iter().filter(|def| {
+            if def.listed == Listed::UseAndBuild {
+                return true;
+            }
+            taken += 1;
+            taken <= room
+        });
+        first.into_iter().chain(kept).collect()
     }
 
     /// The actions marked for a toolset that its cap leaves out of the list.
