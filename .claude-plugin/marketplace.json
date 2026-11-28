@@ -1,0 +1,14 @@
+{
+  "name": "anything2mcp",
+  "description": "The Anything2MCP plugin: skills and the anything2mcp MCP server.",
+  "owner": {
+    "name": "Anything2MCP"
+  },
+  "plugins": [
+    {
+      "name": "anything2mcp",
+      "source": "./agent/claude-code",
+      "description": "Build deterministic, verified MCP tools over software you already use, and use the tools you published. Skills for wrapping a system, adding a write, fixing drift, and using published tools, with the anything2mcp MCP server."
+    }
+  ]
+}

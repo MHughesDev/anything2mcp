@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anything2mcp",
+  "version": "0.1.0",
+  "description": "Build deterministic, verified MCP tools over software you already use, and use the tools you published. Skills for wrapping a system, adding a write, fixing drift, and using published tools, with the anything2mcp MCP server.",
+  "author": {
+    "name": "Anything2MCP"
+  },
+  "homepage": "https://github.com/MHughesDev/anything2mcp",
+  "repository": "https://github.com/MHughesDev/anything2mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "tools",
+    "automation",
+    "skills"
+  ]
+}

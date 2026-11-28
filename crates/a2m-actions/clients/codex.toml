@@ -1,0 +1,15 @@
+# The client profile `codex`, shipped with the program (decision 0496).
+# A profile of the same name in the `clients` folder of the settings folder
+# wins over this one.
+#
+# Its servers are tables `[mcp_servers.<name>]` of `config.toml` in its home,
+# `~/.codex` unless `CODEX_HOME` names another, each with `command`, `args`,
+# and `env`. Only that one table is set; every other byte of the file is
+# kept. Checked on 2026-11-28 against the client's published source.
+format = "toml"
+key = "mcp_servers"
+
+[path]
+linux = "~/.codex/config.toml"
+macos = "~/.codex/config.toml"
+windows = "~/.codex/config.toml"

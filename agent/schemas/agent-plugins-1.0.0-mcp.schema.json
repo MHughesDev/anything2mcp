@@ -1,0 +1,23 @@
+{
+  "$comment": "Reconstructed on 2026-11-28, not fetched: https://agent-plugins.org/schemas/1.0.0/mcp.schema.json could not be reached from the session that wrote it. Written from the specification's reference package, github.com/agentplugins/agent-plugins-example (skills/migrate-agent-plugin/references/migration-guide.md and validation-checklist.md): a root mcp.json names this schema, holds mcpServers, and every server declares one transport type explicitly; command is one executable token. Only the stdio form is written here. See README.md.",
+  "type": "object",
+  "required": ["$schema", "mcpServers"],
+  "properties": {
+    "$schema": {"const": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"},
+    "mcpServers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["type", "command"],
+        "properties": {
+          "type": {"const": "stdio"},
+          "command": {"type": "string", "pattern": "^[^\\s]+$"},
+          "args": {"type": "array", "items": {"type": "string"}},
+          "env": {"type": "object", "additionalProperties": {"type": "string"}},
+          "cwd": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "numStartups": 3,
+  "theme": "dark",
+  "projects": {
+    "/home/someone/example": {
+      "allowedTools": [],
+      "mcpServers": {}
+    }
+  },
+  "mcpServers": {
+    "other": {
+      "command": "other-program",
+      "args": ["--quiet"],
+      "env": {}
+    }
+  }
+}

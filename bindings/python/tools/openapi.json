@@ -5300,6 +5300,9 @@
              ],
              "type": "object"
             },
+            "profile": {
+             "type": "string"
+            },
             "written": {
              "type": "boolean"
             }
@@ -5405,6 +5408,9 @@
               "when"
              ],
              "type": "object"
+            },
+            "profile": {
+             "type": "string"
             },
             "written": {
              "type": "boolean"

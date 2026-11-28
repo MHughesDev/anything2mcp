@@ -136,7 +136,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `reach.list` | The reaches a person has named: label, the names of the facts each states, whether it is in force here, and the person's own entries; no digest | The person | No | N3 |
 | `browser.install` | Fetch a pinned browser | Local user | No | 1, not built |
 | `plugin.install`, `plugin.list` | Manage plug-ins | Admin | No | 8, not built |
-| `client.connect` | Give the configuration an MCP client needs to start the stdio proxy: printed for `generic`, or set in the file a client profile names, shown first, by a local person | Local user | No | 5 |
+| `client.connect` | Give the configuration an MCP client needs to start the stdio proxy: printed for `generic`, or set in the JSON or TOML file a client profile names (one this build carries, or one the user keeps, which wins), shown first, by a local person | Local user | No | 5 |
 | `trace.show` | View a run's evidence | Auditor | No | 1 |
 | `trace.export` | Export a run's evidence to one file, `.anything2mcp/exports/<run>.json` in the project: its events, its step trace, and its text captures, with a manifest naming each piece and what was left out and why; read back before its digest is given ([decision 0469](../decisions/0469-a-runs-trace-is-summarized-for-its-person-and-exported-as-one-file-in-the-working-folder.md)) | Auditor | No | 1 |
 | `action.search`, `action.describe`, `action.run` | Reach any action without listing it | Any | use and build | 5 |

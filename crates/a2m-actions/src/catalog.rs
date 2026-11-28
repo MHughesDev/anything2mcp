@@ -1480,7 +1480,7 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .needs(HealthNeed::Nothing)
             .done(),
         act("client.connect", "Give the configuration an MCP client needs to start the stdio proxy for this project: printed for the `generic` client profile, or set in the file a client profile names, shown first and written by a local person.", Who::LocalUser, No, "5", Change)
-            .opt_pos("client", TEXT, "A client profile's name, kept as data in the `clients` folder of the settings folder. `generic`, the default, prints the block and writes no file.")
+            .opt_pos("client", TEXT, "A client profile's name: one this build carries, or one kept as data in the `clients` folder of the settings folder, which wins over a carried one of the same name. `generic`, the default, prints the block and writes no file.")
             .opt("print", BOOL, "Print the block, and write no file, whatever the profile.")
             .opt("yes", BOOL, "Write the change the command showed. Without it nothing is written.")
             .opt("name", TEXT, "The server entry's name. `anything2mcp` when left out.")
@@ -1490,6 +1490,7 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
                 .required("name", text())
                 .required("entry", any_map())
                 .required("block", any_map())
+                .optional("profile", text())
                 .optional("file", text())
                 .optional("before", JsonSchema::any())
                 .optional("change", text())

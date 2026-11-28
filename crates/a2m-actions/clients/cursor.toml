@@ -1,0 +1,15 @@
+# The client profile `cursor`, shipped with the program (decision 0496).
+# A profile of the same name in the `clients` folder of the settings folder
+# wins over this one.
+#
+# Its global servers are kept in `~/.cursor/mcp.json`, under `mcpServers`,
+# each with `command`, `args`, and `env`. Checked on 2026-11-28 against the
+# client's documentation as a search gave it, and against another editor's
+# list of the files it finds servers in.
+format = "json"
+key = "mcpServers"
+
+[path]
+linux = "~/.cursor/mcp.json"
+macos = "~/.cursor/mcp.json"
+windows = "~/.cursor/mcp.json"

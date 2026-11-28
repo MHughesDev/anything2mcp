@@ -1,0 +1,9 @@
+{
+  "globalShortcut": "",
+  "mcpServers": {
+    "other": {
+      "command": "other-program",
+      "args": ["/home/someone/Desktop"]
+    }
+  }
+}
