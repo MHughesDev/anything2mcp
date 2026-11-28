@@ -28966,11 +28966,6 @@
          },
          "name": {
           "type": "string"
-         },
-         "wait_seconds": {
-          "maximum": 600,
-          "minimum": 0,
-          "type": "integer"
          }
         },
         "required": [

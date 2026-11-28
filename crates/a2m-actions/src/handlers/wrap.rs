@@ -9,7 +9,9 @@
 //!
 //! It is resumable as `scout.run` is: a target already in the project is
 //! not added again, and an unfinished scout goes on from its last finished
-//! stage.
+//! stage. It takes no `wait_seconds`: the scout waits for each run as long
+//! as `scout.run` waits by default, so that a door that sets a wait of its
+//! own for a run it follows (the MCP door) does not cut the scout's.
 
 use std::path::PathBuf;
 
@@ -212,11 +214,6 @@ fn step_input(
         if let Some(value) = call.input.get(option.flag) {
             input.insert(option.field.to_owned(), value.clone());
         }
-    }
-    if action == "scout.run"
-        && let Some(wait) = call.input.get("wait_seconds")
-    {
-        input.insert("wait_seconds".to_owned(), wait.clone());
     }
     Json::Object(input)
 }

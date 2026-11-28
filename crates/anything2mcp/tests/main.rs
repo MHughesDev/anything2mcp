@@ -52,6 +52,7 @@ mod other_packs;
 mod page_http_faults;
 mod publish_launcher;
 mod publish_page;
+mod quickstart;
 mod random_kill;
 mod ready;
 mod renewal;

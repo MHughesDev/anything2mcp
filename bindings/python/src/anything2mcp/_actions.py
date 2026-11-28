@@ -1605,7 +1605,6 @@ class Actions:
         address: str,
         kind: Optional[str] = None,
         name: Optional[str] = None,
-        wait_seconds: Optional[int] = None,
         idempotency_key: Optional[str] = None,
     ) -> "Response":
         """Wrap a system in one call: make the folder a project where it is not one
@@ -1621,7 +1620,6 @@ class Actions:
                 "address": address,
                 "kind": kind,
                 "name": name,
-                "wait_seconds": wait_seconds,
             },
             idempotency_key,
         )

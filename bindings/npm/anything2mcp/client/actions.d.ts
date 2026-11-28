@@ -649,7 +649,6 @@ export interface TargetWrapInput {
   address: string;
   kind?: string;
   name?: string;
-  wait_seconds?: number;
 }
 
 /**

@@ -675,7 +675,6 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .pos("address", TEXT, "Where the system is reached, in the form the surface's kind takes, such as `http://127.0.0.1:4010`.")
             .opt("kind", TEXT, "The kind of the surface at `address`, as an enabled pack registers it. Never guessed from the address: left out, the refusal lists the kinds offered.")
             .opt("name", TEXT, "The target's name: lowercase letters, digits, and underscores. Derived from the address's host by a fixed rule when left out, and given in the answer.")
-            .opt("wait_seconds", FieldType::Int { min: 0, max: 600 }, "How long to wait for each run of the scout to end before returning.")
             .writes()
             .output(JsonSchema::object()
                 .required("target", text())
