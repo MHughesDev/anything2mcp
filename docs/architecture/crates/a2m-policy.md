@@ -11,7 +11,7 @@ The one decider. It answers every question of the form "may this happen?" with a
 | May depend on | Layers 1 to 3 |
 | Depends on | `a2m-core`; `a2m-ledger` for its tables and for the run an approval is about; `a2m-expr` for pre-approval conditions. No outside crate beyond `serde` and `serde_json`: the decision core is this crate's own evaluator ([decision 0082](../../decisions/0082-the-decision-core-is-the-policy-crates-own-evaluator.md)) |
 | Roadmap packages | Phase 3, group B and slice 3.2: the built-in local policy set, guardrails, limits, kill switches, approvals. Slice 3.6: approvals from the approval surface. Phase 6: grants, roles, published policy sets, standing approvals, chat and console channels. Phase 7: delegations |
-| Carries out | Spec sections [212](../../spec/2-kernel/212-policy-and-approvals.md), [214](../../spec/2-kernel/214-access-control-toolsets-and-tenancy.md), [226](../../spec/2-kernel/226-configuration.md) (the protected policy settings), [503](../../spec/5-security/503-approval-and-sign-in-surfaces.md) (what an approval records), [502](../../spec/5-security/502-defending-against-a-manipulated-agent.md) (an agent cannot loosen its limits), [213](../../spec/2-kernel/213-effects-hazards-and-consent.md) (hazards raise the approval; consent); decisions 0082, 0083, 0034, and [0035](../../decisions/0035-a-user-s-session-is-used-only-by-that-user-and-agents-acting-for-them.md) |
+| Carries out | Spec sections [212](../../spec/2-kernel/212-policy-and-approvals.md), [227](../../spec/2-kernel/227-autonomy-levels-and-the-permission-settings.md) (the autonomy decision core), [214](../../spec/2-kernel/214-access-control-toolsets-and-tenancy.md), [226](../../spec/2-kernel/226-configuration.md) (the protected policy settings), [503](../../spec/5-security/503-approval-and-sign-in-surfaces.md) (what an approval records), [502](../../spec/5-security/502-defending-against-a-manipulated-agent.md) (an agent cannot loosen its limits), [213](../../spec/2-kernel/213-effects-hazards-and-consent.md) (hazards raise the approval; consent); decisions 0082, 0083, 0034, and [0035](../../decisions/0035-a-user-s-session-is-used-only-by-that-user-and-agents-acting-for-them.md) |
 
 ## Owns
 
@@ -21,6 +21,7 @@ The one decider. It answers every question of the form "may this happen?" with a
 - Approvals: single-use records bound to a diff hash, and their consumption at the start of a write phase.
 - Explaining a past decision, and answering "who can" and "what could" questions without recording.
 - Toolsets and role grants: a toolset is a lower layer that only narrows, a role grant is a grant given to a role, and a change to one grant or toolset is published as a new version ([decision 0328](../../decisions/0328-a-toolset-only-narrows-a-role-is-a-bundle-of-grants-and-a-second-administrator-is-a-named-check.md)).
+- The autonomy decision core (spec section 227, decision 0505): which level a person's grants set for a call, what that level makes of a read, a write, or a publish, and the limits on writes without a person. Pure functions over facts the caller brings; the grants themselves are stored and made by `a2m-actions`.
 - Not built yet: standing approvals, consent records, and delegations from a person to an agent.
 
 It must never: let a caller supply any part of the context; treat an error as anything but a denial; let a permit outweigh a forbid; let any setting remove a guardrail; record an approval that a person did not give through a channel the caller cannot operate; reveal the content of a rule to a denied caller.
@@ -166,6 +167,43 @@ impl Policy {
     pub fn set_kill_switch(&self, tx: &mut Tx<'_>, k: &KillSwitch) -> Result<u64, Failure>;
 }
 pub enum KillScope { Everything, Workspace(WorkspaceId), Target(TargetName), Operation(OperationName) }
+
+// Autonomy (spec section 227). `AutonomyLevel` and `GrantId` are a2m-core's.
+impl Policy {
+    /// `decide`, with the level in force as one more fact. `decide` is this with `AutonomyFact::none()`.
+    pub fn decide_with(&self, tx: &mut Tx<'_>, req: &Request, autonomy: &AutonomyFact) -> Decision;
+    pub async fn decide_alone_with(&self, req: Request, autonomy: AutonomyFact, durability: Durability) -> Decision;
+    pub fn would_with(&self, tx: &mut Tx<'_>, req: &Request, autonomy: &AutonomyFact) -> Answer;
+}
+pub struct AutonomyGrant {
+    pub id: GrantId, pub level: AutonomyLevel, pub scope: AutonomyScope, pub record_filter: Option<String>,
+    pub expires_at: Option<Timestamp>, pub granted_by: PrincipalId, pub granted_at: Timestamp, pub source: GrantSource,
+}
+impl AutonomyGrant { pub fn check(&self) -> Result<(), Failure>; pub fn in_force_at(&self, now: Timestamp) -> bool; }
+pub enum GrantSource { Presence, InstallationFile }                       // presence, installation_file
+pub enum AutonomyScope { Default, Project(ProjectName), Target(TargetName), Environment(Environment),
+                         Toolset(ToolsetName), Operation(OperationName), Connection(ConnectionName) }
+pub enum ScopeKind { Operation, Environment, Target, Toolset, Connection, Project, Default }   // narrowest first
+pub struct AutonomyCall { pub project, pub target, pub environment, pub toolset, pub operation, pub connection } // each Option
+impl AutonomyCall { pub fn of(req: &Request) -> AutonomyCall; }           // target, tool, environment, toolset
+pub struct EffectiveLevel { pub level: AutonomyLevel, pub grant: Option<GrantId>, pub scope: ScopeKind, pub reason: Resolution }
+pub enum Resolution { NoGrant, Narrowest, LowerOfATie }
+pub enum AutonomyOutcome { Refuse, Ask, Run, Preview }
+pub struct AutonomyLimits { pub writes_per_run: u32, pub writes_per_hour: u32, pub writes_per_day: u32,
+                            pub records_per_pipeline: u32, pub at_limit: AtLimit }   // 100, 500, 2000, 100, drop_to_ask
+pub enum AtLimit { Stop, Ask, DropToAsk }
+pub struct WriteCounts { pub this_run: u32, pub this_hour: u32, pub this_day: u32, pub pipeline_records: Option<u32> }
+pub enum LimitName { WritesPerRun, WritesPerHour, WritesPerDay, RecordsPerPipeline }
+pub struct AutonomyStep { pub level: AutonomyLevel, pub outcome: AutonomyOutcome, pub limit: Option<LimitName> }
+pub struct AutonomyFact { pub effective: EffectiveLevel, pub limits: AutonomyLimits, pub counts: WriteCounts }
+impl AutonomyFact { pub fn none() -> Self; pub fn step(&self, effect: EffectClass, hazard: Hazard, publish: bool) -> AutonomyStep; }
+impl Autonomy {
+    pub fn resolve(grants: &[AutonomyGrant], call: &AutonomyCall, now: Timestamp) -> Result<EffectiveLevel, Failure>;
+    pub fn outcome(level: AutonomyLevel, effect: EffectClass, hazard: Hazard, publish: bool) -> AutonomyOutcome;
+    pub fn limit(o: AutonomyOutcome, effect: EffectClass, publish: bool, c: &WriteCounts, l: &AutonomyLimits) -> (AutonomyOutcome, Option<LimitName>);
+    pub fn refusal(step: &AutonomyStep) -> Option<Failure>;
+    pub const fn default_lifetime_millis(level: AutonomyLevel) -> Option<i64>;   // full 24 h, trusted 7 days
+}
 ```
 
 Contracts that the signatures do not show:
@@ -187,6 +225,7 @@ Contracts that the signatures do not show:
 - **Protected settings loosen only with a person present.** The record limit, the approval window, who approves, and the pre-approval rules are the protected settings of section 226. `publish` refuses a set that is looser than the one in force on any of them unless the proof carries a user-presence check that proves presence. Tightening needs no proof. Releasing a kill switch on one machine needs the same check.
 - **A denial says what to ask for, not why.** The `refusal` carries a code from the table below and a next step; the determining rules are kept for `policy.explain`, which only an auditor or administrator may run. `a2m-actions` decides that before it calls `explain`, and `explain` answers only for a decision of the caller's workspace.
 - **What the approval path cannot see.** The approver's kind is what the surface says, and `caller_is_agent` is not known on that path: what keeps an agent out of an approval is that it cannot operate the surface. A presence check is a word the surface hands in; nothing in the types stops a crate that holds the handle from writing one, which is why the handle goes to the person surface alone. The approver role is not scoped to a workspace or a target yet: on a server, an approver approves runs in every workspace.
+- **The autonomy level is a fact, never a decider of its own** (spec section 227, decision 0505). `Autonomy::resolve` takes the grants, the call, and the moment, and keeps the grants in force at that moment whose scope covers the call: granted at or before it, and not yet at their expiry. The narrowest kind of scope wins, in the order operation, environment, target, toolset, caller connection, project, default; between grants of the same kind the lowest level wins (`read-only`, `dry-run`, `ask`, `trusted`, `full`, from the lowest), then the earliest granted; with none, the level is `ask`. A grant that counts and names a record filter refuses the call with `autonomy_record_filter_not_built`, and `AutonomyGrant::check` refuses it at grant time. `Autonomy::outcome` is the table of section 227: a read runs at every level, `dry-run` and `read-only` included; `read-only` refuses a write and a publish; `ask` asks; `trusted` runs a write whose effect class is not `irreversible` and whose hazard is `none`, and asks otherwise and for every publish; `full` runs writes and publishes; `dry-run` previews. `Autonomy::limit` counts only a write that would run without a person, and at a limit asks, or refuses with `autonomy_limit_reached` when `at_limit` is `stop`. `decide_with` weighs the step for `WriteWithoutPerson` about a write and no other question, after the kill switches, the guardrails, and the toolsets: `Run` is a permit (`autonomy.trusted`, `autonomy.full`) bound to a run and a diff, which any forbid outweighs, so an irreversible write and one with a hazard still wait for a person under `full`; `Refuse` and `Preview` deny with `autonomy_read_only`, `autonomy_limit_reached`, or `autonomy_dry_run`, even a write a pre-approval rule allows; a limit that drops to `ask` is named beside the rules that make the write wait; a refusal the set gives stands as it is. Under `ask` every verdict is the one the set alone gives, which a test holds over every question, effect class, hazard, and binding.
 - **What `PerformAction` needs is the registry's to say.** Each action's entry names the role that may perform it; the request carries it, and the set says who holds which role.
 
 ## Used by, and uses
@@ -217,6 +256,10 @@ Tables, through `a2m-ledger`: `decisions`, `approvals`, `approval_declines`, `po
 | `policy` | `limit_exceeded` | Records per run or a quota |
 | `policy` | `kill_switch_on` | A kill switch covers the request |
 | `policy` | `policy_evaluation_failed` | An error while deciding, or no valid set is loaded |
+| `policy` | `autonomy_read_only` | The level for the call is `read-only`, and the call is a write |
+| `policy` | `autonomy_dry_run` | The level for the call is `dry-run`: the write was previewed, and nothing is sent |
+| `policy` | `autonomy_limit_reached` | A limit on writes without a person is reached, and `at_limit` is `stop` |
+| `policy` | `autonomy_record_filter_not_built` | A grant that counts for the call names a record filter |
 | `policy` | `presence_required` | A set that loosens a protected setting, or the release of a kill switch on one machine, without a user-presence check |
 | `policy` | `second_admin_required` | A set that needs a second administrator to publish it was offered without one, or the second one may not review it |
 | `input` | `schema_invalid` | A candidate set fails validation |
@@ -241,6 +284,7 @@ Tables, through `a2m-ledger`: `decisions`, `approvals`, `approval_declines`, `po
 | A kill switch refuses everything it covers, and stays releasable | A test over the target, operation, and everything scopes |
 | Decisions, versions, and switches survive a restart | A test that closes and reopens the store |
 | With no valid set every decision is a recorded denial | A test that plants an unreadable newest version |
+| No level lets through what a kill switch, a guardrail, a toolset, or a setting in force forbids, and `ask` changes no answer | Unit tests of `rules` under `full`, `read-only`, `dry-run`, and limits; a test over every question, effect class, hazard, and binding under `ask`; a test with a real store that the kill switch beats `full` |
 | A decision is under 100 microseconds on a warm cache | Not a benchmark yet. Measured by hand: decision 0082 has the numbers; hypothesis H-11 |
 
 ## Build order
@@ -253,6 +297,7 @@ Tables, through `a2m-ledger`: `decisions`, `approvals`, `approval_declines`, `po
 6. Not built: standing approvals; delegations and `ActAs` with a delegation. The guardrails that the author of a version cannot be its only publisher and that an agent cannot approve a publish are held by `publish_reviewed` when the set asks for a second administrator; whether they should hold when it does not is open.
 7. Not built: consent records, with the first act that needs one.
 8. Done (the safety audit, decision 0145): the store's key, taken once; the installation's settings through `BuiltIn::with_settings`, kept as a floor; the forbids for an agent's ceiling, writes outside test records, and pre-approval off; two approvers of an irreversible run; `consume` at the point of action; the proof's time, the tool version, and the presence words checked when an approval is recorded; `explain` bound to the caller's workspace.
+9. Done: the autonomy decision core, the policy half of roadmap packages AU1 to AU4 (decision 0505, spec section 227): the levels and their order, grants and their scope with narrowest-wins and the tie to the lower level, the outcome by effect class, hazard, and publish, the limits, and `decide_with`, which weighs the level as one more fact. Not built here: the grant flow, the storage of grants in the ledger, `autonomy.request` and `autonomy.status`, the presets, and the command, which are `a2m-actions`'; record filters (refused by name); a publish's decision, for which `Autonomy::outcome` is ready but no question of this crate asks it.
 
 ## Open points
 
@@ -261,4 +306,6 @@ Tables, through `a2m-ledger`: `decisions`, `approvals`, `approval_declines`, `po
 - The shape of the presence proof that `a2m-local` hands in. Settled in part (decision 0145): each operating system's prompt has its word, `polkit`, `local_authentication`, `windows_hello`, and, for a copy test only, `field_harness` (decision 0310), beside `os_prompt` and `signed_in`, and `not_available` records an approval only by the engine's own prompt and proves nothing: it does not loosen a protected setting or release a kill switch. The proof's time and the prompt's name come with the approval; the time is checked, and the name is kept in the audit entry the desk writes, not in the approval's row.
 - A set published before the binary's guardrails change is not read by the newer binary, because its version was stamped with the old guardrails' hash. The built-in set is stored again at start; a person's set must be published again. Whether to republish it automatically is open.
 - `caller_confirms`, the third value of `policy.approve_writes` in section 226, has no meaning here yet: a person approves every write through the surface, and the set says only whether that person may be the caller.
+- Whether `full` should let an irreversible write, or one with a hazard, run without a person. Decision 0505 says it runs; rule 3 and the guardrails `irreversible_needs_a_person` and `hazard_needs_a_person` say a person approves it, and the guardrails hold in `decide_with` today (decision 0999).
+- `at_limit` `ask` and `drop_to_ask` give the same outcome here, because the counts stay over the limit until the period passes. Whether `drop_to_ask` should lower the level for longer than that is the grant flow's to decide.
 - Listing the tools a caller may use is `would` asked tool by tool. Whether that is fast enough for a large catalog is not measured.
