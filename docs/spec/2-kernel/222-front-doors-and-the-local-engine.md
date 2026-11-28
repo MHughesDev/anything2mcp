@@ -17,6 +17,8 @@ The MCP face is `a2m-mcp` and the REST face is `a2m-api` ([crate designs](../../
 
 ## MCP
 
+**The server describes itself** ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md), point 2). Each MCP endpoint's answer to `initialize` (revision 2025-11-25) and to `server/discover` (revision 2026-07-28, where `instructions` is a field of the discover result) carries `instructions`, the text of the endpoint's toolset: what the `use` and `build` toolsets are for, the order of building, that an agent never approves, publishes, or handles a secret's value, and the four prompts. Both revisions declare the `prompts` capability and answer `prompts/list` and `prompts/get`, through the stdio proxy and over Streamable HTTP alike. The instructions and the prompts are made from the guides in `a2m-actions` and the action registry: a guide names an action, never a tool, and the text names it as the tool the endpoint's toolset lists, or as reached through `a2m_action_run`, so every tool it names is one the endpoint offers. Proven by `crates/a2m-mcp/src/tests/prompts.rs` and the tests of `crates/a2m-actions/src/prompts.rs`.
+
 **Revisions served.**
 
 | Revision | How it is served |
