@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "anything2mcp": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "anything2mcp",
+        "stdio"
+      ]
+    }
+  }
+}
