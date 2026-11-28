@@ -468,6 +468,41 @@ Designed on 2026-11-28 by [decision 0497](../decisions/0497-the-home-server-shap
 | HS3 | Callers on the network: OAuth for a remote connector, and pairing tokens for a home-built agent, each revocable and listed | `a2m-mcp`, `a2m-api`, `a2m-auth` | 6.2 | A revoked token is refused at its next call; the list shows each with its last use | held |
 | HS4 | The home-server configuration: the `use` toolset on the network over TLS, the `build` toolset on loopback unless a protected setting allows more | `a2m-mcp`, `anything2mcp` | HS1, HS2, HS3 | From a second machine, a published tool is called and a build tool is refused; with the setting changed by a person, it is served | held |
 
+## Autonomy, where tools live, and modules
+
+Added on 2026-11-28 by decisions 0505 to 0509. The AU rows are [decision 0505](../decisions/0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md) and [section 227](../spec/2-kernel/227-autonomy-levels-and-the-permission-settings.md); the TL rows [decision 0506](../decisions/0506-tools-live-in-the-engine-and-the-product-adds-nothing-to-a-client-but-its-own-entry.md); the CA rows [decision 0507](../decisions/0507-in-a-cloud-agents-container-the-engine-builds-and-tries-and-writes-only-at-a-granted-level.md); the EV rows [decision 0508](../decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md); the MD rows [decision 0509](../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md). Every row here is a condition of the first release but those marked held.
+
+| # | Package | Crates | Needs | Proof | State |
+| --- | --- | --- | --- | --- | --- |
+| AU1 | The five levels, `read-only`, `ask`, `trusted`, `full`, and `dry-run`, read by the policy engine as one more fact | `a2m-policy`, `a2m-actions` | 6.3 | A write at each level is refused, asked, run, or previewed as the table says; `dry-run` sends nothing, asked of the stand | ready |
+| AU2 | Scope: default, project, target, environment, toolset, operation, caller connection; the narrowest wins | `a2m-policy` | AU1 | "Full except production" is two grants, and a write to production asks | ready |
+| AU3 | By effect class: `trusted` runs reversible writes and asks for irreversible ones and for a hazard above `none` | `a2m-policy` | AU1 | An `irreversible` operation asks at `trusted`; an `update` runs | ready |
+| AU4 | Limits on writes per run, hour, and day, and on records per pipeline; at a limit, back to `ask` | `a2m-policy`, `a2m-actions` | AU1 | A run past its limit asks for the rest | ready |
+| AU5 | Expiry and revocation of a grant | `a2m-actions`, `a2m-ledger` | AU6 | A `full` grant expires, and the next write asks again; a revoked one likewise | ready |
+| AU6 | The grant: a person's act through the presence prompt, stored in the ledger; or the administrator-only installation file on a headless run, with the limit named by `doctor` | `a2m-actions`, `a2m-local` | AU1 | A grant passes the stubbed prompt; an agent's attempts through MCP, the command line, REST, a file it can write, and a variable are each refused | ready |
+| AU7 | `autonomy.request`: returns the person's link and changes nothing; bounded by a setting | `a2m-actions` | AU6 | The request leaves the level as it was; one above the ceiling is refused | ready |
+| AU8 | The kill switch at every level, `full` included | `a2m-actions` | AU1 | At `full`, a set kill switch stops a write before it is sent | ready |
+| AU9 | The six autonomy presets, each shown in full before it is granted | `a2m-actions` | AU6 | Each preset's grant is what its row says | ready |
+| AU10 | `autonomy.status`: the effective level for a tool, and why | `a2m-actions` | AU2 | The answer names the grant that set the level | ready |
+| AU11 | A rule test for each guarantee no level switches off | All kernel crates (tests) | AU1 | At `full`: every write is read back and nothing is sent again before reconciliation; no secret reaches a caller; the audit is kept | ready |
+| AU12 | The rest of the catalogue of section 227: outside effects and hazards, field-change and money caps, approval style, publishing by gates, sign-in settings, network reach, programs and folders, what the agent sees, time windows, safety nets, notifications | `a2m-policy`, `a2m-actions` | AU1 | Each setting, built, does what its row says; until then it is refused by name | held |
+| TL1 | The engine writes no client configuration file except through `client.connect` | `anything2mcp` (tests) | None | A test over the code paths that write files | ready |
+| CA1 | The page on cloud agents | Documents | None | The page and its links | done |
+| CA2 | In a container with no desktop and no grant, approval and publish answer `component_missing`; with a grant from the administrator's file, a publish works at the granted level | `anything2mcp` (tests) | AU6 | Both runs, and the stand asked | ready |
+| EV1 | `anything2mcp guide [topic]`, a shortcut for `docs.get`, whose topics gain the instructions and the four prompts | `a2m-actions` | AF1 | The command shows the text the prompt serves | ready |
+| EV2 | The combined toolset `agent` for the agent plugins: authoring tools, control tools, and published tools capped at a setting (50) | `a2m-actions`, `a2m-mcp` | AF2 | The plugin's entry lists every authoring tool and at most 50 published ones; every listed authoring tool resolves to an action | ready |
+| EV3 | The thin clients' generators take the trimmed surface as input | `bindings/` | AF7 | A regeneration makes only the five calls and `call` | ready |
+| EV4 | One version source, checked in CI across the wheel, the npm packages, both plugin manifests, and the pinned entries | `tools/`, the CI file | AF5 | The check fails on a planted mismatch | ready |
+| EV5 | The PyPI and npm descriptions generated from the README's quickstart | `tools/`, `bindings/` | AF9 | The check fails when a description differs | ready |
+| MD1 | Settings `packs.enabled`, `doors.enabled`, and `toolsets.enabled`; a pack that is off refuses by name, `pack_disabled` | `a2m-actions`, `anything2mcp` | None | A pack switched off lists no tools and refuses a call with the setting's name | ready |
+| MD2 | `anything2mcp setup`: asks which kinds of system, shows the setting, writes it | `a2m-actions` | MD1 | The setting written is the one shown | ready |
+| MD3 | Each pack and network door a feature of `crates/anything2mcp`, `full` the default; `pack_not_built` | `anything2mcp` | MD1 | `--no-default-features --features pack-http` builds and its tests pass | ready |
+| MD4 | A CI matrix: the kernel alone and each pack alone, built and tested | The CI file | MD3 | The matrix is green | ready |
+| MD5 | No combination of features builds without the vault, the ledger, policy, the autonomy levels, the audit, and the redactor | `anything2mcp` (tests) | MD3 | A test over the features | ready |
+| MD6 | An `anything2mcp-lite` build with no web or desktop pack | The release workflow | MD3 | Held until someone asks | held |
+| MD7 | Client-only `anything2mcp-client` packages for Python and Node, with no binary | `bindings/` | 6.2, EV3 | A client calls an engine on another machine | held |
+| MD8 | Packs from outside, as separate programs through the provider contract | `a2m-provider` | 4.1 | An outside pack registers and serves a read | held |
+
 ## What can run at once
 
 Lanes that do not share a crate. Within a lane, packages run in order.
@@ -482,7 +517,7 @@ Lanes that do not share a crate. Within a lane, packages run in order.
 | Packs | One agent per pack, once the package it needs is done | Each pack is its own crates |
 | Design | Design review rounds; a pack's section before its crates | Documents only; indexes are edited last and in small edits |
 
-<!-- progress:begin ready -->Right now, the packages marked `ready` are AF2, AF3, AF4, AF5, AF6, AF8, and AF9: seven.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
+<!-- progress:begin ready -->Right now, the packages marked `ready` are AF2, AF3, AF4, AF5, AF6, AF8, AF9, AU1, AU2, AU3, AU4, AU5, AU6, AU7, AU8, AU9, AU10, AU11, TL1, CA2, EV1, EV2, EV3, EV4, EV5, MD1, MD2, MD3, MD4, and MD5: 30.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
 
 ## Rules for changing this document
 

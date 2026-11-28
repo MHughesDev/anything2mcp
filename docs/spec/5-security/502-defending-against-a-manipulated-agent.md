@@ -76,6 +76,8 @@ A shared target pack or a bundle from another machine is unreviewed code.
 
 ## An agent cannot loosen its own limits
 
+An agent cannot raise its own autonomy level ([decision 0505](../../decisions/0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md)). A grant is a person's act through the presence prompt or a passkey; on a headless run it may come from a file only an administrator can change. No tool, command, route, setting, variable, or file the agent's account can write completes a grant; `autonomy.request` only returns the person's link. Where the agent runs as the administrator, it can write that file, and `doctor` and the publish page say so.
+
 - Policy, grants, and toolsets are changed only by administrators, through audited actions.
 - On one machine the person holds every role, so an agent with a shell could try to change a setting. **Protected settings** (approval rules, record limits, allowed file roots, capture level on writes, and the guardrail switches) can be changed only with the same operating-system user-presence prompt as an approval ([section 503](503-approval-and-sign-in-surfaces.md)).
 - Limits on records per run, rate, and quota cap what any single call can do, whatever the agent intended.

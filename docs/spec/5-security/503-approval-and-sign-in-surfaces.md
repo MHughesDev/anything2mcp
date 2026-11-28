@@ -13,6 +13,8 @@ Two moments need a person in front of a screen: approving a write, and signing i
 
 ## On one machine
 
+**A grant of autonomy** is proved as an approval is: the page shows the level, its scope, and its expiry, and the presence prompt follows ([decision 0505](../../decisions/0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md); [section 227](../2-kernel/227-autonomy-levels-and-the-permission-settings.md)).
+
 A diff of forty records does not fit in a system dialog, and a web page alone could be approved by an agent with a shell. So the two are combined.
 
 1. **Notify.** The engine raises a system notification and tells the calling client that the run is waiting, with a link. The notification is not built ([`a2m-local`](../../architecture/crates/a2m-local.md)): today the link reaches the person only through the calling client, the command line or the agent, so an agent that withholds it leaves the run waiting, which ends as a decline. The engine opens no browser itself.

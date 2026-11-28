@@ -20,6 +20,8 @@ The crates fall in eleven layers ([decision 0061](../../decisions/0061-the-layer
 
 **Where an auth provider lives.** In `a2m-auth` when it only holds or exchanges a credential; in a pack when it needs a surface of the system. Sign-in forms and single sign-on are in the web pack, authorization to an upstream MCP server is in the MCP pack, and a pack whose credential is bound to its own kind of connection brings its own, as the data pack does for a database password. A provider outside the web pack that needs a person's consent in a browser gives the person a link, and nothing drives that browser. The table is in the [technical reference](../../reference/technical-reference.md#auth-provider-interface).
 
+**Packs are modules a person chooses** ([decision 0509](../../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md)). At run time a pack can be switched off (`packs.enabled`), and then registers nothing and refuses a call by name, `pack_disabled`; at build time each pack is a feature of the product crate, `full` the default. The kernel is never optional: the vault, the ledger, policy, the autonomy levels, the audit, and the redactor are in every build.
+
 ## What a pack hands the kernel
 
 A pack is a provider ([section 203](203-the-provider-contract.md)) that lives in this repository. Besides its manifest it registers six things, and nothing reaches into the kernel any other way.

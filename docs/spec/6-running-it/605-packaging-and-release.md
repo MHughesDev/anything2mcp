@@ -176,6 +176,10 @@ The MCP entry in each starts `npx -y anything2mcp stdio`, with `uvx anything2mcp
 
 The install paths, in the order the README gives them: the agent plugin; then `npx` or `uvx`; then a manual download of the binary from a release.
 
+## Choosing what is on
+
+The wheel, the npm packages, the archives, and the agent plugins carry the full build, every pack on ([decision 0509](../../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md)). A person switches packs, doors, and toolsets off in settings; a build from source can leave packs out by feature (`--no-default-features --features pack-http,pack-data`). An `anything2mcp-lite` build and client-only packages are roadmap rows, held. Every version a package names comes from the workspace's one version, and a check holds them together ([decision 0508](../../decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md)).
+
 ## The pip package
 
 The way in is `pip install anything2mcp`.
