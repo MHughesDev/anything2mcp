@@ -34,6 +34,7 @@ const ACTIONS = Object.freeze([
   "draft.ready",
   "draft.try",
   "draft.write",
+  "drift.report",
   "engine.logs",
   "engine.start",
   "engine.status",
@@ -74,6 +75,7 @@ const ACTIONS = Object.freeze([
   "run.trace",
   "scout.report",
   "scout.run",
+  "secret.request",
   "secret.set",
   "self.update",
   "session.end",
@@ -88,6 +90,7 @@ const ACTIONS = Object.freeze([
   "target.probe",
   "target.show",
   "target.status",
+  "target.wrap",
   "test.run",
   "tool.call",
   "tool.describe",
@@ -340,6 +343,16 @@ class Actions {
    */
   draftWrite(input, options = {}) {
     return this.call("draft.write", input, options);
+  }
+
+  /**
+   * The drift marks of one target, or of every target: the knowledge each marks, the
+   * published tools it stops, and when it was made; and each repair that waits for a
+   * person on the engine's page. Each with its next step. Read only. The engine action
+   * is `drift.report`.
+   */
+  driftReport(input = {}, options = {}) {
+    return this.call("drift.report", input, options);
   }
 
   /**
@@ -683,6 +696,16 @@ class Actions {
   }
 
   /**
+   * Ask the caller's person to type a named secret on the engine's own page, where it
+   * is sealed in the vault for them alone. Takes no value, and answers the page's link:
+   * the secret is never shown to the program that asked. The engine action is
+   * `secret.request`.
+   */
+  secretRequest(input, options = {}) {
+    return this.call("secret.request", input, options);
+  }
+
+  /**
    * Store a secret under a name, taken from a prompt or standard input. Nothing reads
    * it back. The engine action is `secret.set`.
    */
@@ -792,11 +815,22 @@ class Actions {
   }
 
   /**
-   * The target's build state and the next action to take. The engine action is
-   * `target.status`.
+   * The target's build state and the next action to take. With no target, every target
+   * of the project: what waits, and on whom, the person or the agent, each with its
+   * next step. The engine action is `target.status`.
    */
-  targetStatus(input, options = {}) {
+  targetStatus(input = {}, options = {}) {
     return this.call("target.status", input, options);
+  }
+
+  /**
+   * Wrap a system in one call: make the folder a project where it is not one yet,
+   * register the target at the address, scout it, and answer the report's summary and
+   * counts with the next step. Resumable as `scout.run` is; never writes to the system.
+   * The engine action is `target.wrap`.
+   */
+  targetWrap(input, options = {}) {
+    return this.call("target.wrap", input, options);
   }
 
   /**

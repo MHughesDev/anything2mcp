@@ -539,7 +539,7 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
                 .required("complete", JsonSchema::bool()))
             .alias("GET", "/sessions")
             .done(),
-        act("session.login", "Ask the caller's person to sign in to one surface of a target. A credential is never an input: where one is not stored, the person types it on the engine's own page, and carries the sign-in out there. Returns that a session exists, for whom, where, until when, and at which level; never its contents.", VIEWER, Use, "2", Change)
+        act("session.login", "Ask the caller's person to sign in to one surface of a target. A credential is never an input: where one is not stored, the person types it on the engine's own page, and carries the sign-in out there. Returns that a session exists, for whom, where, until when, and at which level; never its contents.", VIEWER, UseAndBuild, "2", Change)
             .pos("target", TEXT, TARGET)
             .opt("surface", TEXT, "The surface to sign in to. The target's first surface that declares a sign-in when left out.")
             .opt("environment", TEXT, "The environment. The target's default when left out.")
@@ -671,6 +671,25 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .output(canary_output())
             .done(),
         // Building a target.
+        act("target.wrap", "Wrap a system in one call: make the folder a project where it is not one yet, register the target at the address, scout it, and answer the report's summary and counts with the next step. Resumable as `scout.run` is; never writes to the system.", BUILDER, Build, "5", Observe)
+            .pos("address", TEXT, "Where the system is reached, in the form the surface's kind takes, such as `http://127.0.0.1:4010`.")
+            .opt("kind", TEXT, "The kind of the surface at `address`, as an enabled pack registers it. Never guessed from the address: left out, the refusal lists the kinds offered.")
+            .opt("name", TEXT, "The target's name: lowercase letters, digits, and underscores. Derived from the address's host by a fixed rule when left out, and given in the answer.")
+            .opt("wait_seconds", FieldType::Int { min: 0, max: 600 }, "How long to wait for each run of the scout to end before returning.")
+            .writes()
+            .output(JsonSchema::object()
+                .required("target", text())
+                .required("state", JsonSchema::words(&["scouted", "scouting", "needs_sign_in"]))
+                .required("project", any_map())
+                .required("added", JsonSchema::bool())
+                .optional("scout_id", text())
+                .optional("report_hash", text())
+                .optional("counts", any_map())
+                .optional("tried", any_map())
+                .optional("text", text())
+                .optional("why", text()))
+            .example(r#"{"address": "http://127.0.0.1:4010", "kind": "http", "name": "example"}"#)
+            .done(),
         act("target.add", "Register a target in the project: makes its folder and a first target file, with one surface where an address and its kind are given.", BUILDER, No, "5", Change)
             .pos("name", TEXT, "The new target's name: lowercase letters, digits, and underscores.")
             .opt("address", TEXT, "Where the system is reached, in the form the surface's kind takes. Given with `kind`, the target file declares one surface of that kind at this address, and a test environment.")
@@ -690,8 +709,8 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .opt("wait_seconds", FieldType::Int { min: 0, max: 600 }, "How long to wait for each run to end before returning.")
             .long_running()
             .done(),
-        act("target.status", "The target's build state and the next action to take.", BUILDER, Build, "5", Inspect)
-            .pos("target", TEXT, TARGET)
+        act("target.status", "The target's build state and the next action to take. With no target, every target of the project: what waits, and on whom, the person or the agent, each with its next step.", BUILDER, Build, "5", Inspect)
+            .opt_pos("target", TEXT, "One target. Every target of the project when left out.")
             .done(),
         act("target.list", "The targets in the project and the versions published from them.", BUILDER, No, "5", List)
             .output(JsonSchema::object()
@@ -1007,6 +1026,16 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .writes()
             .person(PersonNeed::Presence)
             .done(),
+        act("drift.report", "The drift marks of one target, or of every target: the knowledge each marks, the published tools it stops, and when it was made; and each repair that waits for a person on the engine's page. Each with its next step. Read only.", BUILDER, Build, "5", Inspect)
+            .opt_pos("target", TEXT, "One target. Every target with a published version when left out.")
+            .output(JsonSchema::object()
+                .required("marks", list_of(any_map()))
+                .required("repairs_waiting", list_of(any_map()))
+                .required("targets", list_of(text()))
+                .required("text", text()))
+            .example("{}")
+            .example(r#"{"target": "example"}"#)
+            .done(),
         // Publishing and versions.
         act("version.publish", "Publish a target's drafts, compiled, as an immutable version. A person's act, never an agent's.", PUBLISHER, No, "5", Change)
             .pos("target", TEXT, TARGET)
@@ -1238,6 +1267,16 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .output(JsonSchema::object()
                 .required("name", text())
                 .required("stored", JsonSchema::bool()))
+            .done(),
+        act("secret.request", "Ask the caller's person to type a named secret on the engine's own page, where it is sealed in the vault for them alone. Takes no value, and answers the page's link: the secret is never shown to the program that asked.", BUILDER, Build, "5", Change)
+            .pos("target", TEXT, TARGET)
+            .req("name", TEXT, "The secret's name, as the target's `auth.yaml` names it after `vault://`, such as `example/service/password`; a name that does not start with the target's own is taken as under it, as `service/password` is `example/service/password`.")
+            .writes()
+            .output(JsonSchema::object()
+                .required("name", text())
+                .required("stored", JsonSchema::bool()))
+            .asks_a_person()
+            .example(r#"{"target": "example", "name": "example/service/password"}"#)
             .done(),
         act("vault.rotate", "Rotate one layer of the vault's keys.", ADMIN, No, "9", Change)
             .pos("layer", FieldType::Word(&["root", "workspace", "owner"]), "The key layer.")
