@@ -2,15 +2,205 @@
 //! where a pack is named, and nothing is done with a pack here but join
 //! its crates and hand it to the registry builder.
 //!
-//! Every pack is compiled in. Whether one is enabled is the setting
+//! Which packs are compiled in is a build feature of this crate, one for
+//! each pack (`pack-web`, `pack-http`, and so on), all on in the default
+//! build, `full` (decision 0509). A pack this build was made without is
+//! named in [`PACKS`] all the same, so that a target or a setting that
+//! names it is refused as `pack_not_built`, with the feature that brings
+//! it, never as a name nobody knows.
+//!
+//! Whether a pack that is compiled in is enabled is the setting
 //! `providers.disabled`, which the registry builder reads: a pack that is
 //! switched off is listed as not enabled and registers nothing.
 //!
 //! The desktop pack reads on Linux only so far; on other systems its driver
 //! stops by name. Plug-ins found on the machine are not looked for.
 
-use a2m_pack_web_browser::SharedBrowsers;
-use a2m_provider::{Pack, RegistryBuilder};
+use a2m_actions::Settings;
+use a2m_actions::settings::Layer;
+use a2m_core::{Failure, SurfaceKind};
+use a2m_provider::RegistryBuilder;
+#[cfg(any(
+    feature = "pack-web",
+    feature = "pack-http",
+    feature = "pack-data",
+    feature = "pack-desktop"
+))]
+use a2m_provider::Pack;
+
+use crate::codes;
+
+/// One first-party pack as this crate knows it whether or not it is built:
+/// the build feature that compiles it in, the providers it registers, and
+/// the surface kinds they serve.
+pub(crate) struct KnownPack {
+    /// The build feature of this crate that compiles the pack in.
+    pub(crate) feature: &'static str,
+    /// The names its manifests give their providers.
+    pub(crate) providers: &'static [&'static str],
+    /// The surface kinds its providers register, in a build with every
+    /// optional part of the pack.
+    pub(crate) surface_kinds: &'static [&'static str],
+    /// The folders of a target its file kinds keep their files in.
+    pub(crate) folders: &'static [&'static str],
+    /// Whether this build has it.
+    pub(crate) built: bool,
+}
+
+/// Every first-party pack, built or not. A test of the full build holds
+/// this table to the packs' own manifests.
+pub(crate) const PACKS: &[KnownPack] = &[
+    KnownPack {
+        feature: "pack-web",
+        providers: &["web", "web_probe"],
+        surface_kinds: &["web"],
+        folders: &["screens", "page_requests"],
+        built: cfg!(feature = "pack-web"),
+    },
+    KnownPack {
+        feature: "pack-http",
+        providers: &["http"],
+        surface_kinds: &["http"],
+        folders: &["endpoints", "descriptions"],
+        built: cfg!(feature = "pack-http"),
+    },
+    KnownPack {
+        feature: "pack-mcp",
+        providers: &["mcp"],
+        surface_kinds: &["mcp"],
+        folders: &["mappings"],
+        built: cfg!(feature = "pack-mcp"),
+    },
+    KnownPack {
+        feature: "pack-command",
+        providers: &["command"],
+        surface_kinds: &["program"],
+        folders: &["commands"],
+        built: cfg!(feature = "pack-command"),
+    },
+    KnownPack {
+        feature: "pack-data",
+        providers: &["data"],
+        surface_kinds: &["database", "database_server"],
+        folders: &["statements"],
+        built: cfg!(feature = "pack-data"),
+    },
+    KnownPack {
+        feature: "pack-file",
+        providers: &["file"],
+        surface_kinds: &["file"],
+        folders: &["folders", "logs", "documents"],
+        built: cfg!(feature = "pack-file"),
+    },
+    KnownPack {
+        feature: "pack-stream",
+        providers: &["stream"],
+        surface_kinds: &["broker"],
+        folders: &["channels", "schemas"],
+        built: cfg!(feature = "pack-stream"),
+    },
+    KnownPack {
+        feature: "pack-device",
+        providers: &["device", "device_firmware"],
+        surface_kinds: &["device_link"],
+        folders: &["registers"],
+        built: cfg!(feature = "pack-device"),
+    },
+    KnownPack {
+        feature: "pack-desktop",
+        providers: &["desktop"],
+        surface_kinds: &["desktop"],
+        folders: &["screens"],
+        built: cfg!(feature = "pack-desktop"),
+    },
+];
+
+/// The pack this build was made without that registers the provider
+/// `provider`, if one does.
+fn not_built_provider(provider: &str) -> Option<&'static KnownPack> {
+    PACKS
+        .iter()
+        .find(|pack| !pack.built && pack.providers.contains(&provider))
+}
+
+fn refusal(provider: &str, pack: &KnownPack, place: &str) -> Failure {
+    codes::row::PACK_NOT_BUILT.failure(
+        format!(
+            "{place} names the pack `{provider}`, and this build has no `{provider}`: it was built without the feature `{}`.",
+            pack.feature
+        ),
+        format!(
+            "Use the full build of Anything2MCP, which has every pack, or a build with the feature `{}`; or take `{provider}` out of {place}.",
+            pack.feature
+        ),
+    )
+}
+
+/// Refuses settings that name a pack this build was made without: a list
+/// of packs that names it, a mode given to it, or a group of its own
+/// settings. Defaults are not read: only what a person wrote.
+pub(crate) fn check_settings(settings: &Settings) -> Result<(), Failure> {
+    for (key, entry) in settings.entries() {
+        if entry.layer == Layer::Default {
+            continue;
+        }
+        let named: Vec<String> = if matches!(
+            key,
+            "providers.disabled" | "providers.enabled" | "packs.enabled" | "packs.disabled"
+        ) {
+            settings.list(key)
+        } else if key.starts_with("providers.mode.") {
+            settings.text(key).map(str::to_owned).into_iter().collect()
+        } else {
+            Vec::new()
+        };
+        for provider in named {
+            if let Some(pack) = not_built_provider(&provider) {
+                return Err(refusal(&provider, pack, &format!("`{key}`")));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The refusal of a setting in the group of a pack this build was made
+/// without, `packs.<pack>.<key>`, among the problems the settings loader
+/// found: the loader knows no such group, because the pack's manifest is
+/// not in the build, and would call the key unknown.
+pub(crate) fn group_not_built(problems: &[Failure]) -> Option<Failure> {
+    problems.iter().find_map(|problem| {
+        if *problem.code() != a2m_actions::codes::SETTINGS_INVALID {
+            return None;
+        }
+        PACKS.iter().filter(|pack| !pack.built).find_map(|pack| {
+            pack.providers.iter().find_map(|provider| {
+                let group = format!("`packs.{provider}.");
+                problem.message().find(&group).map(|at| {
+                    let key: String = problem.message()[at + 1..]
+                        .chars()
+                        .take_while(|c| *c != '`')
+                        .collect();
+                    refusal(provider, pack, &format!("`{key}`"))
+                })
+            })
+        })
+    })
+}
+
+/// States to the registry builder every pack this build was made without,
+/// with the surface kinds it would serve and the folders of its files.
+fn state_not_built(builder: &mut RegistryBuilder) {
+    for pack in PACKS.iter().filter(|pack| !pack.built) {
+        let kinds: Vec<SurfaceKind> = pack
+            .surface_kinds
+            .iter()
+            .filter_map(|kind| SurfaceKind::new(kind).ok())
+            .collect();
+        if let Some(provider) = pack.providers.first() {
+            builder.not_built(provider, &kinds, pack.folders);
+        }
+    }
+}
 
 /// One first-party pack: its manifest, whose `[[settings]]` are the schema
 /// of its settings group, and the one call that hands it to the registry.
@@ -19,6 +209,17 @@ pub(crate) struct FirstParty {
     pub(crate) add: Box<dyn Fn(&mut RegistryBuilder)>,
 }
 
+#[cfg(any(
+    feature = "pack-web",
+    feature = "pack-http",
+    feature = "pack-mcp",
+    feature = "pack-command",
+    feature = "pack-data",
+    feature = "pack-file",
+    feature = "pack-stream",
+    feature = "pack-device",
+    feature = "pack-desktop"
+))]
 fn one(manifest: &'static str, add: impl Fn(&mut RegistryBuilder) + 'static) -> FirstParty {
     FirstParty {
         manifest,
@@ -27,48 +228,151 @@ fn one(manifest: &'static str, add: impl Fn(&mut RegistryBuilder) + 'static) -> 
 }
 
 /// Every first-party pack of this build, in the order they are registered.
+#[allow(
+    clippy::vec_init_then_push,
+    unused_mut,
+    reason = "each push is a pack a build feature may leave out"
+)]
 pub(crate) fn first_party() -> Vec<FirstParty> {
-    // The web pack has two crates that drive one set of browsers. The
-    // handle on them is made once here and given to both: the interface
-    // driver, and the probe that only observes.
-    let browsers = SharedBrowsers::default();
-    let (for_ui, for_probe) = (browsers.clone(), browsers.clone());
-    vec![
-        one(
+    let mut packs = Vec::new();
+    #[cfg(feature = "pack-web")]
+    {
+        // The web pack has two crates that drive one set of browsers. The
+        // handle on them is made once here and given to both: the
+        // interface driver, and the probe that only observes.
+        let browsers = a2m_pack_web_browser::SharedBrowsers::default();
+        let (for_ui, for_probe) = (browsers.clone(), browsers.clone());
+        packs.push(one(
             a2m_pack_web_ui::pack(browsers.clone()).manifest(),
             move |builder| {
                 a2m_pack_web_ui::add_to(builder, for_ui.clone());
             },
-        ),
-        one(
+        ));
+        packs.push(one(
             a2m_pack_web_probe::pack(browsers).manifest(),
             move |builder| {
                 a2m_pack_web_probe::add_to(builder, for_probe.clone());
             },
-        ),
-        one(a2m_pack_http::HttpPack.manifest(), a2m_pack_http::add_to),
-        one(a2m_pack_mcp::MANIFEST, |builder| {
-            builder.add_pack(&a2m_pack_mcp::pack());
-        }),
-        one(a2m_pack_command::MANIFEST, a2m_pack_command::register),
-        one(a2m_pack_data::pack().manifest(), |builder| {
-            builder.add_pack(&a2m_pack_data::pack());
-        }),
-        one(a2m_pack_file::MANIFEST, |builder| {
-            builder.add_pack(&a2m_pack_file::pack());
-        }),
-        one(a2m_pack_stream::MANIFEST, a2m_pack_stream::register),
-        one(a2m_pack_device::MANIFEST, a2m_pack_device::add_to),
-        one(
-            a2m_pack_desktop::pack().manifest(),
-            a2m_pack_desktop::add_to,
-        ),
-    ]
+        ));
+    }
+    #[cfg(feature = "pack-http")]
+    packs.push(one(a2m_pack_http::HttpPack.manifest(), a2m_pack_http::add_to));
+    #[cfg(feature = "pack-mcp")]
+    packs.push(one(a2m_pack_mcp::MANIFEST, |builder| {
+        builder.add_pack(&a2m_pack_mcp::pack());
+    }));
+    #[cfg(feature = "pack-command")]
+    packs.push(one(a2m_pack_command::MANIFEST, a2m_pack_command::register));
+    #[cfg(feature = "pack-data")]
+    packs.push(one(a2m_pack_data::pack().manifest(), |builder| {
+        builder.add_pack(&a2m_pack_data::pack());
+    }));
+    #[cfg(feature = "pack-file")]
+    packs.push(one(a2m_pack_file::MANIFEST, |builder| {
+        builder.add_pack(&a2m_pack_file::pack());
+    }));
+    #[cfg(feature = "pack-stream")]
+    packs.push(one(a2m_pack_stream::MANIFEST, a2m_pack_stream::register));
+    #[cfg(feature = "pack-device")]
+    packs.push(one(a2m_pack_device::MANIFEST, a2m_pack_device::add_to));
+    #[cfg(feature = "pack-desktop")]
+    packs.push(one(
+        a2m_pack_desktop::pack().manifest(),
+        a2m_pack_desktop::add_to,
+    ));
+    packs
 }
 
-/// Hands every first-party pack to the registry builder.
+/// Hands every first-party pack of this build to the registry builder, and
+/// states each it was made without.
 pub(crate) fn fill(builder: &mut RegistryBuilder) {
     for pack in first_party() {
         (pack.add)(builder);
+    }
+    state_not_built(builder);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use a2m_core::NoSecrets;
+    use a2m_logs::{LogLevel, LogsAndTraces, SystemClock};
+    use a2m_provider::{HostServices, Roots, Supervisor, SupervisorLimits};
+
+    use super::{PACKS, first_party};
+
+    fn host() -> HostServices {
+        HostServices {
+            supervisor: Supervisor::new(SupervisorLimits::default()),
+            roots: Roots::none(),
+            redact: Arc::new(NoSecrets),
+            logs_and_traces: LogsAndTraces::in_memory(
+                LogLevel::Error,
+                Arc::new(NoSecrets),
+                Arc::new(SystemClock::new()),
+            ),
+        }
+    }
+
+    /// The table of packs says what the packs' own manifests say: each
+    /// built pack's providers are named under its feature, and the surface
+    /// kinds each registers are listed there. So a slim build refuses by
+    /// the right pack's name.
+    #[test]
+    fn the_table_of_packs_holds_to_the_manifests_of_the_built_packs() {
+        let mut seen = Vec::new();
+        for pack in first_party() {
+            let manifest = a2m_provider::Manifest::parse(pack.manifest).unwrap();
+            let name = manifest.provider.name.as_str().to_owned();
+            let known = PACKS
+                .iter()
+                .find(|known| known.providers.contains(&name.as_str()))
+                .unwrap_or_else(|| panic!("`{name}` is not in the table of packs"));
+            assert!(known.built, "`{name}` is built and the table says not");
+            for kind in &manifest.surface_kinds {
+                assert!(
+                    known.surface_kinds.contains(&kind.name.as_str()),
+                    "`{name}` registers `{}`, which the table does not list",
+                    kind.name
+                );
+            }
+            seen.push(known.feature);
+        }
+        // And each folder a built pack's file kinds keep their files in.
+        let mut builder = a2m_provider::RegistryBuilder::new(
+            a2m_provider::ProviderSettings::default(),
+            host(),
+        );
+        for pack in first_party() {
+            (pack.add)(&mut builder);
+        }
+        let (registry, _) = builder.build();
+        let set = registry.compiler_set();
+        for (folder, kind) in set.folders() {
+            assert!(
+                PACKS
+                    .iter()
+                    .filter(|known| known.built)
+                    .any(|known| known.folders.contains(&folder)),
+                "the folder `{folder}` of `{kind}` is in no built pack's row"
+            );
+        }
+        for known in PACKS.iter().filter(|known| known.built) {
+            for folder in known.folders {
+                assert!(
+                    set.folders().any(|(registered, _)| registered == *folder),
+                    "`{}` lists the folder `{folder}`, which no pack registered",
+                    known.feature
+                );
+            }
+        }
+        for known in PACKS.iter().filter(|known| known.built) {
+            assert!(
+                seen.contains(&known.feature),
+                "`{}` is built and registers nothing",
+                known.feature
+            );
+        }
     }
 }
