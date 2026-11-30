@@ -76,6 +76,10 @@ EXPECTED = [
 ]
 
 
+
+# A setting a pack declares: `packs.<pack>.<key>`.
+PACK_SETTING = re.compile(r"^packs\.[a-z_]+\.[a-z_]+$")
+
 class Contracts(unittest.TestCase):
     def test_the_tree_reads_whole(self):
         for key in ("failure_class", "run_state", "effect_class", "evidence_level", "coverage"):
@@ -96,7 +100,8 @@ class Contracts(unittest.TestCase):
         for key in ("profile.name", "profile.preset", "store.free_space_floor", "vault.backend"):
             self.assertIn(key, kept, f"`{key}` is built and must be kept")
         declared = re.findall(r'\bdef\(\s*"([^"]+)"', (HERE.parent / c.SCHEMA).read_text(encoding="utf-8"))
-        kernel = [k for k in TODAY["settings.json"] if not k.startswith("packs.")]
+        # A pack's own setting is `packs.<pack>.<key>`; `packs.enabled` is the kernel's (decision 0514).
+        kernel = [k for k in TODAY["settings.json"] if not PACK_SETTING.match(k)]
         self.assertEqual(len(declared) - len(kernel), 55, "the 55 settings marked not built are left out")
         root = scratch()
         schema = root / c.SCHEMA
@@ -125,7 +130,7 @@ pub const SCHEMA: &[SettingDef] = &[
         self.assertEqual(len(named), 28, sorted(named))
         missing = sorted(named - set(TODAY["settings.json"]))
         self.assertEqual(missing, [], "pack settings section 226 names and the kept contract misses")
-        kept = {k for k in TODAY["settings.json"] if k.startswith("packs.")}
+        kept = {k for k in TODAY["settings.json"] if PACK_SETTING.match(k)}
         self.assertEqual(sorted(kept - named), [], "pack settings kept that section 226 does not name")
 
     def test_a_manifest_is_read_where_its_pack_embeds_it(self):
