@@ -1,6 +1,6 @@
 ---
 name: wrap-a-system
-description: Build verified MCP tools over a system the person already uses, with Anything2MCP. Use when the person asks to wrap, connect, or make tools for a web application, an HTTP service, an MCP server, a desktop application, a command-line program, a data store, a file, a stream, or a device, and the anything2mcp MCP server is connected in its build toolset.
+description: Build verified MCP tools over a system the person already uses, with Anything2MCP. Use when the person asks to wrap, connect, or make tools for a web application, an HTTP service, an MCP server, a desktop application, a command-line program, a data store, a file, a stream, or a device, and the anything2mcp MCP server is connected (its `agent` toolset, which the plugin starts, or its `build` toolset).
 license: MIT
 ---
 

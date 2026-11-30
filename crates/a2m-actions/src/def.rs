@@ -153,29 +153,39 @@ impl Listed {
         }
     }
 
-    /// Whether the action is marked for `toolset`.
+    /// Whether the action is marked for `toolset`. The `agent` toolset
+    /// takes what either of the others is marked with; it lists only those
+    /// it names first ([`BuiltInToolset::first`]).
     #[must_use]
     pub const fn in_toolset(self, toolset: BuiltInToolset) -> bool {
         matches!(
             (self, toolset),
             (Self::Use | Self::UseAndBuild, BuiltInToolset::Use)
                 | (Self::Build | Self::UseAndBuild, BuiltInToolset::Build)
+                | (
+                    Self::Use | Self::Build | Self::UseAndBuild,
+                    BuiltInToolset::Agent
+                )
         )
     }
 }
 
-/// The two toolsets every installation has.
+/// The three toolsets every installation has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BuiltInToolset {
     /// For calling finished tools.
     Use,
     /// For building tools.
     Build,
+    /// For the agent plugins: the task-shaped tools of `build`, the control
+    /// tools of `use`, and published tools up to a setting (decision 0508,
+    /// point 5).
+    Agent,
 }
 
 impl BuiltInToolset {
     /// Every built-in toolset, in the order the documents give them.
-    pub const ALL: [Self; 2] = [Self::Use, Self::Build];
+    pub const ALL: [Self; 3] = [Self::Use, Self::Build, Self::Agent];
 
     /// The built-in toolset of that name.
     #[must_use]
@@ -183,13 +193,16 @@ impl BuiltInToolset {
         Self::ALL.into_iter().find(|known| known.as_str() == name)
     }
 
-    /// The most tools the toolset lists up front (spec section 220 and
-    /// section 221). The rest are reached through `action.run`.
+    /// The most built-in tools the toolset lists up front (spec section
+    /// 220 and section 221). The rest are reached through `action.run`.
+    /// `agent` lists exactly the tools it names first, and its published
+    /// tools are counted apart, by `tools.agent_published_max`.
     #[must_use]
     pub const fn cap(self) -> usize {
         match self {
             Self::Use => 12,
             Self::Build => 15,
+            Self::Agent => AGENT_FIRST.len(),
         }
     }
 
@@ -199,7 +212,16 @@ impl BuiltInToolset {
         match self {
             Self::Use => "use",
             Self::Build => "build",
+            Self::Agent => "agent",
         }
+    }
+
+    /// Whether the toolset lists, after those it names first, the other
+    /// actions marked for it up to its cap. `agent` does not: it lists the
+    /// tools it names and nothing else.
+    #[must_use]
+    pub const fn lists_others(self) -> bool {
+        !matches!(self, Self::Agent)
     }
 
     /// The actions the toolset lists first, in this order, before every
@@ -207,12 +229,14 @@ impl BuiltInToolset {
     /// 0496, point 2). For `build`, the task-shaped tools of the developer's
     /// agent, then the three that reach every other action. An action named
     /// here is listed only where it is marked for the toolset and built;
-    /// one that is always takes its place under the cap first.
+    /// one that is always takes its place under the cap first. For
+    /// `agent`, the whole of its list.
     #[must_use]
     pub const fn first(self) -> &'static [&'static str] {
         match self {
             Self::Use => &[],
             Self::Build => BUILD_FIRST,
+            Self::Agent => AGENT_FIRST,
         }
     }
 }
@@ -230,6 +254,33 @@ pub const BUILD_FIRST: &[&str] = &[
     "session.login",
     "secret.request",
     "drift.report",
+    "action.search",
+    "action.describe",
+    "action.run",
+];
+
+/// The `agent` toolset's whole list of built-in tools, in order (decision
+/// 0508, point 5): the task-shaped tools of `build`, then the control tools
+/// of `use` that are not among them, then `action.search`,
+/// `action.describe`, and `action.run`. A test holds it to those two lists.
+pub const AGENT_FIRST: &[&str] = &[
+    "target.wrap",
+    "scout.report",
+    "draft.lint",
+    "draft.try",
+    "draft.ready",
+    "target.status",
+    "session.login",
+    "secret.request",
+    "drift.report",
+    "tool.search",
+    "tool.describe",
+    "tool.call",
+    "run.get",
+    "run.resume",
+    "run.cancel",
+    "session.status",
+    "net.standing",
     "action.search",
     "action.describe",
     "action.run",

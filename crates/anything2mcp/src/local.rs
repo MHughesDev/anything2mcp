@@ -440,7 +440,7 @@ fn service(
 ) -> Result<Router, Failure> {
     let mut router = a2m_api::router(kernel.clone(), ApiSettings::default())?;
     let settings = McpSettings::from_settings(kernel.settings())?;
-    for toolset in [BuiltInToolset::Use, BuiltInToolset::Build] {
+    for toolset in BuiltInToolset::ALL {
         let name = ToolsetName::new(toolset.as_str())?;
         let endpoint = McpService::new(kernel.clone(), name, settings.clone())?;
         router = router.nest_service(&mcp_path(endpoint.toolset()), endpoint.http());

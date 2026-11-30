@@ -20,10 +20,7 @@ fn code(answer: &Json) -> i64 {
 }
 
 fn builtin(toolset: &str) -> BuiltInToolset {
-    match toolset {
-        "use" => BuiltInToolset::Use,
-        _ => BuiltInToolset::Build,
-    }
+    BuiltInToolset::parse(toolset).unwrap()
 }
 
 /// A request of either revision.
@@ -276,7 +273,7 @@ async fn described(world: &World, wire: &mut Wire, toolset: &str) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_server_describes_itself_over_http_in_each_toolset() {
     let world = World::ready().await;
-    for toolset in ["use", "build"] {
+    for toolset in ["use", "build", "agent"] {
         let mut wire = Wire::Http(Http::new(world.service(toolset, McpSettings::local())));
         described(&world, &mut wire, toolset).await;
     }
@@ -285,7 +282,7 @@ async fn the_server_describes_itself_over_http_in_each_toolset() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_server_describes_itself_through_the_proxy_in_each_toolset() {
     let world = World::ready().await;
-    for toolset in ["use", "build"] {
+    for toolset in ["use", "build", "agent"] {
         let mut wire = Wire::Stdio(Box::new(Stdio::start(
             world.service(toolset, McpSettings::local()),
         )));

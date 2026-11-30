@@ -1484,7 +1484,7 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .opt("print", BOOL, "Print the block, and write no file, whatever the profile.")
             .opt("yes", BOOL, "Write the change the command showed. Without it nothing is written.")
             .opt("name", TEXT, "The server entry's name. `anything2mcp` when left out.")
-            .opt("toolset", FieldType::Word(&["use", "build"]), "The built-in toolset the stdio proxy serves. `use` when left out.")
+            .opt("toolset", FieldType::Word(&["use", "build", "agent"]), "The built-in toolset the stdio proxy serves. `use` when left out.")
             .output(JsonSchema::object()
                 .required("client", text())
                 .required("name", text())
@@ -1546,7 +1546,7 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .done(),
         act("docs.get", "A built-in reference page, by topic or action name. With no topic, the list of topics.", Who::Any, No, "5", Inspect)
             .opt_pos("topic", TEXT, "A topic, or an action's name. `instructions` and each MCP prompt's name are topics, in the words the MCP server serves.")
-            .opt("toolset", FieldType::Word(&["use", "build"]), "For `instructions` and a prompt: the built-in toolset the text is written for. `build` when left out.")
+            .opt("toolset", FieldType::Word(&["use", "build", "agent"]), "For `instructions` and a prompt: the built-in toolset the text is written for. `build` when left out.")
             .opt("arguments", MAP, "For a prompt: its arguments, each as text. A required one left out is shown as its placeholder.")
             .needs(HealthNeed::Nothing)
             .output(JsonSchema::object()

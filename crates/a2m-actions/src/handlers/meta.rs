@@ -305,7 +305,7 @@ fn served_text(
             codes::input(
                 codes::SCHEMA_INVALID,
                 "`toolset` names no built-in toolset.",
-                "Give `use` or `build`.",
+                "Give `use`, `build`, or `agent`.",
             )
         })?,
     };

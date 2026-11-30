@@ -1,6 +1,6 @@
 //! What the server says of itself to an agent that has nothing else: its
 //! instructions, one text for each built-in toolset, and its prompts
-//! (decision 0496).
+//! (decision 0496). The same text is a topic of `docs.get` (decision 0508).
 //!
 //! The words are written once, as guides in `guides/instructions/` and
 //! `guides/prompts/`, and nothing else holds a copy: the MCP face serves
@@ -76,6 +76,7 @@ const FIX_DRIFT: &str = include_str!("../guides/prompts/fix_drift.md");
 const USE_PUBLISHED_TOOLS: &str = include_str!("../guides/prompts/use_published_tools.md");
 const INSTRUCTIONS_USE: &str = include_str!("../guides/instructions/use.md");
 const INSTRUCTIONS_BUILD: &str = include_str!("../guides/instructions/build.md");
+const INSTRUCTIONS_AGENT: &str = include_str!("../guides/instructions/agent.md");
 
 const PROMPTS: &[Prompt] = &[
     Prompt {
@@ -155,6 +156,7 @@ pub fn instructions(registry: &ActionRegistry, toolset: BuiltInToolset) -> Strin
     let file = match toolset {
         BuiltInToolset::Use => INSTRUCTIONS_USE,
         BuiltInToolset::Build => INSTRUCTIONS_BUILD,
+        BuiltInToolset::Agent => INSTRUCTIONS_AGENT,
     };
     render(body(file), registry, toolset, &BTreeMap::new())
 }
@@ -543,7 +545,7 @@ mod tests {
 
     fn every_file() -> Vec<&'static str> {
         let mut files: Vec<&str> = PROMPTS.iter().map(|prompt| prompt.file).collect();
-        files.extend([INSTRUCTIONS_USE, INSTRUCTIONS_BUILD]);
+        files.extend([INSTRUCTIONS_USE, INSTRUCTIONS_BUILD, INSTRUCTIONS_AGENT]);
         files
     }
 
@@ -582,17 +584,22 @@ mod tests {
 
     /// Every text the server can say, for every toolset, with every
     /// argument and with only the required ones.
-    fn every_text(registry: &ActionRegistry) -> Vec<(String, String)> {
+    fn every_text(registry: &ActionRegistry) -> Vec<(BuiltInToolset, String, String)> {
         let mut texts = Vec::new();
         for toolset in BuiltInToolset::ALL {
             texts.push((
+                toolset,
                 format!("instructions of {}", toolset.as_str()),
                 instructions(registry, toolset),
             ));
             for prompt in PROMPTS {
                 for given in [full_arguments(prompt), required_arguments(prompt)] {
                     let text = prompt.text(registry, toolset, &given).unwrap();
-                    texts.push((format!("{} on {}", prompt.name, toolset.as_str()), text));
+                    texts.push((
+                        toolset,
+                        format!("{} on {}", prompt.name, toolset.as_str()),
+                        text,
+                    ));
                 }
             }
         }
@@ -633,13 +640,8 @@ mod tests {
     #[test]
     fn every_tool_named_is_one_the_toolset_lists() {
         let registry = ActionRegistry::kernel_only();
-        for (what, text) in every_text(&registry) {
+        for (toolset, what, text) in every_text(&registry) {
             assert!(!text.contains("{{"), "{what}: {text}");
-            let toolset = if what.ends_with("build") {
-                BuiltInToolset::Build
-            } else {
-                BuiltInToolset::Use
-            };
             let listed: BTreeSet<String> = mcp_tools(&registry, toolset)
                 .into_iter()
                 .map(|tool| tool.name)

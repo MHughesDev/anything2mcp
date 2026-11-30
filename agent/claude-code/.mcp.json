@@ -7,7 +7,7 @@
         "anything2mcp",
         "stdio",
         "--toolset",
-        "build"
+        "agent"
       ]
     }
   }
