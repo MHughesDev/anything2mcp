@@ -10,6 +10,28 @@ On 2026-11-18 the owner took the recommended answer to all eighteen questions th
 | --- | --- | --- |
 | The publishing setup: the PyPI trusted publisher and its environment, and the npm organization with its first publishes | Not done. No agent handles a registry token ([decision 0242](../decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md), point 17) | [The steps](publishing-setup.md) |
 
+## The first release: the owner's steps, in order
+
+The first release is the solo shape on macOS and Linux, its core loop, six packs, and the agent front door ([decision 0495](../decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)). Everything an agent can build for it is built or in the roadmap's ready rows. These steps are the owner's alone, and the release waits for each.
+
+| # | Step | Roadmap row | What it unblocks |
+| --- | --- | --- | --- |
+| 1 | On a Mac: build or download the program, wrap the test application, and approve one publish and one write through the real presence prompt (Touch ID or password). Note what the prompt said | 3.6 | The release can claim macOS |
+| 2 | On the Mac: run the copy test recipe of reads (`tools/copy_test.py`, the recipe OS5 names) and the first hour timed with an agent in the loop | OS5, 5.6 | The exit test of Phase 5 on macOS |
+| 3 | The same two steps on a Windows machine, when Windows is to be claimed | 3.6, OS5 | The release can claim Windows; until then it is built and tested in CI and not claimed |
+| 4 | In the repository's settings: the environments `release`, `pypi`, and `npm`, each with the owner as a required reviewer and deployments from `main` and `v*` tags only; and a tag ruleset that lets only the owner create a `v*` tag | SR1 | A release run can publish only with the owner's approval |
+| 5 | On PyPI and npm: the trusted publishers for `.github/workflows/release.yml`, and the names held, as [publishing setup](publishing-setup.md) says | 0.2p, 5.5 | `pip`, `uvx`, and `npx` installs, and the plugin's MCP entry |
+| 6 | Tag the commit the lead names (`git tag v0.1.0 && git push origin v0.1.0`) and approve the release's environments as the run asks | R1 | The release |
+| 7 | After the release: submit the Claude Code plugin and the Agent Plugins package to the directories that list plugins | AF5 | Discovery by people who do not know the repository |
+
+## Questions opened on 2026-11-28
+
+| Question | Today | Record |
+| --- | --- | --- |
+| Rule 9 says "Name no real application". Does it cover the agent clients a profile or a plugin installs into, or only the systems tools are built over? | Read as the second: the five client profiles and the plugin manifests name their clients | [0499](../decisions/0499-proposed-rule-9-says-it-names-wrapped-systems-and-not-the-agents-that-call-the-product.md), Proposed |
+| May a scoped, expiring `full` grant stand for rule 3's approval of an irreversible write, so that it runs without the person? | No: at every level an irreversible write, or one with a hazard, waits for a person | [0510](../decisions/0510-the-autonomy-decision-core-orders-scopes-with-the-environment-above-the-target-and-keeps-the-guardrails-under-full.md), point 2 |
+| Does the closeness of AnythingMCP's name, a self-hosted gateway of 2026, call for a change of this product's name? | No change: the product is not renamed by an agent | [Section 703](../spec/7-project/703-open-questions.md) |
+
 ## Choices the agents have made and the owner may change
 
 These are not blocked on an answer. They are listed because the owner may want a different one.
