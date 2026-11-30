@@ -20,6 +20,7 @@ mod engine;
 mod local;
 mod packs;
 mod person;
+mod switches;
 mod trust;
 pub mod wire;
 

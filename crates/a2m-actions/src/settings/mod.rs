@@ -12,6 +12,6 @@ pub use load::{
     Sources,
 };
 pub use schema::{
-    BuiltInPreset, DefaultValue, Effective, Kind, PRESETS, PROFILES, SCHEMA, Safer, Scope,
-    SettingDef, find,
+    BuiltInPreset, DOORS, DefaultValue, Effective, Kind, PRESETS, PROFILES, SCHEMA, Safer, Scope,
+    SettingDef, TOOLSETS, find,
 };

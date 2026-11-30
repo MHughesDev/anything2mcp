@@ -43,6 +43,7 @@ kernel_codes! {
     OPEN_QUESTION = "open_question": "No open question from the drafter is left in a file.",
     UNKNOWN_SURFACE_KIND = "unknown_surface_kind": "A surface's kind is one an enabled pack registered.",
     PACK_NOT_BUILT = "pack_not_built": "A surface's kind, or a file's folder, is not one of a pack this build was made without.",
+    PACK_DISABLED = "pack_disabled": "A surface's kind, or a file's folder, is not one of a pack the setting `packs.enabled` switched off.",
     UNKNOWN_CONTROL = "unknown_control": "A control is one an enabled pack registered.",
     PROGRAM_INVALID = "program_invalid": "A program a surface declares is named by an absolute path, and its digest is a digest.",
     // Stage 3: resolve.
@@ -134,6 +135,19 @@ a2m_core::failure_codes! {
     REPLY_CHANGED = Drift, "reply_changed",
         meaning "A call's reply no longer has the shape the target's files describe.",
         next "Explore the call again, update its file to the reply the system now gives, and run the tests again.";
+}
+
+/// The fix of `kernel.pack_disabled`: the setting that switches the packs
+/// on. The kernel names no pack; the names are the host's.
+pub(crate) fn switch_on(packs: &[&str]) -> String {
+    let named = packs
+        .iter()
+        .map(|pack| format!("`{pack}`"))
+        .collect::<Vec<_>>()
+        .join(" or ");
+    format!(
+        "Switch the {named} pack on: add it to the setting `packs.enabled` (`anything2mcp setup` writes it), or remove that setting, so that every pack this build has is on."
+    )
 }
 
 #[cfg(test)]

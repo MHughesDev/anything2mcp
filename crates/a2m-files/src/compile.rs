@@ -766,6 +766,20 @@ impl<'a> Compiler<'a> {
                 continue;
             };
             if !self.set.surface_kinds.contains_key(&kind)
+                && let Some(pack) = self.set.switched_off.get(&kind)
+            {
+                self.error(
+                    codes::PACK_DISABLED,
+                    Stage::Validate,
+                    &kind_doc.at,
+                    format!(
+                        "The `{pack}` pack, which serves `{kind}` surfaces, is switched off by the setting `packs.enabled`."
+                    ),
+                    codes::switch_on(&[pack.as_str()]),
+                );
+                continue;
+            }
+            if !self.set.surface_kinds.contains_key(&kind)
                 && let Some(pack) = self.set.not_built.get(&kind)
             {
                 self.error(

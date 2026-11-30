@@ -259,7 +259,7 @@ impl Settings {
     pub fn defaults() -> Settings;
     pub fn get / text / int / flag / list(&self, key: &str);
     pub fn entry(&self, key: &str) -> Option<&Entry>;                    // value, layer, origin, overridden
-    pub fn provider_settings(&self) -> ProviderSettings;                 // for RegistryBuilder::new
+    pub fn provider_settings(&self) -> ProviderSettings;                 // for RegistryBuilder::new; `packs.enabled` set by a layer switches the packs it leaves out off
     pub fn show(&self, key: Option<&str>) -> Result<serde_json::Value, Failure>;
     pub fn digest(&self) -> Digest;
     pub fn project_file(&self) -> Option<&Path>;                          // layer 6's file: the start's
@@ -414,6 +414,10 @@ Whether something may happen is the policy engine's to decide, so a setting abou
 "Stops the kernel" means: the policy part is impaired with `policy`, `setting_not_in_force`, which names the setting, the value it was given, where it was set, and the value in force; the kernel is `stopped`; `engine.status` and `doctor.run` give the reason; and `config.show` marks the setting `in_force: false` with a warning. A limit is never reported that is not kept: one test per setting changes it and sees the policy engine's decision change. The presets `cautious` and `ci` run. The question "may this write proceed without a person" also says whether every record of the run is a declared test record of its environment, when that environment is a test one. The question "may this write proceed without a person" carries the run's record count, from the ledger, and the tool's hazard, from the compiled target.
 
 The `Response` is the same structure for every face: `ok`, `action`, `result`, `error`, `warnings`, `next`, the recorded decision, and an exit class (succeeded, failed, malformed, person needed). A run that failed carries both a result, which names the run, and an error; a run that rests waiting for a person carries a result and the exit class `person_needed`. `ok` is set by the dispatcher alone: true when the answer carries no error and either it succeeded, or its exit class is `person_needed` and it is not a run that rests on a person (`Output::run_rests`, set by `run_output` and kept by `action.run`). So an authoring action that did its part and waits for a person's act is `ok`; a write waiting for its approval, and a refusal for want of a person, are not ([decision 0458](../../decisions/0458-an-answer-that-did-its-part-and-waits-for-a-person-is-ok.md)). Each face renders it without branching on its content: the command face as the [output contract](../../reference/technical-reference.md#command-output-contract), the MCP face as structured content, REST as JSON with a status code.
+
+### Packs, doors, and toolsets switched on
+
+The settings `packs.enabled`, `doors.enabled`, and `toolsets.enabled` choose what is on ([decision 0509](../../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md)). Each is an ordinary setting of the project scope, so an administrator who wants one held locks it in the installation's file. The default of `packs.enabled` is the name of every pack manifest the loader is given, the packs of the build; `provider_settings` switches a pack off only when a layer set the key and left the pack out. `Kernel::current_compiled_targets` leaves out a published target whose compiled target needs a pack switched off (`CompilerSet::switched_off_pack` of `a2m-files`: a surface whose kind only such a pack serves, or a pack section of one), with `policy`/`pack_disabled`: `tool.search` does not list its tools and warns with the pack's name, `tool.call` and every other reader of a published tool are refused by that name. `doctor.run` adds the check `switched_on`, which names the packs that are on and the doors and toolsets the settings leave on, and holds a pack a person switched off healthy. The doors and toolsets are refused where requests arrive, in the product crate.
 
 ### `Kernel::open` and health
 
@@ -594,6 +598,7 @@ The crate's own codes are declared once, each with its class, meaning, next step
 | `policy` | `autonomy_requests_off` | `autonomy.request` was called and `autonomy.requests` is off |
 | `policy` | `autonomy_above_ceiling` | `autonomy.request` asked for a level above `autonomy.request_ceiling` |
 | `policy` | `autonomy_grant_of_file` | `autonomy.revoke` named a grant of the installation's `autonomy.toml`, which only an administrator changes |
+| `policy` | `pack_disabled` | A published tool needs a first-party pack the setting `packs.enabled` switched off: it is not listed, and a call of it is refused (decision 0509) |
 | `policy` | `address_unregistered` | A publish would reach a place no person registered for the target, and was not carried out from the publish page that names it (decision 0413) |
 | `stale` | `drafts_changed` | The drafts of a publish a person was shown compile to another compiled target by the time they press |
 | `input` | `repair_not_proposed` | `repair.accept` was asked of a repair bundle that proposes no repair, its pack's proposer having found none sure enough or the drafts no longer holding the drifted knowledge; nothing is written ([decision 0492](../../decisions/0492-a-drift-yields-a-repair-bundle-and-a-person-accepts-a-repair-a-pack-proposed-by-rule.md)) |

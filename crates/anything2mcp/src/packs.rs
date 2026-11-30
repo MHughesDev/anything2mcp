@@ -10,8 +10,9 @@
 //! it, never as a name nobody knows.
 //!
 //! Whether a pack that is compiled in is enabled is the setting
-//! `providers.disabled`, which the registry builder reads: a pack that is
-//! switched off is listed as not enabled and registers nothing.
+//! `packs.enabled`, every pack of the build by default, from which the
+//! settings give the registry builder the packs switched off: such a pack
+//! is listed as not enabled and registers nothing (decision 0509).
 //!
 //! The desktop pack reads on Linux only so far; on other systems its driver
 //! stops by name. Plug-ins found on the machine are not looked for.
@@ -136,6 +137,36 @@ fn refusal(provider: &str, pack: &KnownPack, place: &str) -> Failure {
     )
 }
 
+/// The setting of the first-party packs switched on (decision 0509).
+const PACKS_ENABLED: &str = "packs.enabled";
+
+/// Whether `name` is the name of a first-party pack, built or not.
+pub(crate) fn is_pack(name: &str) -> bool {
+    PACKS.iter().any(|pack| pack.providers.contains(&name))
+}
+
+/// The refusal of a name in `packs.enabled` that is no first-party pack.
+fn unknown_pack(name: &str, entry: &a2m_actions::settings::Entry) -> Failure {
+    let known: Vec<String> = PACKS
+        .iter()
+        .flat_map(|pack| pack.providers.iter())
+        .map(|name| format!("`{name}`"))
+        .collect();
+    Failure::new(
+        a2m_core::FailureClass::Input,
+        a2m_actions::codes::SETTINGS_INVALID,
+        format!(
+            "{}: `{PACKS_ENABLED}` names `{}`, which is no pack of Anything2MCP.",
+            entry.origin,
+            name.chars().take(64).collect::<String>().escape_default()
+        ),
+        format!(
+            "Name only packs in `{PACKS_ENABLED}`: {}. `anything2mcp setup` writes the setting.",
+            known.join(", ")
+        ),
+    )
+}
+
 /// Refuses settings that name a pack this build was made without: a list
 /// of packs that names it, a mode given to it, or a group of its own
 /// settings. Defaults are not read: only what a person wrote.
@@ -144,10 +175,7 @@ pub(crate) fn check_settings(settings: &Settings) -> Result<(), Failure> {
         if entry.layer == Layer::Default {
             continue;
         }
-        let named: Vec<String> = if matches!(
-            key,
-            "providers.disabled" | "providers.enabled" | "packs.enabled" | "packs.disabled"
-        ) {
+        let named: Vec<String> = if matches!(key, PACKS_ENABLED | "providers.enabled") {
             settings.list(key)
         } else if key.starts_with("providers.mode.") {
             settings.text(key).map(str::to_owned).into_iter().collect()
@@ -157,6 +185,9 @@ pub(crate) fn check_settings(settings: &Settings) -> Result<(), Failure> {
         for provider in named {
             if let Some(pack) = not_built_provider(&provider) {
                 return Err(refusal(&provider, pack, &format!("`{key}`")));
+            }
+            if key == PACKS_ENABLED && !is_pack(&provider) {
+                return Err(unknown_pack(&provider, entry));
             }
         }
     }

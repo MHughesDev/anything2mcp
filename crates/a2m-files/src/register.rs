@@ -507,6 +507,15 @@ pub struct CompilerSet {
     /// the packs that would claim it ([`CompilerSetBuilder::not_built_folder`]):
     /// a file in one that no enabled pack claims is refused the same way.
     pub(crate) not_built_folders: BTreeMap<String, Vec<String>>,
+    /// The surface kinds of packs this build has and a setting switched
+    /// off, each with its pack's name ([`CompilerSetBuilder::switched_off`]):
+    /// a surface of one is refused as `kernel.pack_disabled`, with the
+    /// setting that switches it on (decision 0509).
+    pub(crate) switched_off: BTreeMap<SurfaceKind, String>,
+    /// The folders of the file kinds of such packs, each with the names of
+    /// the packs that would claim it
+    /// ([`CompilerSetBuilder::switched_off_folder`]).
+    pub(crate) switched_off_folders: BTreeMap<String, Vec<String>>,
 }
 
 impl fmt::Debug for CompilerSet {
@@ -526,11 +535,42 @@ impl fmt::Debug for CompilerSet {
             .field("controls", &self.controls.keys().collect::<Vec<_>>())
             .field("not_built", &self.not_built)
             .field("not_built_folders", &self.not_built_folders)
+            .field("switched_off", &self.switched_off)
+            .field("switched_off_folders", &self.switched_off_folders)
             .finish()
     }
 }
 
 impl CompilerSet {
+    /// The pack a setting switched off that the compiled target needs, if
+    /// one: a pack that owns a file kind of one of its pack sections, or
+    /// that would serve the kind of one of its surfaces where no enabled
+    /// pack does. A published tool of such a compiled target is not listed,
+    /// and a call of it is refused as `pack_disabled` (decision 0509).
+    #[must_use]
+    pub fn switched_off_pack(&self, compiled_target: &a2m_core::CompiledTarget) -> Option<String> {
+        let off = |name: &str| {
+            self.switched_off.values().any(|pack| pack == name)
+                || self
+                    .switched_off_folders
+                    .values()
+                    .flatten()
+                    .any(|pack| pack == name)
+        };
+        compiled_target
+            .surfaces
+            .iter()
+            .filter(|surface| !self.surface_kinds.contains_key(&surface.kind))
+            .find_map(|surface| self.switched_off.get(&surface.kind).cloned())
+            .or_else(|| {
+                compiled_target
+                    .packs
+                    .iter()
+                    .find(|section| off(&section.pack))
+                    .map(|section| section.pack.clone())
+            })
+    }
+
     /// Whether a drafting rule of `pack` may write files of `kind`: a read
     /// operation or a source, which the kernel owns and any pack may draft,
     /// or a kind the pack itself registered. Never another kernel kind: a
@@ -849,6 +889,33 @@ impl CompilerSetBuilder {
         let packs = self
             .set
             .not_built_folders
+            .entry(folder.to_owned())
+            .or_default();
+        if !packs.iter().any(|known| known == pack) {
+            packs.push(pack.to_owned());
+        }
+        self
+    }
+
+    /// States that the pack `pack`, which would serve surfaces of `kind`,
+    /// is in this build and a setting switched it off: a target that names
+    /// the kind, and no enabled pack serves, is then refused as
+    /// `kernel.pack_disabled`, with the pack's name and the setting that
+    /// switches it on, in place of `kernel.unknown_surface_kind`. The
+    /// registry makes it for each pack it lists as not enabled (decision
+    /// 0509).
+    pub fn switched_off(&mut self, pack: &str, kind: SurfaceKind) -> &mut Self {
+        self.set.switched_off.insert(kind, pack.to_owned());
+        self
+    }
+
+    /// States that the pack `pack`, whose files would live in `folder`, is
+    /// switched off: a file there that no enabled pack claims is refused as
+    /// `kernel.pack_disabled`, in place of `kernel.unknown_file`.
+    pub fn switched_off_folder(&mut self, pack: &str, folder: &str) -> &mut Self {
+        let packs = self
+            .set
+            .switched_off_folders
             .entry(folder.to_owned())
             .or_default();
         if !packs.iter().any(|known| known == pack) {

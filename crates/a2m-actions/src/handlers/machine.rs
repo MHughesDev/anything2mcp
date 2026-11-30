@@ -67,6 +67,46 @@ fn check(
     json!({"check": name, "state": state.as_str(), "detail": detail.into(), "fix": fix.into()})
 }
 
+/// The doctor's check of what is on: the packs that registered, and the
+/// doors and toolsets the settings leave on (decision 0509).
+fn switched_on(kernel: &crate::Kernel) -> Json {
+    let settings = kernel.settings();
+    let packs: Vec<String> = kernel
+        .providers()
+        .listing()
+        .into_iter()
+        .filter(|provider| {
+            provider.kind == a2m_provider::ProviderKind::Pack
+                && provider.availability != a2m_core::Availability::NotEnabled
+        })
+        .map(|provider| provider.name.to_string())
+        .collect();
+    let doors = settings.list("doors.enabled");
+    let toolsets = settings.list("toolsets.enabled");
+    let named = |names: &[String]| {
+        if names.is_empty() {
+            "none".to_owned()
+        } else {
+            names
+                .iter()
+                .map(|name| format!("`{name}`"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        }
+    };
+    check(
+        "switched_on",
+        DoctorState::Healthy,
+        format!(
+            "Packs on: {}. Doors on: {}, beside the command line's own. Toolsets on: {}.",
+            named(&packs),
+            named(&doors),
+            named(&toolsets)
+        ),
+        "",
+    )
+}
+
 handler!(
     /// `doctor.run`: every part checked, with a fix for each problem. It
     /// makes no outside connection and starts nothing.
@@ -317,9 +357,18 @@ handler!(
             checks.push(check("autonomy", state, message, fix));
         }
 
-        // The providers.
+        // What is switched on: the packs, the doors, and the toolsets
+        // (decision 0509).
+        checks.push(switched_on(kernel));
+
+        // The providers. A pack a person switched off is as they chose.
         for provider in kernel.providers().listing() {
-            let state = if provider.availability.is_ready() && provider.problems.is_empty() {
+            let switched_off = provider.kind == a2m_provider::ProviderKind::Pack
+                && provider.availability == a2m_core::Availability::NotEnabled
+                && provider.problems.is_empty();
+            let state = if (provider.availability.is_ready() || switched_off)
+                && provider.problems.is_empty()
+            {
                 DoctorState::Healthy
             } else {
                 DoctorState::RuntimeFailure

@@ -747,7 +747,10 @@ pub fn stand_set() -> Result<CompilerSet, Failure> {
     // that a target naming its surface kind is refused by the pack's name.
     builder
         .not_built("absent", SurfaceKind::new("absent_kind")?)
-        .not_built_folder("absent", "absent_files");
+        .not_built_folder("absent", "absent_files")
+        // And a pack a setting switched off, as the registry states one.
+        .switched_off("idle", SurfaceKind::new("idle_kind")?)
+        .switched_off_folder("idle", "idle_files");
     Ok(builder.build())
 }
 
