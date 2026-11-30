@@ -159,6 +159,10 @@ Each limit carries its kind, as in [SCOPE.md](SCOPE.md): a rule (one of the ten 
 
 Three ways, in this order, once a release is published ([decision 0498](docs/decisions/0498-one-binary-and-pip-and-npm-are-launchers-of-it.md)): the agent plugin above; `npx -y anything2mcp` or `uvx anything2mcp`, which deliver the one binary; or a manual download of the binary from a release. Today, only from source, as above, or on Windows from the tester kit. A release will bring one binary by three routes: a pip wheel for eight platforms, an npm launcher with eight platform packages, and a standalone archive per platform on the release page ([RELEASING.md](RELEASING.md)). The product is not published to crates.io ([decision 0242](docs/decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md)). The release workflow builds and checks the wheels and the npm packages, and has never published; nothing is on a registry yet. [Publishing setup](docs/plan/publishing-setup.md) says what remains, and the [changelog](CHANGELOG.md) will say when it changes.
 
+## Choosing what's on
+
+The released program, and the agent plugin, carry every pack. `anything2mcp setup` lists them and writes the ones you want to `packs.enabled` in your settings, after showing the change; `doors.enabled` and `toolsets.enabled` switch off the MCP or REST door and a built-in toolset. What is off is refused by name, and `anything2mcp doctor` lists what is on. A build from source can leave packs out altogether: `cargo build -p anything2mcp --no-default-features --features tls,pack-http,pack-data`.
+
 ## Documentation
 
 | You want to | Read |

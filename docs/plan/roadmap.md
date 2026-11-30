@@ -457,7 +457,7 @@ Added on 2026-11-28 by [decision 0496](../decisions/0496-agents-are-the-front-do
 | AF9 | The README's first section is the quickstart; install paths in the order of [decision 0498](../decisions/0498-one-binary-and-pip-and-npm-are-launchers-of-it.md) | Documents | AF8 | The README's steps are the test's steps | done |
 | AF10 | An `.mcpb` bundle for a desktop chat client, generated from the same source | `agent/`, `tools/` | AF5 | The bundle installs the MCP entry and the skills its format takes | held |
 | AF11 | `draft.ready`'s `next` names a tool the `build` toolset lists, so its first call of the published tool needs no `a2m_action_run` (the combined toolset of decision 0508 may settle it) | `a2m-actions` | AF2 | The quickstart's last call is the one `next` named | ready |
-| AF12 | Every pack's declared surface fields checked for one that names a secret, so `target.add` can take none | Every pack crate (tests) | AF3 | A test over every pack's manifest | ready |
+| AF12 | Every pack's declared surface fields checked for one that names a secret, so `target.add` can take none | Every pack crate (tests) | AF3 | A test over every pack's manifest | done |
 | AF13 | The Agent Plugins schemas replaced by the canonical files once they can be fetched, and `claude plugin validate` run on the marketplace and the plugin before a release | `agent/` | AF5 | Both validators pass | ready |
 
 ## The home server
@@ -488,7 +488,7 @@ Added on 2026-11-28 by decisions 0505 to 0509. The AU rows are [decision 0505](.
 | AU9 | The six autonomy presets, each shown in full before it is granted | `a2m-actions` | AU6 | Each preset's grant is what its row says | done |
 | AU10 | `autonomy.status`: the effective level for a tool, and why | `a2m-actions` | AU2 | The answer names the grant that set the level | done |
 | AU11 | A rule test for each guarantee no level switches off | All kernel crates (tests) | AU1 | At `full`: every write is read back and nothing is sent again before reconciliation; no secret reaches a caller; the audit is kept | done |
-| AU13 | The publish page says when a grant came from the installation's file and the engine runs as the administrator, as `doctor` and `autonomy.status` already do | `a2m-local`, `a2m-actions` | AU6 | The page shows the warning in that case and not otherwise | ready |
+| AU13 | The publish page says when a grant came from the installation's file and the engine runs as the administrator, as `doctor` and `autonomy.status` already do | `a2m-local`, `a2m-actions` | AU6 | The page shows the warning in that case and not otherwise | done |
 | AU12 | The rest of the catalogue of section 227: outside effects and hazards, field-change and money caps, approval style, publishing by gates, sign-in settings, network reach, programs and folders, what the agent sees, time windows, safety nets, notifications | `a2m-policy`, `a2m-actions` | AU1 | Each setting, built, does what its row says; until then it is refused by name | held |
 | TL1 | The engine writes no client configuration file except through `client.connect` | `anything2mcp` (tests) | None | A test over the code paths that write files | done |
 | CA1 | The page on cloud agents | Documents | None | The page and its links | done |
@@ -498,8 +498,8 @@ Added on 2026-11-28 by decisions 0505 to 0509. The AU rows are [decision 0505](.
 | EV3 | The thin clients' generators take the trimmed surface as input | `bindings/` | AF7 | A regeneration makes only the five calls and `call` | done |
 | EV4 | One version source, checked in CI across the wheel, the npm packages, both plugin manifests, and the pinned entries | `tools/`, the CI file | AF5 | The check fails on a planted mismatch | done |
 | EV5 | The PyPI and npm descriptions generated from the README's quickstart | `tools/`, `bindings/` | AF9 | The check fails when a description differs | done |
-| MD1 | Settings `packs.enabled`, `doors.enabled`, and `toolsets.enabled`; a pack that is off refuses by name, `pack_disabled` | `a2m-actions`, `anything2mcp` | None | A pack switched off lists no tools and refuses a call with the setting's name | ready |
-| MD2 | `anything2mcp setup`: asks which kinds of system, shows the setting, writes it | `a2m-actions` | MD1 | The setting written is the one shown | ready |
+| MD1 | Settings `packs.enabled`, `doors.enabled`, and `toolsets.enabled`; a pack that is off refuses by name, `pack_disabled` | `a2m-actions`, `anything2mcp` | None | A pack switched off lists no tools and refuses a call with the setting's name | done |
+| MD2 | `anything2mcp setup`: asks which kinds of system, shows the setting, writes it | `a2m-actions` | MD1 | The setting written is the one shown | done |
 | MD3 | Each pack and network door a feature of `crates/anything2mcp`, `full` the default; `pack_not_built` | `anything2mcp` | MD1 | `--no-default-features --features pack-http` builds and its tests pass | done |
 | MD4 | A CI matrix: the kernel alone and each pack alone, built and tested | The CI file | MD3 | The matrix is green | done |
 | MD5 | No combination of features builds without the vault, the ledger, policy, the autonomy levels, the audit, and the redactor | `anything2mcp` (tests) | MD3 | A test over the features | done |
@@ -521,7 +521,7 @@ Lanes that do not share a crate. Within a lane, packages run in order.
 | Packs | One agent per pack, once the package it needs is done | Each pack is its own crates |
 | Design | Design review rounds; a pack's section before its crates | Documents only; indexes are edited last and in small edits |
 
-<!-- progress:begin ready -->Right now, the packages marked `ready` are AF11, AF12, AF13, AU13, MD1, and MD2: six.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
+<!-- progress:begin ready -->Right now, the packages marked `ready` are AF11 and AF13: two.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
 
 ## Rules for changing this document
 

@@ -8,6 +8,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Added
 
+- `packs.enabled`, `doors.enabled`, and `toolsets.enabled` switch packs, doors, and toolsets off at run time, refused by name (`pack_disabled`, `door_disabled`, `toolset_disabled`); `anything2mcp setup` writes `packs.enabled` after showing it; `doctor` lists what is on; the publish page warns when a grant came from the installation's `autonomy.toml` and the engine runs as the administrator.
 - `anything2mcp guide [topic]` shows the server's instructions and its four prompts at a terminal, in the words MCP serves.
 - A combined toolset, `agent`: the building tools, the calls around published tools, and up to 50 published tools (`tools.agent_published_max`); the agent plugins now start `stdio --toolset agent`.
 - The thin Python and Node clients now generate typed methods only for search, call, get a run, resume, and cancel; every other action is reached with `call(action, input)`.
