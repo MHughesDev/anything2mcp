@@ -14,7 +14,7 @@ Written on 2026-11-23, after the first copy test. The order is [decision 0296](.
 
 ## Where the build stands
 
-**Progress:** <!-- progress:begin build-order -->230 of 265 packages done, 86%, counted from the roadmap's rows. Of the 35 left, 10 wait on the owner (0.2p, 3.6, R1, 5.5, 5.6, 9.5, 9.6, R2, OS5, SR1), 23 on the first release (8.3, AF10, AU12, MD6, MD7, MD8, 6.1, 6.5, 6.6, 7.1, 7.2, 7.3, 9.4, 6.2, 6.4, HS1, HS2, HS3, HS4, E9, 9.2, 9.3, FT5b), and 2 are an agent's to finish before it (FT6, AF13); which of them a worker can take is in [the line](#the-line-every-package-left-and-whether-a-worker-can-take-it) below.<!-- progress:end --> The sentence is written from the rows by `python3 tools/progress.py --write`, never by hand.
+**Progress:** <!-- progress:begin build-order -->231 of 265 packages done, 87%, counted from the roadmap's rows. Of the 34 left, 10 wait on the owner (0.2p, 3.6, R1, 5.5, 5.6, 9.5, 9.6, R2, OS5, SR1), 23 on the first release (8.3, AF10, AU12, MD6, MD7, MD8, 6.1, 6.5, 6.6, 7.1, 7.2, 7.3, 9.4, 6.2, 6.4, HS1, HS2, HS3, HS4, E9, 9.2, 9.3, FT5b), and 1 is an agent's to finish before it (FT6); which of them a worker can take is in [the line](#the-line-every-package-left-and-whether-a-worker-can-take-it) below.<!-- progress:end --> The sentence is written from the rows by `python3 tools/progress.py --write`, never by hand.
 
 **Rows added to the plan:** two rows were added by the review round by lens 9, the first-time user (FU1 and FU2; decision 0485); five rows were added by the review round by lens 8, the security reviewer (SR1 to SR5; decision 0484); two rows were added by the review round by lens 7, less (LS1 and LS2; decisions 0456 and 0455), which also split FT5b from FT5 and moved it and YL1 after the release; 5.6c was added by the first hour's second measurement (H-18); five rows were added by the review round by lens 14, a year later (YL1 to YL5; decisions 0436 to 0439); five rows were added by the review round by lens 13, the other operating systems (OS1 to OS5; decisions 0430, 0431, and 0432); 5.6b was added by the first hour's measurement (H-18); N0b was split from N0 (decision 0402); nineteen rows were added by the maps of packages 9.3a and 9.3b, one for each failure of section 224 and each attack of section 502 that one machine can meet and no test proves (9.3c to 9.3u); S3 was added by the review of the first release's effort (decision 0401); six rows were added when the line was drawn a second time (1.9b, 5.6a, 9.2a, 9.3a, 9.3b, L4; decision 0397), and the total grows while the work left before the first release shrinks; three rows were added by decision 0390, two by the exit-test report, four by decision 0392, and five when E7 and E2 were split into packages one worker can hold (E7a to E7d, E2a to E2c, decisions 0394 and 0395).
 
@@ -416,7 +416,7 @@ Drawn on 2026-11-24, and kept here and nowhere else. The [roadmap](roadmap.md) s
 | ~~AF9~~ | Done | Decision 0496: the README's first section | None | `anything2mcp` (tests), the README |
 | ~~AF12~~ | Done | | | |
 | ~~AF11~~ | Done (decision 0513) | | | |
-| AF13 | Build-ready | Left by AF2, AF3, and AF5 | None | `a2m-actions`, the packs (tests), `agent/` |
+| AF13 | Done | Left by AF2, AF3, and AF5 | None | `a2m-actions`, the packs (tests), `agent/` |
 | AF10 | After the release | Decision 0496, point 6: later | | |
 | ~~AU1~~, ~~AU2~~, ~~AU3~~, ~~AU4~~, ~~AU5~~, ~~AU6~~, ~~AU7~~, ~~AU8~~, ~~AU9~~, ~~AU10~~, ~~AU11~~ | Done (decisions 0510 and 0512) | | | |
 | ~~AU13~~ | Done | Left by AU6 | None | `a2m-local`, `a2m-actions` |
