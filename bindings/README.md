@@ -13,7 +13,7 @@ The packages that carry the `anything2mcp` binary to Python and Node users. Neit
 | `npm/scripts/generate-actions.js` | Writes the Node client's methods and types from the saved document |
 | `npm/test/` | The table test, the client tests, and the install test against a registry of its own |
 
-Every package carries the workspace's version. Each folder's `LICENSE` is a copy of the repository's.
+Every package carries the workspace's version, the one version source; `tools/versions.py --check` fails in CI when the wheel, the npm packages, a plugin manifest, the marketplace, or a pinned entry under `agent/` differs ([decision 0508](../docs/decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md), point 7). Each folder's `LICENSE` is a copy of the repository's.
 
 ## The pip package
 

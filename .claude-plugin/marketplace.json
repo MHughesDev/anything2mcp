@@ -8,7 +8,8 @@
     {
       "name": "anything2mcp",
       "source": "./agent/claude-code",
-      "description": "Build deterministic, verified MCP tools over software you already use, and use the tools you published. Skills for wrapping a system, adding a write, fixing drift, and using published tools, with the anything2mcp MCP server."
+      "description": "Build deterministic, verified MCP tools over software you already use, and use the tools you published. Skills for wrapping a system, adding a write, fixing drift, and using published tools, with the anything2mcp MCP server.",
+      "version": "0.1.0"
     }
   ]
 }
