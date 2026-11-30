@@ -19,7 +19,6 @@
 use a2m_actions::Settings;
 use a2m_actions::settings::Layer;
 use a2m_core::{Failure, SurfaceKind};
-use a2m_provider::RegistryBuilder;
 #[cfg(any(
     feature = "pack-web",
     feature = "pack-http",
@@ -27,6 +26,7 @@ use a2m_provider::RegistryBuilder;
     feature = "pack-desktop"
 ))]
 use a2m_provider::Pack;
+use a2m_provider::RegistryBuilder;
 
 use crate::codes;
 
@@ -256,7 +256,10 @@ pub(crate) fn first_party() -> Vec<FirstParty> {
         ));
     }
     #[cfg(feature = "pack-http")]
-    packs.push(one(a2m_pack_http::HttpPack.manifest(), a2m_pack_http::add_to));
+    packs.push(one(
+        a2m_pack_http::HttpPack.manifest(),
+        a2m_pack_http::add_to,
+    ));
     #[cfg(feature = "pack-mcp")]
     packs.push(one(a2m_pack_mcp::MANIFEST, |builder| {
         builder.add_pack(&a2m_pack_mcp::pack());
@@ -340,10 +343,8 @@ mod tests {
             seen.push(known.feature);
         }
         // And each folder a built pack's file kinds keep their files in.
-        let mut builder = a2m_provider::RegistryBuilder::new(
-            a2m_provider::ProviderSettings::default(),
-            host(),
-        );
+        let mut builder =
+            a2m_provider::RegistryBuilder::new(a2m_provider::ProviderSettings::default(), host());
         for pack in first_party() {
             (pack.add)(&mut builder);
         }
