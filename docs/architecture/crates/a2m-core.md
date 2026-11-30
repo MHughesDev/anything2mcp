@@ -36,6 +36,7 @@ All of it is built. Every name below is exported from the crate's root; a crate 
 pub enum AccessKind { Interface, Request, Command, Bridge, File, Stream, Device }   // File is written `artifact` (decision 0402)
 pub enum EffectClass { Read, Write, Irreversible }            // ordered
 pub enum Hazard { None, DataElsewhere, SendsOutside, DeviceFunction, Physical }   // ordered
+pub enum AutonomyLevel { ReadOnly, Ask, Trusted, Full, DryRun }   // read-only … dry-run; default Ask; rank(), lower(), is_elevated(); section 227
 pub enum FailureClass { /* twelve */ }
 pub enum EvidenceLevel { /* seven, ordered; default Inferred */ }
 pub enum WriteEvidence { ReadBack, Response, Acknowledged }    // what a write binding offers as evidence; default ReadBack; decision 0161
@@ -136,6 +137,7 @@ impl Secret { pub fn expose(&self) -> &str; }
 // Opaque identifiers: 16 bytes, time-ordered, written as a prefix, an underscore, and 32 hex characters.
 pub struct RunId; pub struct JobId; pub struct SessionId; pub struct ApprovalId;      // r_ j_ s_ a_
 pub struct DecisionId; pub struct WorkspaceId; pub struct PrincipalId; pub struct RunnerId;   // d_ w_ p_ n_
+pub struct GrantId;                                                                        // g_, one autonomy grant
 impl RunId /* and each of the others */ {
     pub const PREFIX: &'static str;
     pub fn from_parts(at: Timestamp, random: [u8; 10]) -> Result<Self, InvalidId>;   // the caller brings the clock and the randomness
@@ -434,7 +436,7 @@ It produces no other class. The codes are declared in this crate's own `failure_
 
 | Must always hold | Proven by |
 | --- | --- |
-| Code and documents agree on every vocabulary, in content and order | `tests/documents.rs`, 34 cases |
+| Code and documents agree on every vocabulary, in content and order | `tests/documents.rs`, 37 cases |
 | A secret is never shown by any formatter, alone or inside another structure | `secret::tests` |
 | `Secret` is neither serializable nor copyable | A test that fails to compile otherwise |
 | A table row with an empty meaning or next step, or a `busy` row that does not say whether it passes by itself, does not compile; a book refuses one code with two classes | `code_book::tests`; two `compile_fail` doc tests of `failure_codes!` |

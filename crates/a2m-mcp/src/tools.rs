@@ -294,9 +294,10 @@ impl Core {
 
     /// The tools this endpoint lists: the same tools in the same order
     /// every time, for as long as nothing is published. The control tools
-    /// first, then the published pipelines up to the limit; with a full
-    /// listing, every published tool. One dispatch for each page of
-    /// published tools.
+    /// first, then the published pipelines up to the limit; for the `agent`
+    /// toolset, every published tool up to its own count after the
+    /// built-in ones; with a full listing, every published tool. One
+    /// dispatch for each page of published tools.
     ///
     /// # Errors
     ///
@@ -313,7 +314,14 @@ impl Core {
                 meta: Map::new(),
             })
             .collect();
+        // The `agent` toolset lists every kind of published tool, up to a
+        // count of its own after its built-in tools (decision 0508, point
+        // 5); the others list pipelines up to a limit that counts both.
+        let agent = self.builtin == BuiltInToolset::Agent;
         let limit = match self.settings.listing {
+            Listing::Default if agent => tools
+                .len()
+                .saturating_add(self.settings.agent_published_max),
             Listing::Default => self.settings.listed_max,
             Listing::Full => McpSettings::FULL_CEILING,
         };
@@ -347,7 +355,7 @@ impl Core {
             };
             for tool in page {
                 let listed = match self.settings.listing {
-                    Listing::Default => tool["kind"] == "pipeline",
+                    Listing::Default => agent || tool["kind"] == "pipeline",
                     Listing::Full => true,
                 };
                 let Some(name) = tool["name"].as_str().filter(|_| listed) else {

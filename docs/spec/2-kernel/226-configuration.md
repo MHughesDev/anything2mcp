@@ -6,6 +6,8 @@ The key names are those of the settings loader ([decision 0095](../../decisions/
 
 ## Principles
 
+**Grants are the one way to loosen beyond a protected setting.** An autonomy grant made by a person through the presence prompt, or written in the installation's administrator-only `autonomy.toml`, may loosen what the layers below would hold ([decision 0505](../../decisions/0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md), superseding in part [decision 0066](../../decisions/0066-configuration-in-layers-that-may-only-tighten-and-a-bar-that-is-measured.md)). No layer of this section can. The catalogue of permission settings is [section 227](227-autonomy-levels-and-the-permission-settings.md). The settings `packs.enabled`, `doors.enabled`, and `toolsets.enabled` choose what is on ([decision 0509](../../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md)); each is on for everything by default, an ordinary setting of the project scope, and an installation that wants one held locks it ([decision 0514](../../decisions/0514-packs-doors-and-toolsets-are-switched-by-three-ordinary-settings-beside-the-kept-providers-disabled.md)).
+
 1. **Every setting has a default, and the defaults together are the safe single-user installation.** An empty file, or no file, is a complete configuration: the Solo deployment shape, one engine per user, writes approved by a person every run, nothing sent anywhere.
 2. **Every setting is typed, documented, and validated at start.** A value of the wrong type, out of range, or naming something that does not exist stops the load with the file, the line, the key, and the fix. **An unknown key is an error, never ignored**, with the nearest known keys offered, so a misspelt safety setting can never be silently without effect. **A key whose part is not built is refused by name** too, from every layer and whatever its value, with what happens instead and what it arrives with; the key stays declared, and `config.show` marks it `built: false` ([decision 0236](../../decisions/0236-a-declared-setting-whose-feature-is-not-built-is-refused-by-name.md), built by [decision 0241](../../decisions/0241-protected-settings-loosen-only-from-an-administrators-file-and-every-key-says-whether-it-is-built.md)).
 3. **One schema.** Each setting is declared once: its key, type, allowed values, default for each profile, scope, whether it is protected, which direction is safer, when a change takes effect, and its description. The validation at start and the output of `config.show`, with each key's documentation through `config.show <key>`, are generated from it; `docs.get settings` is one fixed paragraph, and no editor schema is generated yet. Two tests hold the schema to the code of every product crate: one fails if a key is read that the schema does not declare, the other if a key marked built has no reader or a key marked not built has one.
@@ -248,6 +250,7 @@ The order of bindings is not a setting. It is the operation's, or each mode's ra
 | `mcp.revisions` | Revisions served | `["2026-07-28", "2025-11-25"]` | I | no |
 | `auth.callers.issuer`, `auth.callers.audience`, `auth.callers.api_keys` (not built) | The identity provider; API keys on or off | None; API keys off | I | no |
 | `tools.listed_limit` | Count of tools listed up front | 19 | U | no |
+| `tools.agent_published_max` | Count of published tools the `agent` toolset lists up front, after its built-in tools; the rest through `a2m_tool_search` and `a2m_tool_call` ([decision 0508](../../decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md)) | 50 | U | no |
 | `tools.full_listing` | Boolean, for clients with their own tool search | Off | U | no |
 | `tools.results` (not built) | `concise`, `detailed` | `concise` | U | no |
 | `tools.result_cap_bytes` | Bytes | A draft | U | no |
@@ -267,7 +270,10 @@ The order of bindings is not a setting. It is the operation's, or each mode's ra
 | Key | Values | Default | Scope | Protected |
 | --- | --- | --- | --- | --- |
 | `providers.enabled` (not built) | Optional provider names; set through `provider.enable` and `provider.disable` | No optional provider | I | yes, for a provider that starts a process, reaches a network, or is only `declared` |
-| `providers.disabled` | First-party packs switched off | None: every first-party pack whose requirements are present is enabled | I | no |
+| `providers.disabled` | First-party packs switched off; the form release 0.1.0 kept, read beside `packs.enabled` | None: every first-party pack whose requirements are present is enabled | I | no |
+| `packs.enabled` | First-party pack names that are on | Every pack this build has | P | no |
+| `doors.enabled` | `mcp`, `rest` | Both | P | no |
+| `toolsets.enabled` | `use`, `build`, `agent` | All three | P | no |
 | `providers.mode.<mode>` | The provider that drives a mode two ready providers offer | None, which is `provider_ambiguous` when it matters ([section 203](203-the-provider-contract.md)) | I | no |
 | `providers.attach` (not built) | Processes a person has named | None | U | yes |
 | `plugins.allow_unsigned` (not built) | Plug-in digests | None | I | yes |

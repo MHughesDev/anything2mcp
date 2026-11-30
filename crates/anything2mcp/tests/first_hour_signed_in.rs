@@ -28,6 +28,7 @@
 //! that pack's own tests (decision 0245).
 //! The page's question for a second factor is proven in `a2m-local`.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

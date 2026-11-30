@@ -756,6 +756,12 @@ pub const SHORTCUTS: &[Shortcut] = &[
         options: &[],
     },
     Shortcut {
+        word: "setup",
+        does: "Choose which kinds of system to work with, and write the setting after showing it.",
+        steps: &[step("setup.run", None)],
+        options: &[],
+    },
+    Shortcut {
         word: "doctor",
         does: "Check this machine and print fixes.",
         steps: &[step("doctor.run", None)],
@@ -764,6 +770,12 @@ pub const SHORTCUTS: &[Shortcut] = &[
     Shortcut {
         word: "docs",
         does: "A built-in reference page.",
+        steps: &[step("docs.get", Some("topic"))],
+        options: &[],
+    },
+    Shortcut {
+        word: "guide",
+        does: "The guidance the MCP server gives an agent: `instructions`, or one of its prompts by name, such as `wrap_a_system`, in the same words; `--toolset` names the toolset (`build` when left out), and `--arguments` gives a prompt's arguments as JSON.",
         steps: &[step("docs.get", Some("topic"))],
         options: &[],
     },

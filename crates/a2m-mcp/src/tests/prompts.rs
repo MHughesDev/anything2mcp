@@ -20,10 +20,7 @@ fn code(answer: &Json) -> i64 {
 }
 
 fn builtin(toolset: &str) -> BuiltInToolset {
-    match toolset {
-        "use" => BuiltInToolset::Use,
-        _ => BuiltInToolset::Build,
-    }
+    BuiltInToolset::parse(toolset).unwrap()
 }
 
 /// A request of either revision.
@@ -116,6 +113,17 @@ async fn described(world: &World, wire: &mut Wire, toolset: &str) {
         "{found}"
     );
     check_named("instructions", &expected);
+    let page = world
+        .direct(
+            "docs.get",
+            json!({"topic": "instructions", "toolset": toolset}),
+        )
+        .await;
+    assert_eq!(
+        page.result.as_ref().unwrap()["text"],
+        json!(expected),
+        "{via}"
+    );
     assert!(
         expected.contains(&format!("`{toolset}` toolset")),
         "{expected}"
@@ -207,6 +215,21 @@ async fn described(world: &World, wire: &mut Wire, toolset: &str) {
                 .text(registry, builtin(toolset), &as_map(&given))
                 .unwrap();
             assert_eq!(text, made, "{via}");
+            // The command `guide <prompt>` is `docs.get` with the same
+            // toolset and arguments: the same text (decision 0508, point 4).
+            let page = world
+                .direct(
+                    "docs.get",
+                    json!({"topic": prompt.name, "toolset": toolset, "arguments": given}),
+                )
+                .await;
+            assert!(page.ok, "{page:?}");
+            assert_eq!(
+                page.result.as_ref().unwrap()["text"],
+                json!(text),
+                "{via} {toolset} {}",
+                prompt.name
+            );
             for value in given.as_object().unwrap().values() {
                 assert!(
                     text.contains(&value.to_string()),
@@ -250,7 +273,7 @@ async fn described(world: &World, wire: &mut Wire, toolset: &str) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_server_describes_itself_over_http_in_each_toolset() {
     let world = World::ready().await;
-    for toolset in ["use", "build"] {
+    for toolset in ["use", "build", "agent"] {
         let mut wire = Wire::Http(Http::new(world.service(toolset, McpSettings::local())));
         described(&world, &mut wire, toolset).await;
     }
@@ -259,7 +282,7 @@ async fn the_server_describes_itself_over_http_in_each_toolset() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_server_describes_itself_through_the_proxy_in_each_toolset() {
     let world = World::ready().await;
-    for toolset in ["use", "build"] {
+    for toolset in ["use", "build", "agent"] {
         let mut wire = Wire::Stdio(Box::new(Stdio::start(
             world.service(toolset, McpSettings::local()),
         )));

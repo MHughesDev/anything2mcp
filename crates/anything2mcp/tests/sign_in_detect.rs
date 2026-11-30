@@ -14,6 +14,7 @@
 //! are classified the same way for an HTTP surface. The recommendation is
 //! marked `inferred` and is never what the target declares.
 
+#![cfg(all(feature = "pack-web", feature = "pack-http"))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

@@ -118,6 +118,10 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `audit.query` | Read the audit log | Auditor | No | 6 |
 | `secret.set` | Store a secret from a prompt or standard input. A value through the MCP door, where an agent calls, is overwritten and refused, `secret_value_not_taken`, and nothing is stored; the command line, the REST route, and the SDK method of the person's own programs keep it, and a press on the page `secret.request` asks for carries the value beside the call (decision 0496) | Admin | No | 2 |
 | `secret.request` | Ask the caller's person to type a named secret on the engine's own page, as `secret.set` of that name, a person's act: takes no value and answers `needs_person` with the page's link; what the person types goes with their press to the vault, for them alone, and is registered with the redactor first (decision 0496) | Builder | build | 5 |
+| `autonomy.grant` | A person grants how much an agent may do without asking: a level at a scope, or one of the six presets, until an expiry (24 hours for `full` and 7 days for `trusted` by default). Completed only on the engine's page, by the person's press and presence prompt; called from a command or a tool, a person's at a terminal too, it answers `needs_person` with the page's link. The page shows every grant it makes in full ([decision 0505](../decisions/0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md)) | The person | No | AU |
+| `autonomy.revoke` | A person withdraws one grant they made; from then on it counts for nothing. A grant of the installation's `autonomy.toml` is refused, `autonomy_grant_of_file` | The person | No | AU |
+| `autonomy.request` | An agent asks its person for a level, with a reason: grants nothing and answers the link of the page of `autonomy.grant`. Refused by name when `autonomy.requests` is off or the level is above `autonomy.request_ceiling` | Any | No | AU |
+| `autonomy.status` | The level in force for a tool, or at each scope a grant names, the grant that set it with its source and expiry, why, and what a write of the tool would come to now; reads only | Any | No | AU |
 | `vault.rotate` | Rotate a key layer | Admin | No | 9, not built |
 | `delegation.grant`, `delegation.revoke`, `delegation.list` | A person lets an agent act for them, and withdraws it | The person | No | 7, not built |
 
@@ -137,6 +141,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `browser.install` | Fetch a pinned browser | Local user | No | 1, not built |
 | `plugin.install`, `plugin.list` | Manage plug-ins | Admin | No | 8, not built |
 | `client.connect` | Give the configuration an MCP client needs to start the stdio proxy: printed for `generic`, or set in the JSON or TOML file a client profile names (one this build carries, or one the user keeps, which wins), shown first, by a local person | Local user | No | 5 |
+| `setup.run` | Choose which kinds of system this installation works with: lists the packs of the build, each with its manifest's description, and asks; given the packs chosen, shows `packs.enabled` as it would be written to the user's settings file, every part of a pack with it, and writes it only with `yes`, by a local person, every other key of the file kept ([decision 0509](../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md)) | Local user | No | MD |
 | `trace.show` | View a run's evidence | Auditor | No | 1 |
 | `trace.export` | Export a run's evidence to one file, `.anything2mcp/exports/<run>.json` in the project: its events, its step trace, and its text captures, with a manifest naming each piece and what was left out and why; read back before its digest is given ([decision 0469](../decisions/0469-a-runs-trace-is-summarized-for-its-person-and-exported-as-one-file-in-the-working-folder.md)) | Auditor | No | 1 |
 | `action.search`, `action.describe`, `action.run` | Reach any action without listing it | Any | use and build | 5 |
@@ -146,6 +151,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 ## What is deliberately absent
 
 - No action approves a write or a publish on a local machine ([spec section 222](../spec/2-kernel/222-front-doors-and-the-local-engine.md)).
+- No action, command, route, setting, or variable completes an autonomy grant: only the person's press on the engine's page, or an administrator's `autonomy.toml` (decision 0505).
 - No action reads a secret back, and no action takes a secret's value from an agent at the MCP door: `secret.request` asks the person to type it on the engine's page (decision 0496).
 - No action runs as another person, and `session.end` cannot be used to enter a session.
 
@@ -166,8 +172,10 @@ Single-word commands for people. Each is a fixed sequence of the actions above a
 | `diff` | `version.diff` |
 | `rollback` | `version.rollback`: a person's act ([decision 0470](../decisions/0470-a-rollback-is-a-persons-act-and-moves-to-any-version-a-person-published.md)) |
 | `connect <client>` | `client.connect` |
+| `setup` | `setup.run`: takes `--packs` (`--packs http,web`) and `--yes` |
 | `doctor` | `doctor.run` |
 | `docs <topic>` | `docs.get` |
+| `guide [topic]` | `docs.get`, for the MCP server's `instructions` and its four prompts, in the words it serves them, for the toolset `--toolset` names (`build` when left out), with a prompt's arguments given by `--arguments` or shown as placeholders ([decision 0508](../decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md)) |
 
 ## Process commands
 

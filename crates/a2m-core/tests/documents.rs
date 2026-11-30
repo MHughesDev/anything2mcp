@@ -5,10 +5,10 @@
 use std::path::Path;
 
 use a2m_core::{
-    AccessKind, Availability, BindingStatus, Checkpoint, ComparisonResult, Coverage, DoctorState,
-    EffectClass, EnvironmentKind, EvidenceLevel, FailureClass, FieldBase, Hazard, LimitationCode,
-    NotCompared, RecordMatching, RecordState, RunState, Sensitivity, SessionState, Source, Subject,
-    SubsystemMove, SubsystemState, TestKind, WriteEvidence,
+    AccessKind, AutonomyLevel, Availability, BindingStatus, Checkpoint, ComparisonResult, Coverage,
+    DoctorState, EffectClass, EnvironmentKind, EvidenceLevel, FailureClass, FieldBase, Hazard,
+    LimitationCode, NotCompared, RecordMatching, RecordState, RunState, Sensitivity, SessionState,
+    Source, Subject, SubsystemMove, SubsystemState, TestKind, WriteEvidence,
 };
 
 /// Reads a document from the repository's `docs` folder.
@@ -150,6 +150,13 @@ fn session_states_are_the_ones_in_the_session_keeper() {
 fn effect_classes_are_the_ones_in_the_safety_section() {
     let spec = document("spec/2-kernel/212-policy-and-approvals.md");
     assert_eq!(column(&spec, "| Effect |", 0), EffectClass::NAMES);
+}
+
+#[test]
+fn autonomy_levels_are_the_ones_in_the_autonomy_section() {
+    let spec = document("spec/2-kernel/227-autonomy-levels-and-the-permission-settings.md");
+    let section = between(&spec, "## The levels", "## Scope");
+    assert_eq!(column(section, "| Level |", 0), AutonomyLevel::NAMES);
 }
 
 #[test]
@@ -439,6 +446,7 @@ fn every_vocabulary_reads_back_what_it_writes() {
     );
     round_trip(a2m_core::DecimalMark::ALL, a2m_core::DecimalMark::NAMES);
     round_trip(AccessKind::ALL, AccessKind::NAMES);
+    round_trip(AutonomyLevel::ALL, AutonomyLevel::NAMES);
     round_trip(Availability::ALL, Availability::NAMES);
     round_trip(Checkpoint::ALL, Checkpoint::NAMES);
     round_trip(DoctorState::ALL, DoctorState::NAMES);

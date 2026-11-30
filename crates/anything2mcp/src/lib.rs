@@ -15,10 +15,12 @@
 //! `docs/reference/technical-reference.md`: all of them.
 
 pub mod cli;
+pub mod codes;
 mod engine;
 mod local;
 mod packs;
 mod person;
+mod switches;
 mod trust;
 pub mod wire;
 

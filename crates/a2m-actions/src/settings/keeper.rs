@@ -95,6 +95,22 @@ pub(crate) fn read_installation_file(file: &Path) -> std::io::Result<(String, In
     os::read(file)
 }
 
+/// Whether this process runs as the administrator: the superuser on Unix.
+/// `None` where this build cannot tell, as on Windows. An agent that runs
+/// as the administrator can write the installation's files, and so grant
+/// itself any level from `autonomy.toml` (decision 0505, point 3).
+#[must_use]
+pub fn runs_as_administrator() -> Option<bool> {
+    #[cfg(unix)]
+    {
+        Some(rustix::process::geteuid().is_root())
+    }
+    #[cfg(not(unix))]
+    {
+        None
+    }
+}
+
 /// Where an administrator keeps the installation's settings on this
 /// system, for a message.
 #[must_use]

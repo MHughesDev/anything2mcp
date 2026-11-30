@@ -346,6 +346,13 @@ async fn admit(State(door): State<Door>, mut request: HttpRequest, next: Next) -
         Ok(caller) => caller,
         Err(failure) => return render(&refused("", &failure)),
     };
+    // A door or a toolset a person switched off is refused by name; the
+    // command line's own channel never is (decision 0509).
+    if let Some(off) =
+        crate::switches::request_off(door.kernel.settings(), request.uri().path(), &peer.label)
+    {
+        return render(&refused("", &off));
+    }
     let stop = format!("{REST_PREFIX}/actions/{STOP_ACTION}");
     if request.method() == Method::POST && request.uri().path() == stop {
         return stop_engine(&door, caller, peer.process, request).await;
@@ -440,7 +447,7 @@ fn service(
 ) -> Result<Router, Failure> {
     let mut router = a2m_api::router(kernel.clone(), ApiSettings::default())?;
     let settings = McpSettings::from_settings(kernel.settings())?;
-    for toolset in [BuiltInToolset::Use, BuiltInToolset::Build] {
+    for toolset in BuiltInToolset::ALL {
         let name = ToolsetName::new(toolset.as_str())?;
         let endpoint = McpService::new(kernel.clone(), name, settings.clone())?;
         router = router.nest_service(&mcp_path(endpoint.toolset()), endpoint.http());

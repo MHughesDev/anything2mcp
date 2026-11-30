@@ -803,7 +803,22 @@ impl Kernel {
             PersonNeed::PresenceWhenLoosening => loosens(&def, &input),
             PersonNeed::None => false,
         };
-        if asks && request.caller.is_agent {
+        // An autonomy grant is completed on the engine's page and nowhere
+        // else, whoever asks for it: a person at a terminal is given the
+        // page's link as an agent is (decision 0505, point 3).
+        let page_only = def.name.as_str() == "autonomy.grant";
+        if page_only && !self.person().shows_person_acts() {
+            return Err(Refused::after(
+                codes::policy(
+                    codes::PERSON_REQUIRED,
+                    "An autonomy grant is made only on the local engine's page, and this engine has no page here.",
+                    "Start the local engine with `anything2mcp engine start`, then ask again: the answer is the page's link, where the person reads the grant and presses.",
+                ),
+                effect_class,
+                decision,
+            ));
+        }
+        if asks && (request.caller.is_agent || page_only) {
             // A person's act asked for by an agent is shown to the person
             // on a page of the person surface; a press there, and the
             // presence prompt it raises, carry it out (decision 0163).

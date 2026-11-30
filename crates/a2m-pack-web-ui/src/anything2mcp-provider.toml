@@ -9,6 +9,7 @@ name = "web"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "Web applications, through their pages in a browser the engine owns."
 
 [[modes]]
 name = "ui"

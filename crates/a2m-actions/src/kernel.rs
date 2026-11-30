@@ -209,6 +209,12 @@ pub(crate) struct Inner {
     pub(crate) actions: ActionRegistry,
     pub(crate) person: Arc<dyn PersonSurface>,
     pub(crate) installation: Option<Installation>,
+    /// What the installation's `autonomy.toml` granted at the start, or
+    /// why it granted nothing (decision 0505, point 3).
+    pub(crate) autonomy: crate::autonomy::Installed,
+    /// When the kernel opened: the writes of this run of the engine are
+    /// counted from here (`autonomy.limits.writes_per_run`).
+    pub(crate) started_at: a2m_core::Timestamp,
     /// Whether the store is kept on disk: only such a store names the
     /// project folders it works (package 5.6b).
     pub(crate) store_on_disk: bool,
@@ -534,6 +540,15 @@ impl Kernel {
             }
         }
 
+        let started_at = prepared.clock.now();
+        let autonomy = crate::autonomy::Installed::of(
+            &prepared.settings,
+            installation.map_or_else(
+                || a2m_core::PrincipalId::from_bytes([0; 16]),
+                |found| found.user,
+            ),
+            started_at,
+        );
         let kernel = Self {
             inner: Arc::new(Inner {
                 settings: prepared.settings,
@@ -554,6 +569,8 @@ impl Kernel {
                 actions,
                 person,
                 installation,
+                autonomy,
+                started_at,
                 store_on_disk: prepared.store_on_disk,
                 local,
                 health: Mutex::new(Health::of(Vec::new())),
@@ -943,7 +960,7 @@ impl Kernel {
     /// The toolset a decision names for a call that came through `named`
     /// (decision 0339). A toolset the set in force defines is named as it
     /// is, and narrows. One that the engine's own doors serve (`use`,
-    /// `build`, `admin`) and the set does not define is left out: it is a
+    /// `build`, `agent`, `admin`) and the set does not define is left out: it is a
     /// list of what is shown up front and holds no permit, so a set that
     /// begins to define toolsets does not stop the built-in ones. Any other
     /// name is named as it is, and a set that defines toolsets refuses what
@@ -954,7 +971,7 @@ impl Kernel {
         named: Option<&a2m_policy::ToolsetName>,
     ) -> Option<a2m_policy::ToolsetName> {
         let named = named?;
-        if !matches!(named.as_str(), "use" | "build" | "admin") {
+        if !matches!(named.as_str(), "use" | "build" | "agent" | "admin") {
             return Some(named.clone());
         }
         let (Some(policy), Ok(store)) = (self.policy().cloned(), self.store()) else {

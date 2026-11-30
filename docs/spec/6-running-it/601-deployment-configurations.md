@@ -27,6 +27,8 @@ In the company deployment shape, every caller reaches one governed endpoint. The
 
 **Operating systems.** The control plane and server runners run on Linux, Windows, and macOS, natively or in a container. Desktop runners need an interactive session on the operating system of the app they drive. User-device runners install as a small tray application.
 
+**In a cloud agent's container.** The engine also runs inside a vendor's cloud container, where an agent works with no person at a desktop: it builds and tries there, and writes only at a level a person granted through the administrator's file ([cloud agents](../../reference/cloud-agents.md), [decision 0507](../../decisions/0507-in-a-cloud-agents-container-the-engine-builds-and-tries-and-writes-only-at-a-granted-level.md)).
+
 ## The home server
 
 Designed by [decision 0497](../../decisions/0497-the-home-server-shape-is-the-next-release-and-a-person-approves-there-with-a-passkey.md), for the next release. Nothing here is built.

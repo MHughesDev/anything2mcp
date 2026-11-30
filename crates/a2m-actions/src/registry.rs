@@ -191,7 +191,9 @@ impl ActionRegistry {
     /// tools always among those kept, until the toolset's cap is reached.
     /// An action that is not built is never listed up front (decision 0306);
     /// it is found by `action.search`. A marked action past the cap is
-    /// reached through `action.run` (decision 0094).
+    /// reached through `action.run` (decision 0094). A toolset that lists
+    /// no others ([`BuiltInToolset::lists_others`]) lists only those it
+    /// names first.
     #[must_use]
     pub fn toolset(&self, toolset: BuiltInToolset) -> Vec<&ActionDef> {
         let marked: Vec<&ActionDef> = self
@@ -209,6 +211,9 @@ impl ActionRegistry {
                     .find(|def| def.name.as_str() == *name)
             })
             .collect();
+        if !toolset.lists_others() {
+            return first;
+        }
         let rest: Vec<&ActionDef> = marked
             .into_iter()
             .filter(|def| !named.contains(&def.name.as_str()))

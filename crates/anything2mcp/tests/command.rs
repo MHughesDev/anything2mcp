@@ -3,6 +3,9 @@
 //! output contract holds for every command, and the exit code follows the
 //! failure.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -443,6 +446,33 @@ fn the_exit_code_follows_the_failure() {
     assert_eq!(stdio.status.code(), Some(2));
     assert!(stdio.stdout.is_empty(), "{stdio:?}");
     assert!(text(&stdio.stderr).contains("admin"), "{stdio:?}");
+    // The stdio proxy is the `mcp` door: switched off, it does not start,
+    // and a toolset switched off is refused by its name (decision 0509).
+    std::fs::write(
+        bare.project.path().join("anything2mcp.toml"),
+        "[doors]\nenabled = [\"rest\"]\n",
+    )
+    .unwrap();
+    let stdio = bare.run(&["stdio"]);
+    assert_eq!(stdio.status.code(), Some(1), "{stdio:?}");
+    assert!(stdio.stdout.is_empty(), "{stdio:?}");
+    let said = text(&stdio.stderr);
+    assert!(
+        said.contains("The door `mcp` is switched off") && said.contains("doors.enabled"),
+        "{stdio:?}"
+    );
+    std::fs::write(
+        bare.project.path().join("anything2mcp.toml"),
+        "[toolsets]\nenabled = [\"use\"]\n",
+    )
+    .unwrap();
+    let stdio = bare.run(&["stdio", "--toolset", "build"]);
+    assert_eq!(stdio.status.code(), Some(1), "{stdio:?}");
+    let said = text(&stdio.stderr);
+    assert!(
+        said.contains("The toolset `build` is switched off") && said.contains("toolsets.enabled"),
+        "{stdio:?}"
+    );
     std::fs::write(
         bare.project.path().join("anything2mcp.toml"),
         "[tools]\nno_such_key = 1\n",
@@ -458,6 +488,7 @@ fn the_exit_code_follows_the_failure() {
     );
 }
 
+#[cfg(feature = "full")]
 #[test]
 fn a_pack_that_is_switched_off_is_listed_and_registers_nothing() {
     let names = [
@@ -478,7 +509,12 @@ fn a_pack_that_is_switched_off_is_listed_and_registers_nothing() {
     let needs_a_program = ["desktop", "web", "web_probe"];
     for off in names {
         let bare = Bare::new();
-        bare.installation(&format!("[providers]\ndisabled = [\"{off}\"]\n"));
+        let on: Vec<String> = names
+            .iter()
+            .filter(|name| **name != off)
+            .map(|name| format!("\"{name}\""))
+            .collect();
+        bare.installation(&format!("[packs]\nenabled = [{}]\n", on.join(", ")));
         let listed = object(&bare.run(&["provider", "list"]));
         let providers = listed["result"]["providers"].as_array().unwrap().clone();
         let found: Vec<&str> = providers
@@ -492,10 +528,7 @@ fn a_pack_that_is_switched_off_is_listed_and_registers_nothing() {
                 assert_eq!(provider["registered"], false, "{provider}");
                 assert_eq!(provider["availability"], "not_enabled", "{provider}");
                 assert!(
-                    provider["fix"]
-                        .as_str()
-                        .unwrap()
-                        .contains("provider enable"),
+                    provider["fix"].as_str().unwrap().contains("packs.enabled"),
                     "{provider}"
                 );
             } else if !needs_a_program.contains(&name) {
@@ -601,6 +634,7 @@ fn run_with_stdin(mut command: Command, input: &'static [u8]) -> Output {
     child.wait_with_output().unwrap()
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_secret_typed_on_standard_input_is_stored_and_is_in_no_output() {
     use example_app::harness::{BEARER_TOKEN, TestApp};

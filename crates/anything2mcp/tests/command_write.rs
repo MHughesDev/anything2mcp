@@ -6,6 +6,7 @@
 //! never called verified. Every claim about what the program stored is
 //! asked of the stand's own files, never of the pack's read path alone.
 
+#![cfg(feature = "pack-command")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

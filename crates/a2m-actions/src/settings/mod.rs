@@ -5,12 +5,13 @@ mod keeper;
 mod load;
 mod schema;
 
-pub use keeper::{InstallationKeeper, system_installation_folder};
+pub use keeper::{InstallationKeeper, runs_as_administrator, system_installation_folder};
 
 pub use load::{
-    Entry, Layer, Overridden, PROJECT_FILE_NAME, PresetInfo, Settings, SourceFile, Sources,
+    AutonomyFile, Entry, Layer, Overridden, PROJECT_FILE_NAME, PresetInfo, SETTINGS_FILE_NAME,
+    Settings, SourceFile, Sources,
 };
 pub use schema::{
-    BuiltInPreset, DefaultValue, Effective, Kind, PRESETS, PROFILES, SCHEMA, Safer, Scope,
-    SettingDef, find,
+    BuiltInPreset, DOORS, DefaultValue, Effective, Kind, PRESETS, PROFILES, SCHEMA, Safer, Scope,
+    SettingDef, TOOLSETS, find,
 };

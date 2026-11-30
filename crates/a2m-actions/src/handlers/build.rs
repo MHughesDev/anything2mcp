@@ -5,7 +5,9 @@
 //! produced here and stored by `version.publish`; the engine receives it
 //! through `Control` and never sees the compiler.
 
-use a2m_core::{Digest, EncodedCompiledTarget, Failure, PrincipalId, TargetName, Version};
+use a2m_core::{
+    Digest, EffectClass, EncodedCompiledTarget, Failure, PrincipalId, TargetName, Version,
+};
 use a2m_files::{CompileMode, Compiled, DRAFT_VERSION, Diagnostics, TargetRoot};
 use a2m_ledger::{Durability, PublishedVersion};
 use a2m_provider::{Access, CheckedPath, RootName, Roots};
@@ -1172,6 +1174,65 @@ handler!(
     }
 );
 
+/// A publish the level `full` lets run without the person's press: decided
+/// for the caller as `version.publish` and carried out now, through the
+/// same handler and its gates. An address no person registered is still
+/// published only from the page (spec section 502, rule 2).
+async fn publish_at_full(
+    kernel: &Kernel,
+    call: &Call,
+    def: &crate::def::ActionDef,
+    input: serde_json::Map<String, Json>,
+    effective: &a2m_policy::EffectiveLevel,
+) -> Result<Output, a2m_core::Failure> {
+    let decided = kernel
+        .decide_action(
+            def,
+            &call.caller,
+            EffectClass::Write,
+            a2m_core::Hazard::None,
+        )
+        .await;
+    if let Some(refusal) = decided.refusal {
+        return Err(refusal);
+    }
+    if !decided.allowed {
+        return Err(codes::policy(
+            a2m_policy::NOT_GRANTED,
+            "Policy did not allow this publish.",
+            "Ask an administrator for the role the action needs.",
+        ));
+    }
+    let published = Call {
+        input,
+        caller: call.caller.clone(),
+        decision: decided.id,
+        idempotency_key: None,
+        project: call.project.clone(),
+        project_refused: call.project_refused.clone(),
+        stated_project: None,
+        presence: None,
+        given: None,
+        decided: Some((EffectClass::Write, a2m_core::Hazard::None)),
+    };
+    let mut output = kernel.run_handler(def, published).await?;
+    if let Json::Object(result) = &mut output.result {
+        result.insert("state".to_owned(), json!("published"));
+        result.insert(
+            "autonomy".to_owned(),
+            json!({
+                "level": effective.level.as_str(),
+                "grant": effective.grant.map(|grant| grant.to_string()),
+                "scope": effective.scope.as_str(),
+            }),
+        );
+    }
+    Ok(output.warn(format!(
+        "Published without the person's press: the autonomy level for this publish is `{}`, which a person granted.",
+        effective.level
+    )))
+}
+
 handler!(
     /// `publish.request`: an agent asks for a target's drafts to be
     /// published. Nothing is published here: the publish is handed to the
@@ -1200,6 +1261,23 @@ handler!(
         }
         let project = (call.project.clone(), call.project_refused.clone());
         let target = call.required("target")?.to_owned();
+        // The level a person granted (spec section 227): at `full` a
+        // publish whose gates pass runs now, without the person's press;
+        // at `read-only` and `dry-run` it is refused; below `full` it asks
+        // on the page, as it always did.
+        let (step, effective) = kernel
+            .publish_step(
+                &call.caller,
+                &TargetName::new(&target)?,
+                call.project.as_deref(),
+            )
+            .await?;
+        if let Some(refused) = a2m_policy::Autonomy::refusal(&step) {
+            return Err(refused);
+        }
+        if step.outcome == a2m_policy::AutonomyOutcome::Run {
+            return publish_at_full(kernel, &call, &def, input, &effective).await;
+        }
         let output = kernel
             .ask_person(&def, &call.caller, input.clone(), project)
             .await?;

@@ -12,6 +12,7 @@
 //! before the write and during its read-back. The connection lost after a
 //! write through the `page_http` mode is proven in `verified_write.rs`.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

@@ -7,6 +7,7 @@
 //! sent. The token is in nothing the product gives back or keeps. Every
 //! claim is checked by asking the test application what it stored.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

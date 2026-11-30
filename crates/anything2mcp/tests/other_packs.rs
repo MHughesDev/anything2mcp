@@ -3,6 +3,9 @@
 //! of system. Target files in a project folder, lint, publish, and one
 //! value read from the pack's test stand, which is asked what it holds.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -45,6 +48,7 @@ async fn signature(world: &World, run: &str) -> String {
     trace["signature"].as_str().unwrap().to_owned()
 }
 
+#[cfg(feature = "pack-command")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_command_line_program_is_read_through_the_command_pack() {
     let stand = Stand::start().unwrap();
@@ -123,6 +127,7 @@ async fn read_twice(world: &World, tool: &str, input: &str, mode: &str) -> Json 
     results.remove(0)
 }
 
+#[cfg(feature = "pack-device")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_device_is_read_through_the_device_pack() {
     let device = TestDevice::start().await.unwrap();
@@ -157,6 +162,7 @@ async fn a_device_is_read_through_the_device_pack() {
 /// the acknowledgement's two, and the read-back's four, the last holding
 /// the register's value as the write left it under the output's name. No
 /// device is reached; the test passes on what was sent.
+#[cfg(feature = "pack-device")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_devices_update_is_tested_offline_from_twelve_answers_in_order() {
     let machine = Machine::new("controlwrite", &[]);
@@ -208,6 +214,7 @@ async fn a_devices_update_is_tested_offline_from_twelve_answers_in_order() {
     world.close().await;
 }
 
+#[cfg(feature = "pack-stream")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_broker_is_read_through_the_stream_pack() {
     let broker = TestBroker::start().await.unwrap();
@@ -231,6 +238,7 @@ async fn a_broker_is_read_through_the_stream_pack() {
     world.close().await;
 }
 
+#[cfg(feature = "pack-mcp")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_mcp_server_is_read_through_the_mcp_pack() {
     let stand = HttpStand::start().await.unwrap();
@@ -257,6 +265,7 @@ async fn an_mcp_server_is_read_through_the_mcp_pack() {
     world.close().await;
 }
 
+#[cfg(feature = "pack-file")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_file_is_read_through_the_file_pack() {
     // The project folder is the stand's own root: the root `files` of the
@@ -322,6 +331,7 @@ async fn recorded(
     }
 }
 
+#[cfg(feature = "pack-data")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_data_store_is_read_through_the_data_pack() {
     // The project folder is the folder the stand keeps its store in: the
@@ -385,6 +395,7 @@ async fn a_data_store_is_read_through_the_data_pack() {
     world.close().await;
 }
 
+#[cfg(feature = "pack-web")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_page_is_read_through_the_web_pack() {
     let app = TestApp::start().await.unwrap();

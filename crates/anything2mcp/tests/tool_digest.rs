@@ -14,6 +14,7 @@
 //! fixtures: nothing is sent to any system. The MCP door is the product's
 //! own, served in this process as `serve` serves it.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

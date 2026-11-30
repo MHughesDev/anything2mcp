@@ -8,6 +8,7 @@
 //! No browser is needed: nothing records until a person begins the capture
 //! on its page, and this test's person never does.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

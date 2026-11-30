@@ -207,7 +207,7 @@ fn an_action_has_a_client_method_only_when_it_has_a_handler() {
 #[test]
 fn a_toolset_lists_no_more_than_its_cap_and_always_the_three_that_reach_the_rest() {
     let registry = ActionRegistry::kernel_only();
-    for toolset in [BuiltInToolset::Use, BuiltInToolset::Build] {
+    for toolset in BuiltInToolset::ALL {
         let tools = mcp_tools(&registry, toolset);
         assert!(tools.len() <= toolset.cap(), "{}", toolset.as_str());
         for reach in ["a2m_action_search", "a2m_action_describe", "a2m_action_run"] {
@@ -346,7 +346,7 @@ fn an_action_is_served_by_the_kernel_the_client_or_not_yet_and_the_catalog_has_a
 #[test]
 fn no_action_without_a_handler_is_listed_up_front_and_the_trial_is() {
     let registry = ActionRegistry::kernel_only();
-    for toolset in [BuiltInToolset::Use, BuiltInToolset::Build] {
+    for toolset in BuiltInToolset::ALL {
         for def in registry.toolset(toolset) {
             assert!(
                 def.built(),
@@ -406,7 +406,7 @@ fn no_action_without_a_handler_is_listed_up_front_and_the_trial_is() {
     assert!(!past.is_empty(), "the cap leaves nothing out: {build:?}");
     // No action whose input is a secret's value is listed in any toolset
     // (decision 0496, point 4).
-    for toolset in [BuiltInToolset::Use, BuiltInToolset::Build] {
+    for toolset in BuiltInToolset::ALL {
         assert!(
             !registry
                 .toolset(toolset)
@@ -469,5 +469,70 @@ fn a_shortcut_is_offered_once_its_last_step_is_built_in_the_catalog() {
             "{}",
             shortcut.word
         );
+    }
+}
+
+#[test]
+fn the_agent_toolset_lists_the_task_tools_then_the_control_tools_then_the_three_that_reach_the_rest()
+ {
+    // Decision 0508, point 5: the task-shaped tools of `build`, the control
+    // tools of `use`, and `action.*`, each once; published tools follow on
+    // the MCP door, counted apart.
+    let registry = ActionRegistry::kernel_only();
+    let names = |toolset| -> Vec<String> {
+        registry
+            .toolset(toolset)
+            .iter()
+            .map(|def| def.name.to_string())
+            .collect()
+    };
+    let reach = ["action.search", "action.describe", "action.run"];
+    let build = names(BuiltInToolset::Build);
+    let tasks: Vec<String> = build
+        .iter()
+        .take_while(|name| !reach.contains(&name.as_str()))
+        .cloned()
+        .collect();
+    let controls: Vec<String> = names(BuiltInToolset::Use)
+        .into_iter()
+        .filter(|name| !reach.contains(&name.as_str()) && !tasks.contains(name))
+        .collect();
+    let mut expected = tasks.clone();
+    expected.extend(controls.iter().cloned());
+    expected.extend(reach.iter().map(|name| (*name).to_owned()));
+    let agent = names(BuiltInToolset::Agent);
+    assert_eq!(agent, expected);
+    assert_eq!(agent.len(), BuiltInToolset::Agent.cap(), "{agent:?}");
+    assert!(agent.len() <= 20, "{agent:?}");
+    for wanted in [
+        "target.wrap",
+        "draft.ready",
+        "tool.search",
+        "tool.call",
+        "run.get",
+    ] {
+        assert!(agent.iter().any(|name| name == wanted), "{wanted}");
+    }
+    assert!(!agent.iter().any(|name| name == "secret.set"), "{agent:?}");
+}
+
+#[test]
+fn every_tool_listed_in_every_toolset_resolves_to_its_action() {
+    // Decision 0508, point 2: a tool's name is the generated face of one
+    // action, and the door routes it back to that action.
+    let registry = ActionRegistry::kernel_only();
+    for toolset in BuiltInToolset::ALL {
+        let listed = registry.toolset(toolset);
+        let faces = mcp_tools(&registry, toolset);
+        assert_eq!(faces.len(), listed.len(), "{}", toolset.as_str());
+        for (face, def) in faces.iter().zip(&listed) {
+            assert!(face.name.starts_with("a2m_"), "{}", face.name);
+            let found = registry
+                .by_tool_name(&face.name)
+                .unwrap_or_else(|| panic!("{} resolves to no action", face.name));
+            assert_eq!(found.name, def.name, "{}", face.name);
+            assert_eq!(a2m_actions::tool_name(found), face.name);
+            assert!(found.built() && found.faces.mcp, "{}", face.name);
+        }
     }
 }

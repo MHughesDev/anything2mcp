@@ -117,12 +117,21 @@ handler!(
         let page_size = if full { FULL_PAGE } else { SHORT_PAGE };
         let limit = usize::try_from(call.int("limit").unwrap_or(page_size)).unwrap_or(50);
         let page: Vec<Json> = tools.into_iter().skip(offset).take(limit).collect();
-        let complete = unreadable.is_empty() && offset + page.len() >= total;
+        // A target whose pack a setting switched off is left out on
+        // purpose, and the list of what is on is still complete.
+        let switched_off =
+            |failure: &a2m_core::Failure| *failure.code() == crate::codes::PACK_DISABLED;
+        let complete = unreadable.iter().all(|(_, failure)| switched_off(failure))
+            && offset + page.len() >= total;
         let mut output = Output::ok(json!({"tools": page, "total": total, "complete": complete}));
-        for (target, _) in unreadable {
-            output = output.warn(format!(
-                "The compiled target of the target `{target}` cannot be read, so its tools are not listed. Publish it again from its sources."
-            ));
+        for (target, failure) in unreadable {
+            output = output.warn(if switched_off(&failure) {
+                format!("{} {}", failure.message(), failure.next_step())
+            } else {
+                format!(
+                    "The compiled target of the target `{target}` cannot be read, so its tools are not listed. Publish it again from its sources."
+                )
+            });
         }
         Ok(output.then(Next::new(
             "tool.describe",
@@ -1754,6 +1763,23 @@ pub(crate) async fn run_output(
                     json!({"tool": row.tool_name.as_str()}),
                     "with the same input, if the write is still wanted",
                 )),
+            )
+        }
+        // The level a person set for the call is `dry-run`: the write was
+        // planned and previewed, and nothing was sent. The run is finished
+        // as that preview, not as an error (spec section 227).
+        RunState::Failed
+            if failure
+                .as_ref()
+                .is_some_and(|failure| *failure.code() == a2m_policy::AUTONOMY_DRY_RUN) =>
+        {
+            out.insert("status".to_owned(), json!("previewed"));
+            out.remove("failure");
+            (
+                "The autonomy level for this call is `dry-run`: the write was planned and previewed, and nothing was sent."
+                    .to_owned(),
+                ExitClass::Succeeded,
+                Some(Next::new("autonomy.status", json!({"tool": row.tool_name.as_str()}), "to see the level in force and the grant that set it")),
             )
         }
         other => (

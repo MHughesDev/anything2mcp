@@ -51,6 +51,9 @@ a2m_core::failure_codes! {
     SETTING_LOCKED = Policy, "setting_locked",
         meaning "A higher layer tried to change a key the installation file locks.",
         next "Remove the key from this layer, or ask whoever installed the engine to change it.";
+    PACK_DISABLED = Policy, "pack_disabled",
+        meaning "A published tool needs a first-party pack this build has and the settings switched off, `packs.enabled` by leaving it out or `providers.disabled` by naming it (decision 0509): the tool is not listed, and a call of it is refused. A target file of such a pack is refused by the compiler as `kernel.pack_disabled`.",
+        next "Add the pack to the setting `packs.enabled` (`anything2mcp setup` writes it), or remove that setting so that every pack this build has is on; take it out of `providers.disabled` where that names it; then start the engine again.";
     REGISTRY_INVALID = Input, "action_registry_invalid",
         meaning "The registry of actions cannot be built: a duplicate name, or a provider's action outside its name space.",
         next "Give each action one name, starting with its provider's own name, then start again.";
@@ -63,6 +66,18 @@ a2m_core::failure_codes! {
     SECRET_VALUE_NOT_TAKEN = Policy, "secret_value_not_taken",
         meaning "A secret's value came through the MCP door, where an agent calls: no tool takes one from an agent (decision 0496, point 4). The value was taken out of the call, overwritten, and stored nowhere.",
         next "Call `secret.request` with the target and the secret's name, and give the person the link: they type it on the engine's page. Or the person runs `anything2mcp secret set <name> --stdin` at a terminal.";
+    AUTONOMY_FILE_REFUSED = Policy, "autonomy_file_refused",
+        meaning "The installation's `autonomy.toml` grants nothing: another account than an administrator can change it, or it is not well formed (decision 0505, point 3). The engine runs at the levels the person granted on its page, `ask` where none.",
+        next "Take the file out, or have an administrator keep it where only an administrator can change it; a person grants a level on the engine's page with `anything2mcp autonomy grant`.";
+    AUTONOMY_REQUESTS_OFF = Policy, "autonomy_requests_off",
+        meaning "The setting `autonomy.requests` is off, so no agent may ask its person for a level.",
+        next "Go on at the level in force; `autonomy.status` says which. A person grants a level with `anything2mcp autonomy grant`.";
+    AUTONOMY_ABOVE_CEILING = Policy, "autonomy_above_ceiling",
+        meaning "The level asked for is above `autonomy.request_ceiling`, the highest an agent may ask for.",
+        next "Ask for a level at or below the ceiling, or go on at the level in force.";
+    AUTONOMY_GRANT_OF_FILE = Policy, "autonomy_grant_of_file",
+        meaning "The grant came from the installation's `autonomy.toml`, which only an administrator changes, so no action revokes it.",
+        next "Have the administrator take the grant out of the file; it ends at the next start of the engine.";
     CALLER_NOT_VERIFIED = Policy, "caller_not_verified",
         meaning "The caller's credential is not one this engine accepts.",
         next "Call from the account that runs the engine.";

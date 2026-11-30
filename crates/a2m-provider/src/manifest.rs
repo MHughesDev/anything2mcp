@@ -181,6 +181,9 @@ struct RawProvider {
     kind: ProviderKind,
     digest: Option<String>,
     signature: Option<String>,
+    #[serde(default)]
+    description: String,
+    part_of: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -759,7 +762,18 @@ pub struct ProviderSection {
     pub digest: Option<Digest>,
     /// A plug-in's detached signature file.
     pub signature: Option<String>,
+    /// What it lets a person reach, in one line of at most
+    /// [`DESCRIPTION_LIMIT`] characters, for `setup` and `provider.list`.
+    /// Empty when the manifest gives none.
+    pub description: String,
+    /// The provider whose pack this one is part of, when it is not a pack
+    /// a person chooses alone: `setup` switches it on and off with that
+    /// one (decision 0509).
+    pub part_of: Option<ProviderName>,
 }
+
+/// The longest a provider's description may be, in characters.
+pub const DESCRIPTION_LIMIT: usize = 160;
 
 /// A manifest that passed every check.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1007,7 +1021,28 @@ impl Manifest {
             publisher: raw.provider.publisher,
             kind: raw.provider.kind,
             signature: raw.provider.signature,
+            description: raw.provider.description,
+            part_of: raw
+                .provider
+                .part_of
+                .as_deref()
+                .map(ProviderName::new)
+                .transpose()?,
         };
+        if provider.description.chars().count() > DESCRIPTION_LIMIT
+            || provider.description.contains(['\n', '\r'])
+        {
+            return Err(invalid(
+                "provider.description",
+                &format!("a description is one line of at most {DESCRIPTION_LIMIT} characters"),
+            ));
+        }
+        if provider.part_of.as_ref() == Some(&provider.name) {
+            return Err(invalid(
+                "provider.part_of",
+                "a provider is not part of its own pack",
+            ));
+        }
 
         let run = match (provider.kind, raw.run) {
             (ProviderKind::Pack, Some(_)) => {

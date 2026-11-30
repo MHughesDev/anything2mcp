@@ -7,7 +7,8 @@
 use a2m_core::{Failure, FailureClass, FailureCode};
 
 pub use crate::codes::{
-    APPROVAL_MISSING, APPROVAL_REFUSED, APPROVAL_STALE, DECISION_NOT_FOUND, EFFECT_TOO_HIGH,
+    APPROVAL_MISSING, APPROVAL_REFUSED, APPROVAL_STALE, AUTONOMY_DRY_RUN, AUTONOMY_LIMIT_REACHED,
+    AUTONOMY_READ_ONLY, AUTONOMY_RECORD_FILTER_NOT_BUILT, DECISION_NOT_FOUND, EFFECT_TOO_HIGH,
     IDENTITY_NOT_ALLOWED, KILL_SWITCH_ON, LIMIT_EXCEEDED, NOT_GRANTED, POLICY_EVALUATION_FAILED,
     POLICY_TESTS_FAILED, PRESENCE_REQUIRED, SECOND_ADMIN_REQUIRED,
 };
@@ -114,5 +115,37 @@ pub(crate) fn second_admin_required(why: &str) -> Failure {
         SECOND_ADMIN_REQUIRED,
         format!("This policy set needs a second administrator to publish it: {why}."),
         "Have a second administrator, a person other than the publisher and the author, review and publish it with you.",
+    )
+}
+
+pub(crate) fn autonomy_read_only() -> Failure {
+    policy(
+        AUTONOMY_READ_ONLY,
+        "The autonomy level for this call is `read-only`, so no write runs.",
+        "Ask the person to grant a level that lets this write run, for its scope.",
+    )
+}
+
+pub(crate) fn autonomy_dry_run() -> Failure {
+    policy(
+        AUTONOMY_DRY_RUN,
+        "The autonomy level for this call is `dry-run`: the write was previewed and nothing was sent.",
+        "Read the preview; to send it, ask the person to grant a level that sends.",
+    )
+}
+
+pub(crate) fn autonomy_limit_reached(limit: &str) -> Failure {
+    policy(
+        AUTONOMY_LIMIT_REACHED,
+        format!("The limit `autonomy.limits.{limit}` on writes without approval is reached."),
+        "Wait for the next period, or ask the person to approve the write or to raise the limit.",
+    )
+}
+
+pub(crate) fn autonomy_record_filter_not_built() -> Failure {
+    policy(
+        AUTONOMY_RECORD_FILTER_NOT_BUILT,
+        "An autonomy grant names a record filter, and record filters are not built.",
+        "Grant the level without a record filter, at a narrower scope such as an operation.",
     )
 }

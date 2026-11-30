@@ -176,6 +176,10 @@ The MCP entry in each starts `npx -y anything2mcp stdio`, with `uvx anything2mcp
 
 The install paths, in the order the README gives them: the agent plugin; then `npx` or `uvx`; then a manual download of the binary from a release.
 
+## Choosing what is on
+
+The wheel, the npm packages, the archives, and the agent plugins carry the full build, every pack on ([decision 0509](../../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md)). A person switches packs, doors, and toolsets off in settings; a build from source can leave packs out by feature (`--no-default-features --features tls,pack-http,pack-data`): the features are `pack-web`, `pack-http`, `pack-mcp`, `pack-command`, `pack-data`, `pack-file`, `pack-stream`, `pack-device`, and `pack-desktop`, `full` is all of them, and the default is `tls` and `full`, so a build without TLS is `--no-default-features --features full`. A target or a setting that needs a missing pack is refused as `pack_not_built` ([decision 0511](../../decisions/0511-a-missing-pack-is-refused-as-pack-not-built-and-the-doors-become-features-with-a-network-door.md)). The doors become features when a network door exists. CI builds and tests the product with no pack and with each pack alone. An `anything2mcp-lite` build and client-only packages are roadmap rows, held. The thin clients' typed methods are generated only for the five actions in `bindings/surface.json`; every other action is reached with `call(action, input)`. The package pages open with a part generated from the README by `tools/package_pages.py`. Every version a package names comes from the workspace's one version, and `tools/versions.py --check` holds the wheel, the npm packages, both plugin manifests, the marketplace's entry, and any pin under `agent/` together ([decision 0508](../../decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md)).
+
 ## The pip package
 
 The way in is `pip install anything2mcp`.

@@ -39,13 +39,13 @@ In Claude Code:
 Both packages start the server as:
 
 ```json
-{"command": "npx", "args": ["-y", "anything2mcp", "stdio", "--toolset", "build"]}
+{"command": "npx", "args": ["-y", "anything2mcp", "stdio", "--toolset", "agent"]}
 ```
 
 The same program is on PyPI; with `uv` the entry is:
 
 ```json
-{"command": "uvx", "args": ["anything2mcp", "stdio", "--toolset", "build"]}
+{"command": "uvx", "args": ["anything2mcp", "stdio", "--toolset", "agent"]}
 ```
 
 **Until the packages are published**, neither form finds the program: the npm
@@ -53,13 +53,20 @@ and PyPI packages are not published yet. Build or install the binary, and
 point the entry at it, with the project folder the tools are for:
 
 ```json
-{"command": "/full/path/to/anything2mcp", "args": ["--project", "/full/path/to/project", "stdio", "--toolset", "build"]}
+{"command": "/full/path/to/anything2mcp", "args": ["--project", "/full/path/to/project", "stdio", "--toolset", "agent"]}
 ```
 
 `anything2mcp connect <client>` writes that entry into a client's own
 configuration file for you, after showing the change; `--print` shows it
 without writing. The stdio server serves the `use` toolset unless it is
-given `--toolset build`. The packages give `--toolset build`, the toolset for
-building tools, so the skills' tools are listed; published tools are reached
-there through `a2m_action_run` with `tool.call`, or from a second entry with the
-`use` toolset.
+given `--toolset build` or `--toolset agent`. The packages give
+`--toolset agent`, the combined toolset of decision 0508: the task-shaped
+tools for building tools, then the control tools for calling published ones
+(`a2m_tool_search`, `a2m_tool_call`, `a2m_run_get`, and the rest), then
+`a2m_action_search`, `a2m_action_describe`, and `a2m_action_run`, then the
+published tools themselves, up to the setting `tools.agent_published_max`
+(50 by default). A published tool past that count is found with
+`a2m_tool_search` and called with `a2m_tool_call`. One entry serves it all,
+so the client sees one server whose list grows as tools are published
+(decision 0506). The `build` and `use` toolsets stay, for a person who wants
+either alone.

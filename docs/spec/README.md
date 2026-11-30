@@ -54,6 +54,7 @@ What is the same whatever kind of system is integrated.
 | 224 | [When the engine itself fails](2-kernel/224-when-the-engine-itself-fails.md) |
 | 225 | [Performance](2-kernel/225-performance.md) |
 | 226 | [Configuration](2-kernel/226-configuration.md) |
+| 227 | [Autonomy levels and the permission settings](2-kernel/227-autonomy-levels-and-the-permission-settings.md) |
 
 ## Chapter 3: Packs
 

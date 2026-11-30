@@ -3,6 +3,9 @@
 //! it; two at once start one; an idle engine stops by itself and lets go
 //! of its lock; and with `engine.in_process` on, nothing is started.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -171,6 +174,7 @@ fn seen(process: &str) -> Seen {
     }
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_command_with_no_engine_starts_one_detached_and_is_answered() {
     let app = TestApp::start().await.unwrap();
@@ -225,6 +229,7 @@ async fn a_command_with_no_engine_starts_one_detached_and_is_answered() {
     stop(&machine).await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_commands_at_once_start_one_engine() {
     let app = TestApp::start().await.unwrap();
@@ -297,6 +302,7 @@ fn call(id: u64) -> Json {
     })
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_stdio_proxy_starts_an_engine_and_the_engine_stops_by_itself_when_idle() {
     let app = TestApp::start().await.unwrap();
@@ -320,6 +326,7 @@ async fn a_stdio_proxy_starts_an_engine_and_the_engine_stops_by_itself_when_idle
     assert!(last["result"].get("by").is_none(), "{last}");
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn with_engine_in_process_on_nothing_is_started_unless_asked_by_name() {
     let app = TestApp::start().await.unwrap();
@@ -412,6 +419,7 @@ fn read_or_code(response: &Json) -> String {
         .to_owned()
 }
 
+#[cfg(feature = "pack-file")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_engine_serves_two_projects_and_each_read_resolves_its_files_in_its_own_project() {
     // The surface in the root `project`: the kernel hands each run the
@@ -434,6 +442,7 @@ async fn one_engine_serves_two_projects_and_each_read_resolves_its_files_in_its_
     stop(&a).await;
 }
 
+#[cfg(feature = "pack-file")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_served_engine_never_resolves_a_root_against_the_project_that_started_it() {
     // The surface in the root `files`, which stands for the project folder
@@ -476,6 +485,7 @@ fn warnings_of(response: &Json) -> Vec<String> {
         .collect()
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_client_whose_settings_variables_differ_from_the_engines_is_told_by_name() {
     let app = TestApp::start().await.unwrap();
@@ -622,6 +632,7 @@ async fn killed_with_a_write_in_flight(
     (proxy, machine, run, first[0])
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_started_engine_killed_with_no_warning_is_replaced_by_the_next_command_and_its_write_is_made_once()
  {
@@ -683,6 +694,7 @@ async fn a_started_engine_killed_with_no_warning_is_replaced_by_the_next_command
     world.close().await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_engine_after_a_killed_one_resumes_its_run_at_once() {
     let app = TestApp::start().await.unwrap();

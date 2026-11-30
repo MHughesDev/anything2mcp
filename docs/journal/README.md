@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-11-30 | [Agents as the front door, autonomy, and modules](2026-11-30-agents-as-the-front-door-autonomy-and-modules.md) | Decisions 0495 to 0514: the first release cut down, agents as the front door, autonomy levels set by a person, packs as modules; pull requests 30 and 31 |
 | 2026-11-26 | [The whole design for the first release](2026-11-26-the-whole-design-for-the-first-release.md) | Pull request 28 merged; the owner puts the whole design, the shared server with it, into the first release (0494) |
 | 2026-11-25 | [Handed on to a new session](2026-11-25-handed-on-to-a-new-session.md) | 9.1c and the stretch's fixes in pull request 28; the first release back to its full scope (0493); a page for the next cloud session |
 | 2026-11-25 | [The preview made ready](2026-11-25-the-preview-made-ready.md) | FT6 and its four fixes, W2d and W2e, the desktop pack's start and probe, four actions; 0.1 made a preview by the owner, its release commit prepared, and a Windows tester kit from CI; 183 of 212 |

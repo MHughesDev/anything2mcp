@@ -57,6 +57,11 @@ pub struct McpSettings {
     /// built-in ones included. Ignored by a full listing, which stops at
     /// [`McpSettings::FULL_CEILING`].
     pub listed_max: usize,
+    /// `tools.agent_published_max`: how many published tools the `agent`
+    /// toolset lists up front, operations and pipelines alike, after its
+    /// built-in tools (decision 0508, point 5). Ignored by every other
+    /// toolset, and by a full listing.
+    pub agent_published_max: usize,
     /// The `Host` values a request may carry. Any other is refused before
     /// the request is read. A port may be given; a name without one allows
     /// every port.
@@ -77,6 +82,7 @@ impl McpSettings {
             revisions: Revision::ALL.to_vec(),
             listing: Listing::Default,
             listed_max: 19,
+            agent_published_max: 50,
             allowed_hosts: vec![
                 "localhost".to_owned(),
                 "127.0.0.1".to_owned(),
@@ -86,8 +92,9 @@ impl McpSettings {
         }
     }
 
-    /// The same, with `mcp.revisions`, `tools.listed_limit`, and
-    /// `tools.full_listing` as the installation's settings give them.
+    /// The same, with `mcp.revisions`, `tools.listed_limit`,
+    /// `tools.agent_published_max`, and `tools.full_listing` as the
+    /// installation's settings give them.
     ///
     /// # Errors
     ///
@@ -110,6 +117,9 @@ impl McpSettings {
         }
         if let Some(limit) = settings.int("tools.listed_limit") {
             out.listed_max = usize::try_from(limit).unwrap_or(out.listed_max);
+        }
+        if let Some(most) = settings.int("tools.agent_published_max") {
+            out.agent_published_max = usize::try_from(most).unwrap_or(out.agent_published_max);
         }
         if settings.flag("tools.full_listing") == Some(true) {
             out.listing = Listing::Full;

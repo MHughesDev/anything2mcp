@@ -15,6 +15,7 @@
 //! one (`A2M_TEST_BROWSER`, `A2M_TEST_BROWSER_NO_SANDBOX`); with none, it
 //! fails by name, as they do.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

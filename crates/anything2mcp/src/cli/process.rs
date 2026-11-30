@@ -388,10 +388,14 @@ fn read_passphrase() -> Result<String, Failure> {
     Ok(text)
 }
 
-/// The toolset `stdio` was asked for: `use` unless `--toolset` names the
-/// other built-in one.
+/// The toolset `stdio` was asked for: `use` unless `--toolset` names
+/// another built-in one, `build` or `agent`.
 fn toolset_of(rest: &[String]) -> Result<ToolsetName, Failure> {
-    let usage = || format!("Run `{PROGRAM} stdio`, or `{PROGRAM} stdio --toolset build`.");
+    let usage = || {
+        format!(
+            "Run `{PROGRAM} stdio`, `{PROGRAM} stdio --toolset build`, or `{PROGRAM} stdio --toolset agent`."
+        )
+    };
     let mut chosen = BuiltInToolset::Use.as_str().to_owned();
     let mut words = rest.iter();
     while let Some(word) = words.next() {
@@ -411,9 +415,7 @@ fn toolset_of(rest: &[String]) -> Result<ToolsetName, Failure> {
         chosen =
             value.ok_or_else(|| malformed("`--toolset` needs a value.".to_owned(), usage()))?;
     }
-    let served = [BuiltInToolset::Use, BuiltInToolset::Build]
-        .iter()
-        .any(|toolset| toolset.as_str() == chosen);
+    let served = BuiltInToolset::parse(&chosen).is_some();
     if !served {
         return Err(malformed(
             format!(
@@ -443,6 +445,15 @@ async fn stdio(globals: &Globals, rest: &[String], host: &Host) -> Result<Finish
     )
     .map_err(failed)?;
     let folder = project_of(globals, host).map_err(|failure| (failure, ExitClass::Malformed))?;
+    // The stdio proxy is the `mcp` door: when the settings switch it, or
+    // the toolset asked for, off, it does not start (decision 0509). Where
+    // the settings do not load, the engine says why on the first request.
+    if let Ok(settings) = crate::engine::settings_of(&paths, folder.as_deref(), &host.environment)
+        && let Some(off) = crate::switches::door_off(&settings, crate::switches::MCP)
+            .or_else(|| crate::switches::toolset_off(&settings, toolset.as_str()))
+    {
+        return Err((off, ExitClass::Failed));
+    }
     // When nothing answers, an engine is started on demand for the request
     // that finds none, and again after one has stopped (decision 0165).
     // Where none may be started, one look now tells a person who starts the
@@ -559,8 +570,14 @@ mod tests {
     }
 
     #[test]
-    fn the_stdio_proxy_serves_the_two_built_in_toolsets_and_names_no_other() {
+    fn the_stdio_proxy_serves_the_three_built_in_toolsets_and_names_no_other() {
         assert_eq!(toolset_of(&[]).unwrap().as_str(), "use");
+        assert_eq!(
+            toolset_of(&words(&["--toolset", "agent"]))
+                .unwrap()
+                .as_str(),
+            "agent"
+        );
         assert_eq!(
             toolset_of(&words(&["--toolset", "build"]))
                 .unwrap()

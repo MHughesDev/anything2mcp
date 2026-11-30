@@ -11,6 +11,7 @@
 //! or its identifier, shows no drift at all. The application is asked what
 //! it stored. It needs a browser, as the web pack's tests find one.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

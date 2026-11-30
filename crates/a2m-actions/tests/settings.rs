@@ -401,7 +401,7 @@ fn an_installation_only_setting_and_a_locked_key_are_the_installations_alone() {
         .is_err()
     );
     // The flags of `serve` may set an installation-only key; other flags not.
-    let flags = Sources::none().with_flag("providers.disabled", "web");
+    let flags = Sources::none().with_flag("store.free_space_floor", "2147483648");
     assert!(Settings::load(&flags).is_err());
     let serve = Settings::load(&Sources {
         serve: true,
@@ -409,7 +409,7 @@ fn an_installation_only_setting_and_a_locked_key_are_the_installations_alone() {
     })
     .unwrap();
     assert_eq!(
-        serve.entry("providers.disabled").unwrap().layer,
+        serve.entry("store.free_space_floor").unwrap().layer,
         Layer::Flag
     );
 
@@ -596,6 +596,66 @@ fn a_packs_group_is_checked_by_the_schema_its_manifest_declares() {
             failure.next_step()
         );
     }
+}
+
+/// `packs.enabled` is every pack the loader is given unless a layer sets
+/// it; a pack a layer leaves out is switched off for the registry, and
+/// with only the default none is (decision 0509). `doors.enabled` and
+/// `toolsets.enabled` are on for everything by default and take only the
+/// names of doors and toolsets.
+#[test]
+fn packs_doors_and_toolsets_are_all_on_by_default_and_a_layer_switches_one_off() {
+    let with_pack = |project: &str| {
+        Sources {
+            project: file("anything2mcp.toml", project),
+            ..Sources::none()
+        }
+        .with_pack_manifest(PACK)
+        .unwrap()
+    };
+    let all = Settings::load(&with_pack("")).unwrap();
+    assert_eq!(all.list("packs.enabled"), ["example_pack"]);
+    assert_eq!(all.entry("packs.enabled").unwrap().layer, Layer::Default);
+    assert!(all.provider_settings().disabled.is_empty());
+    assert_eq!(all.list("doors.enabled"), ["mcp", "rest"]);
+    assert_eq!(all.list("toolsets.enabled"), ["use", "build", "agent"]);
+    // A project that names no pack switches the one there is off.
+    let none = Settings::load(&with_pack("[packs]\nenabled = []\n")).unwrap();
+    assert_eq!(none.entry("packs.enabled").unwrap().layer, Layer::Project);
+    assert!(
+        none.provider_settings()
+            .disabled
+            .contains(&a2m_provider::ProviderName::new("example_pack").unwrap())
+    );
+    // `config show` lists each, with its value.
+    let shown = all.show(None).unwrap();
+    for key in ["packs.enabled", "doors.enabled", "toolsets.enabled"] {
+        assert!(
+            shown["settings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|setting| setting["key"] == key),
+            "{key}"
+        );
+    }
+    // Only the names of doors and toolsets.
+    for wrong in [
+        "[doors]\nenabled = [\"ftp\"]\n",
+        "[toolsets]\nenabled = [\"admin\"]\n",
+    ] {
+        let refused = Settings::load(&with_pack(wrong)).unwrap_err();
+        assert_eq!(refused.code().as_str(), "settings_invalid", "{wrong}");
+    }
+    // The toolsets the setting takes are the built-in ones.
+    assert_eq!(
+        a2m_actions::settings::TOOLSETS,
+        [
+            a2m_actions::BuiltInToolset::Use.as_str(),
+            a2m_actions::BuiltInToolset::Build.as_str(),
+            a2m_actions::BuiltInToolset::Agent.as_str()
+        ]
+    );
 }
 
 /// Every Rust file of a product crate under `crates/`, with its unit tests

@@ -9,6 +9,7 @@ name = "command"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "Command-line programs on this machine."
 
 [[modes]]
 name = "cli"

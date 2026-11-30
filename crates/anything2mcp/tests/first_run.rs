@@ -6,7 +6,7 @@
 //! name for it, leaves no engine running, and the next command with the
 //! passphrase works.
 
-#![cfg(target_os = "linux")]
+#![cfg(all(target_os = "linux", feature = "pack-http"))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

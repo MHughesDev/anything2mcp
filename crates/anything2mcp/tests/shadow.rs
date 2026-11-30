@@ -13,6 +13,7 @@
 //! (`EngineOptions::with_installation_kept_by_an_administrator_for_tests`,
 //! decision 0241), as an administrator of a real installation would.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

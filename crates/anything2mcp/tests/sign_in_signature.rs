@@ -10,6 +10,7 @@
 //! no trace, and the application is told so by what it counts: five reads
 //! sent, none refused.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

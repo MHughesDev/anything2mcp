@@ -18,6 +18,7 @@
 //! process because the program ships no presence prompt a test can pass
 //! (as in `signed_in_web_read.rs`).
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

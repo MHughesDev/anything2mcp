@@ -56,7 +56,7 @@ Decision records and journal entries written before 2026-11-17 cite spec section
 These are the product's rules. They are the owner's, and no agent changes them.
 
 1. **No AI at run time.** Nothing in a run may call a model or improvise. If a step cannot be done as written, stop with a named failure class.
-2. **Safe, then correct, then fast, then easy.** In that order when they conflict.
+2. **Safe, then correct, then fast, then easy.** In that order when they conflict. A person may choose how much an agent does without asking, up to everything ([decision 0505](docs/decisions/0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md)); that choice is the person's alone, never the agent's, and it never switches off rules 3, 4, and 5, the audit log, or the kill switch.
 3. **Every write is recorded first and proven after.** Record the intent in the ledger before acting; read the value back; compare after normalization. On resume, reconcile before writing again. Where a system gives nothing to read back, say so: the operation is declared `irreversible`, a person approves it as that, it is never sent twice, and its result is never called verified.
 4. **Secrets never reach a caller.** Cookies, tokens, and passwords never appear in tool inputs, tool results, logs, traces, captures, fixtures, or error messages. Register every secret with the redactor.
 5. **Operate openly.** The browser always runs with a data directory the engine owns; never read, copy, or drive the user's everyday browser profile or another program's cookie store. No stealth, no fingerprint spoofing, no CAPTCHA or MFA bypass, no imitating another application's client id, and no getting past a licence check or a device's protection. A block is a named stop.

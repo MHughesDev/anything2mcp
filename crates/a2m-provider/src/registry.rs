@@ -58,7 +58,8 @@ impl fmt::Debug for HostServices {
 #[derive(Debug, Clone, Default)]
 pub struct ProviderSettings {
     /// The providers switched off. A pack that is compiled in is enabled
-    /// unless it is listed here.
+    /// unless it is listed here. The settings loader fills it from the
+    /// setting `packs.enabled` (decision 0509).
     pub disabled: BTreeSet<ProviderName>,
     /// The provider that drives a mode, where more than one could.
     pub mode_providers: BTreeMap<Mode, ProviderName>,
@@ -138,6 +139,10 @@ pub struct RegistryBuilder {
     host: HostServices,
     pending: Vec<Pending>,
     unnamed: Vec<RefusedProvider>,
+    /// The packs this build was made without, with the surface kinds each
+    /// would serve and the folders its files would live in
+    /// ([`RegistryBuilder::not_built`]).
+    not_built: Vec<(String, Vec<SurfaceKind>, Vec<String>)>,
 }
 
 impl fmt::Debug for RegistryBuilder {
@@ -238,6 +243,13 @@ fn availability(manifest: &Manifest) -> (Availability, String) {
     (Availability::Ready, String::new())
 }
 
+/// Whether `pending` is a pack a setting switched off: a pack is listed
+/// as not enabled for that reason alone.
+fn switched_off(pending: &Pending) -> bool {
+    pending.manifest.provider.kind == ProviderKind::Pack
+        && pending.availability == Availability::NotEnabled
+}
+
 impl RegistryBuilder {
     /// A builder with no provider yet.
     #[must_use]
@@ -247,7 +259,24 @@ impl RegistryBuilder {
             host,
             pending: Vec::new(),
             unnamed: Vec::new(),
+            not_built: Vec::new(),
         }
+    }
+
+    /// States that this build was made without the first-party pack
+    /// `pack`, which serves surfaces of `kinds` and keeps its files in
+    /// `folders`. The pack is not listed and registers nothing; a target
+    /// that names one of the kinds, or holds a file in one of the folders
+    /// that no enabled pack claims, is refused by the compiler as
+    /// `kernel.pack_not_built`, with the pack's name. Only the product
+    /// crate, which knows which packs it was built with, makes this call
+    /// (decision 0509).
+    pub fn not_built(&mut self, pack: &str, kinds: &[SurfaceKind], folders: &[&str]) {
+        self.not_built.push((
+            pack.to_owned(),
+            kinds.to_vec(),
+            folders.iter().map(|folder| (*folder).to_owned()).collect(),
+        ));
     }
 
     /// Adds a first-party pack: reads its manifest, checks it, and, when
@@ -289,7 +318,9 @@ impl RegistryBuilder {
         }
         if self.settings.disabled.contains(&name) {
             pending.availability = Availability::NotEnabled;
-            pending.fix = format!("Enable it with `anything2mcp provider enable {name}`.");
+            pending.fix = format!(
+                "Switch it on: add `{name}` to the setting `packs.enabled`, or remove that setting so that every pack this build has is on; and take it out of `providers.disabled` where that names it."
+            );
             self.pending.push(pending);
             return;
         }
@@ -413,6 +444,7 @@ impl RegistryBuilder {
             host,
             mut pending,
             mut unnamed,
+            not_built,
         } = self;
         // A refused manifest's name is its own unchecked word. One that
         // says the name of a provider that is listed, or of a refused one
@@ -595,7 +627,32 @@ impl RegistryBuilder {
             }
             match refused {
                 Some((index, failure)) => pending[index].problems.push(failure),
-                None => break builder.build(),
+                None => {
+                    for (pack, kinds, folders) in &not_built {
+                        for kind in kinds {
+                            builder.not_built(pack, kind.clone());
+                        }
+                        for folder in folders {
+                            builder.not_built_folder(pack, folder);
+                        }
+                    }
+                    // A pack a setting switched off: its surface kinds and
+                    // the folders of its file kinds are refused by its name
+                    // where no enabled pack serves them (decision 0509).
+                    for off in pending.iter().filter(|p| switched_off(p)) {
+                        let name = off.manifest.provider.name.as_str();
+                        for kind in &off.manifest.surface_kinds {
+                            builder.switched_off(name, kind.name.clone());
+                        }
+                        for file_kind in &off.manifest.file_kinds {
+                            builder.switched_off_folder(
+                                name,
+                                file_kind.directory.trim_end_matches('/'),
+                            );
+                        }
+                    }
+                    break builder.build();
+                }
             }
         };
 

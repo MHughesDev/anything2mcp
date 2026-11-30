@@ -60,7 +60,10 @@ function answerLost(why = "The connection to the engine was lost before it answe
   } else {
     const since = Math.max(sentAt - 60000, 0);
     const tool = action === "tool.call" && input && typeof input.tool === "string" ? input.tool : null;
-    const look = tool === null ? `client.runList({ since: ${since} })` : `client.runList({ since: ${since}, tool: ${JSON.stringify(tool)} })`;
+    const look =
+      tool === null
+        ? `client.call("run.list", { since: ${since} })`
+        : `client.call("run.list", { since: ${since}, tool: ${JSON.stringify(tool)} })`;
     fix =
       "Do not make the call again: a second call may start a second run and write twice. " +
       `Find the run first with the run list, \`${look}\`, since one minute before the call, ` +
