@@ -20,6 +20,7 @@
 //! that `serve` starts, run in this process so that its presence prompt
 //! can be passed; the person's press goes through its page.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

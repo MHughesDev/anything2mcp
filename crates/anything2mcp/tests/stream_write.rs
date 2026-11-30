@@ -11,6 +11,7 @@
 //! of the server directly, through a few lines of the protocol of this
 //! test's own, never through the pack's client.
 
+#![cfg(feature = "pack-stream")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

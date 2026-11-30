@@ -7,6 +7,7 @@
 //! the application shows it in its own form, and the read-back differs:
 //! the write is made once and never called verified.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

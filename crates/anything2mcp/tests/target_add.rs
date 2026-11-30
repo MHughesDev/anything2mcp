@@ -3,6 +3,7 @@
 //! person need not write the target file by hand before a scout. The
 //! compiler checks them against the kind before anything is written.
 
+#![cfg(feature = "pack-data")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

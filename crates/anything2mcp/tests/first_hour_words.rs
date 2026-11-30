@@ -20,6 +20,9 @@
 //! start none and succeed; and a scout of an address that does not answer
 //! says so in its first line, with the command to run again.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -174,6 +177,7 @@ fn silent_address() -> String {
     format!("http://127.0.0.1:{port}/")
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_first_hours_answers_name_commands_and_lead_the_short_way() {
     let app = TestApp::start().await.unwrap();
@@ -355,6 +359,7 @@ async fn with_no_engine_status_and_stop_start_none_and_say_so() {
     }
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_scout_of_an_address_that_does_not_answer_says_so_first() {
     let desk = Desk::new();

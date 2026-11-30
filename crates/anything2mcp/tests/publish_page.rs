@@ -13,6 +13,7 @@
 //! `LocalEngine` that `serve` starts, run in this process, and the page is
 //! fetched as a browser would. Nothing is pressed.
 
+#![cfg(all(feature = "pack-http", feature = "pack-command"))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

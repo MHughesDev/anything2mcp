@@ -26,6 +26,7 @@
 //! nothing and reads nothing from it. The engine runs in a child process of
 //! this test binary, on a virtual display, because a window needs a screen.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

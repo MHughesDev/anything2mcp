@@ -6,6 +6,7 @@
 //! with the page's own answer as an untrusted output. The application is
 //! asked what its page was told, and it was told once.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

@@ -13,6 +13,7 @@
 //! file's name and size, the outputs the screen's download fills, which the
 //! read-back does not read (no page holds them).
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

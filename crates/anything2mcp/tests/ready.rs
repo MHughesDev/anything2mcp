@@ -12,6 +12,7 @@
 //! left alone, each with its reason, until the drafts with no offline test
 //! are removed as `next` says.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

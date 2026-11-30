@@ -8,6 +8,7 @@
 //! changes no state, and the person's resume completes the run without
 //! writing again.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

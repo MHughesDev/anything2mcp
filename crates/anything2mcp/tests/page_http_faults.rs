@@ -10,6 +10,7 @@
 //! the write was sent is proven in `verified_write.rs`. Each needs a
 //! browser, as the web pack's tests find one.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

@@ -8,6 +8,9 @@
 //! surface, both routers, and the kernel, because the program ships no
 //! presence prompt yet and the test must answer one to approve a write.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -70,6 +73,7 @@ fn settled(mut response: Json) -> Json {
 /// it is done, and the engine stops and lets go of its lock, so that the
 /// next client starts a new one (decision 0181). On Windows a folder that
 /// holds an open file can seldom be removed, and the test is not run.
+#[cfg(feature = "pack-http")]
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_engine_whose_data_directory_is_removed_refuses_the_next_request_by_name_and_stops() {
@@ -117,6 +121,7 @@ async fn an_engine_whose_data_directory_is_removed_refuses_the_next_request_by_n
     assert!(!EngineLock::held(&paths).unwrap());
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_commands_share_one_engine_a_second_engine_is_refused_and_a_stop_leaves_nothing() {
     let app = TestApp::start().await.unwrap();
@@ -255,6 +260,7 @@ fn assert_lists_tools(answer: &Json) {
     );
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_stdio_proxy_answers_with_the_failure_until_an_engine_runs_and_then_reads_in_both_revisions()
  {
@@ -380,6 +386,7 @@ async fn command(machine: &Machine, args: &[&str]) -> (Finished, Json) {
     (finished, json)
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_write_through_the_served_engine_rests_is_approved_on_its_page_and_is_written_once() {
     let app = TestApp::start().await.unwrap();
@@ -495,6 +502,7 @@ async fn a_write_through_the_served_engine_rests_is_approved_on_its_page_and_is_
     lock_comes_free(&machine).await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn with_no_presence_prompt_a_write_through_the_served_engine_rests_and_its_page_says_why() {
     let app = TestApp::start().await.unwrap();
@@ -597,6 +605,7 @@ fn every_action_command_has_the_rest_route_a_thin_client_sends_it_to() {
 /// person is at its terminal, and not a terminal of its own. A person's
 /// act asked through the channel is refused as an agent's, and no presence
 /// prompt is raised for it.
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_program_that_says_it_is_a_person_at_a_terminal_is_an_agent_and_raises_no_prompt() {
     let app = TestApp::start().await.unwrap();
@@ -680,6 +689,7 @@ async fn a_program_that_says_it_is_a_person_at_a_terminal_is_an_agent_and_raises
 /// whatever its path holds: here a space and a letter outside ASCII, as a
 /// Windows path holds `\` and `:`. The engine opened in no project, so the
 /// folder the command was run in reaches it only through the channel.
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_project_folder_whose_name_holds_a_space_and_a_letter_outside_ascii_reaches_the_engine() {
     let app = TestApp::start().await.unwrap();
@@ -713,6 +723,7 @@ async fn a_project_folder_whose_name_holds_a_space_and_a_letter_outside_ascii_re
 /// presses Carry out on the page and passes the presence prompt; the
 /// version is published once, and the same call then gives back what
 /// became of it.
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agents_publish_waits_on_its_page_and_a_persons_press_publishes_it_once() {
     let app = TestApp::start().await.unwrap();
@@ -836,6 +847,7 @@ impl PresencePrompt for Recording {
 /// Decision 0310: `serve` run with a `Host` that carries a presence prompt
 /// asks that prompt, and asks it for an approval with the effect class of
 /// the operation, which a prompt that must refuse an irreversible one reads.
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn serve_asks_the_prompt_of_its_host_for_an_approval_with_the_operations_effect_class() {
     let app = TestApp::start().await.unwrap();
@@ -929,6 +941,7 @@ async fn serve_asks_the_prompt_of_its_host_for_an_approval_with_the_operations_e
 /// A read through the served engine leaves one run row and the events of
 /// that run: the engine's own record, read back by the commands that
 /// ask for it (roadmap package 1.4).
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_read_leaves_one_run_row_and_its_events() {
     let app = TestApp::start().await.unwrap();
@@ -988,6 +1001,7 @@ async fn a_read_leaves_one_run_row_and_its_events() {
 /// tool list it is shown is the registry's built-in tools and the
 /// published tools of the machine, and nothing hand-written (roadmap
 /// package 1.5; the MCP part of the parity check of spec section 220).
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_mcp_client_reads_what_a_command_reads_and_its_tool_list_is_the_registrys() {
     let app = TestApp::start().await.unwrap();
@@ -1054,6 +1068,7 @@ async fn an_mcp_client_reads_what_a_command_reads_and_its_tool_list_is_the_regis
 /// again (roadmap package 1.4). The browser's launches are counted by the
 /// browser pack's test equipment under this machine's own home; the engine
 /// runs in this process so that the count is this process's.
+#[cfg(feature = "pack-web")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_commands_at_once_read_through_one_browser() {
     let app = TestApp::start().await.unwrap();
@@ -1115,6 +1130,7 @@ async fn two_commands_at_once_read_through_one_browser() {
 /// The address of no stand: a second place a draft can reach.
 const ELSEWHERE: &str = "http://127.0.0.1:9";
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_draft_that_reaches_a_new_address_is_published_only_from_the_page_that_names_it() {
     let app = TestApp::start().await.unwrap();

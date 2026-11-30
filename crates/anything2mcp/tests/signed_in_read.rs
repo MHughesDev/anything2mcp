@@ -8,6 +8,7 @@
 //! its answer, so that a secret the system itself returns is seen to be
 //! masked.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

@@ -22,6 +22,7 @@
 //! a first tool in under ten minutes. A second test scouts the same application with an
 //! engine that runs inside each command.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
