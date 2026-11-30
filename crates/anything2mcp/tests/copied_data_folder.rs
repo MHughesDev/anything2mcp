@@ -10,6 +10,7 @@
 //! then. The newer folder resumes the run and the write lands; the copy,
 //! put back, knows nothing of that, and finds it by reading.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

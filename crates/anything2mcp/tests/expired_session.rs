@@ -16,6 +16,7 @@
 //! screen can be had the test says so and passes, unless
 //! `A2M_REQUIRE_DESKTOP=1`.
 
+#![cfg(all(feature = "pack-web", feature = "pack-http"))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

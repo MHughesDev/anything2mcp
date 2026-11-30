@@ -17,6 +17,7 @@
 //! this process because the program ships no presence prompt a test can
 //! pass; every command is the real program.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

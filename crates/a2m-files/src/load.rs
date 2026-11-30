@@ -154,6 +154,27 @@ fn kind_of(path: &RelPath, set: &CompilerSet) -> Option<FileKindName> {
 }
 
 fn unknown_file(path: &RelPath, set: &CompilerSet) -> Diagnostic {
+    if let Some(packs) = path
+        .folder()
+        .and_then(|folder| set.not_built_folders.get(folder))
+    {
+        let named = packs
+            .iter()
+            .map(|pack| format!("`{pack}`"))
+            .collect::<Vec<_>>()
+            .join(" or ");
+        return Diagnostic::error(
+            kernel(codes::PACK_NOT_BUILT),
+            Stage::Parse,
+            &Place::start_of(path),
+            format!(
+                "`{path}` is a file of the {named} pack, and this build has no {named}: it was built without it."
+            ),
+            format!(
+                "Use the full build of Anything2MCP, which has every pack, or a build with the {named} pack."
+            ),
+        );
+    }
     let mut known: Vec<String> = KERNEL_FILES
         .iter()
         .map(|(file, _)| (*file).to_owned())

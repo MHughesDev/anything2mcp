@@ -12,6 +12,9 @@
 //! that leads out of the `inputs` folder, every hidden file, and every
 //! name no discoverer reads is refused before anything starts.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -129,6 +132,7 @@ async fn runs(world: &World) -> usize {
         .len()
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_description_given_as_a_file_is_imported_by_the_scout_through_the_command() {
     let machine = Machine::new("described", &[]);
@@ -207,6 +211,7 @@ async fn a_description_given_as_a_file_is_imported_by_the_scout_through_the_comm
     world.close().await;
 }
 
+#[cfg(feature = "pack-device")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_register_map_given_as_a_file_is_read_by_the_device_scout() {
     let device = TestDevice::start().await.unwrap();
@@ -246,6 +251,7 @@ async fn a_register_map_given_as_a_file_is_read_by_the_device_scout() {
     world.close().await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn spec_import_drafts_from_a_file_as_the_scout_does() {
     let machine = Machine::new("described", &[]);
@@ -344,6 +350,7 @@ async fn paged(world: &World, part: &str, page: usize) -> Vec<Json> {
     }
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_scout_of_a_large_description_answers_within_the_cap_and_its_lists_are_paged() {
     let machine = Machine::new("described", &[]);
@@ -439,6 +446,7 @@ fn written_in(report: &Json) -> Vec<String> {
     drafted(report)
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_list_the_report_does_not_have_is_refused_as_input() {
     let machine = Machine::new("described", &[]);
@@ -474,6 +482,7 @@ fn linked(to: &Path, link: &Path) -> std::io::Result<()> {
     }
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_file_outside_the_sources_folder_a_hidden_file_or_a_link_out_is_refused_and_no_run_starts()
  {
@@ -558,6 +567,7 @@ async fn a_file_outside_the_sources_folder_a_hidden_file_or_a_link_out_is_refuse
     world.close().await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_name_no_discoverer_takes_is_refused_with_the_names_taken() {
     let machine = Machine::new("described", &[]);
@@ -602,6 +612,7 @@ fn powershell_help() -> Vec<u8> {
     .unwrap()
 }
 
+#[cfg(feature = "pack-command")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_powershell_help_file_given_as_a_file_drafts_its_commands_and_starts_nothing_of_it() {
     let stand = Stand::start().unwrap();
@@ -690,6 +701,7 @@ async fn a_powershell_help_file_given_as_a_file_drafts_its_commands_and_starts_n
 /// holds the second in `held/`, its pinned description staying in place; the target compiles
 /// whole, the sound read is tried with no file deleted by hand, and the held
 /// one is listed by lint and refused by name when tried.
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_read_with_an_open_question_is_held_and_the_sound_read_is_tried_with_nothing_deleted() {
     // This project's reads are not tried by default, so the test asks.

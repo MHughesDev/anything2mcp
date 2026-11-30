@@ -4,6 +4,7 @@
 //! is refused before anything is read from it. The test application is
 //! asked what it holds.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

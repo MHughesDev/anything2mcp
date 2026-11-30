@@ -13,6 +13,9 @@
 //! (`EngineOptions::with_installation_kept_by_an_administrator_for_tests`),
 //! and runs the one command. The shipped program has no such way.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -209,6 +212,7 @@ async fn a_trust_root_outside_the_allowed_folders_stops_the_engine_by_name() {
     assert_eq!(object(&refused)["error"]["code"], expected, "{refused:?}");
 }
 
+#[cfg(feature = "pack-http")]
 #[cfg(feature = "tls")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_read_over_https_is_trusted_through_the_authority_the_installation_names() {

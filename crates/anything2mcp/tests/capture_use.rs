@@ -26,6 +26,7 @@
 //! binary with the display of a virtual screen of its own. Where no screen
 //! can be had the test says so and passes, unless `A2M_REQUIRE_DESKTOP=1`.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

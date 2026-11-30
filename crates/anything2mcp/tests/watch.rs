@@ -6,6 +6,9 @@
 //! the stand is asked what it stored. The engine's clock is moved by hand,
 //! and the test tends the engine itself after each move.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -337,6 +340,7 @@ async fn changed_by_the_stand(app: &TestApp, item_code: &str, quantity: i64) {
     assert!(sent.status().is_success(), "{sent:?}");
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_watch_reports_the_record_the_stand_changed_and_no_other() {
     let app = TestApp::start().await.unwrap();
@@ -381,6 +385,7 @@ async fn a_watch_reports_the_record_the_stand_changed_and_no_other() {
     watching.world.close().await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_watch_ends_at_the_first_check_on_which_its_condition_holds_of_what_the_stand_changed() {
     let app = TestApp::start().await.unwrap();
@@ -449,6 +454,7 @@ async fn a_watch_ends_at_the_first_check_on_which_its_condition_holds_of_what_th
     watching.world.close().await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn quiet_checks_record_no_change() {
     let app = TestApp::start().await.unwrap();
@@ -469,6 +475,7 @@ async fn quiet_checks_record_no_change() {
     watching.world.close().await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_missed_due_time_is_a_gap_and_is_not_made_up() {
     let app = TestApp::start().await.unwrap();
@@ -505,6 +512,7 @@ async fn a_missed_due_time_is_a_gap_and_is_not_made_up() {
 /// that a full list reports `removed` is not built: it needs a declared
 /// record key and the engine's completeness flag. The ledger's own test holds
 /// the rule for keyed records.
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_list_cut_short_never_reports_a_removal() {
     let app = TestApp::start().await.unwrap();
@@ -521,6 +529,7 @@ async fn a_list_cut_short_never_reports_a_removal() {
     watching.world.close().await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_watch_past_its_end_lets_an_idle_engine_stop() {
     let app = TestApp::start().await.unwrap();
@@ -661,6 +670,7 @@ async fn rest(world: &World) -> (String, tokio::task::JoinHandle<()>) {
 /// watch's MCP resource: a subscription is told the resource changed, and
 /// a read of the resource gives the change. The REST change stream gives
 /// it too.
+#[cfg(feature = "pack-data")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_line_the_stand_removes_is_reported_once_and_reaches_an_agent_through_the_resource() {
     let stand = example_db::harness::TestDb::start().unwrap();

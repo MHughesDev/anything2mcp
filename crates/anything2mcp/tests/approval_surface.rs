@@ -14,6 +14,7 @@
 //! the machine cannot answer the operating system's own prompt is
 //! hypothesis H-12, which no test in this repository can show.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

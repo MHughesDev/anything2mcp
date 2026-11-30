@@ -3,6 +3,9 @@
 //! the approval surface lets `run resume` complete it, and the test
 //! application confirms exactly one write.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -78,6 +81,7 @@ fn kinds(trace: &Json) -> Vec<&str> {
         .collect()
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_write_rests_is_approved_by_a_person_and_is_written_and_verified_exactly_once() {
     let app = TestApp::start().await.unwrap();
@@ -167,6 +171,7 @@ async fn approved_write(world: &World) -> String {
     run
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_answer_lost_after_the_write_was_sent_is_reconciled_and_not_written_twice() {
     let app = TestApp::start().await.unwrap();
@@ -221,6 +226,7 @@ fn printed(output: &std::process::Output) -> Json {
     })
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_process_killed_after_the_write_was_sent_leaves_no_duplicate_when_the_run_is_resumed() {
     let app = TestApp::start().await.unwrap();
@@ -347,6 +353,7 @@ async fn approved_on_disk(app: &TestApp) -> (Proxy, Machine, String) {
     (proxy, machine, run)
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_answer_lost_through_the_served_engine_is_a_write_in_doubt_and_never_safe_to_retry() {
     let app = TestApp::start().await.unwrap();
@@ -380,6 +387,7 @@ async fn an_answer_lost_through_the_served_engine_is_a_write_in_doubt_and_never_
     assert_eq!(app.write_count("A-102", "L-300").await.unwrap(), 1);
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_command_that_runs_the_engine_itself_holds_its_lock_and_no_second_engine_opens_the_store()
 {
@@ -445,6 +453,7 @@ fn files_under(folder: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
 /// doubt, and the resume's reconcile reads it and sends nothing again. The
 /// page's token is in nothing the product gives back or keeps. It needs a
 /// browser, as the web pack's tests find one.
+#[cfg(feature = "pack-web")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_page_http_update_through_the_engine_loop_is_approved_written_once_and_read_back() {
     const NOTE: &str = "example_order_note_update";
@@ -566,6 +575,7 @@ fn line_item(item: &str, description: &str, quantity: u32, length: &str) -> Stri
 /// answer after the save was stored puts the record in doubt, and the
 /// resume's reconcile reads it and saves nothing again. It needs a
 /// browser, as the web pack's tests find one.
+#[cfg(feature = "pack-web")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_ui_update_through_the_engine_loop_rests_is_approved_written_once_and_read_back() {
     const UPDATE: &str = "example_line_item_update";

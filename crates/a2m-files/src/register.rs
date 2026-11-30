@@ -497,6 +497,16 @@ pub struct CompilerSet {
     pub(crate) drafting_rules:
         BTreeMap<(FindingKind, FileKindName), Registered<Arc<dyn DraftingRule>>>,
     pub(crate) controls: BTreeMap<ControlName, String>,
+    /// The surface kinds of packs this build was made without, each with
+    /// its pack's name, as the host states them
+    /// ([`CompilerSetBuilder::not_built`]): a surface of one is refused as
+    /// `kernel.pack_not_built`, not as a kind nobody knows. The kernel
+    /// names no pack; the names are the host's.
+    pub(crate) not_built: BTreeMap<SurfaceKind, String>,
+    /// The folders of the file kinds of such packs, each with the names of
+    /// the packs that would claim it ([`CompilerSetBuilder::not_built_folder`]):
+    /// a file in one that no enabled pack claims is refused the same way.
+    pub(crate) not_built_folders: BTreeMap<String, Vec<String>>,
 }
 
 impl fmt::Debug for CompilerSet {
@@ -514,6 +524,8 @@ impl fmt::Debug for CompilerSet {
                 &self.drafting_rules.keys().collect::<Vec<_>>(),
             )
             .field("controls", &self.controls.keys().collect::<Vec<_>>())
+            .field("not_built", &self.not_built)
+            .field("not_built_folders", &self.not_built_folders)
             .finish()
     }
 }
@@ -644,6 +656,14 @@ impl CompilerSet {
     /// The controls registered, in order of name.
     pub fn controls(&self) -> impl Iterator<Item = &ControlName> {
         self.controls.keys()
+    }
+
+    /// The folders packs registered, each with the file kind whose files
+    /// live there, in order of folder.
+    pub fn folders(&self) -> impl Iterator<Item = (&str, &FileKindName)> {
+        self.folders
+            .iter()
+            .map(|(folder, kind)| (folder.as_str(), kind))
     }
 
     /// The file kinds packs registered, with the surface kind of each.
@@ -807,6 +827,34 @@ impl CompilerSetBuilder {
             },
         );
         Ok(self)
+    }
+
+    /// States that this build has no pack `pack`, which would serve
+    /// surfaces of `kind`: a target that names the kind is then refused as
+    /// `kernel.pack_not_built`, with the pack's name, in place of
+    /// `kernel.unknown_surface_kind`. A kind an enabled pack registers is
+    /// served by that pack, and the statement is not used. The host makes
+    /// it for each pack it was built without (decision 0509).
+    pub fn not_built(&mut self, pack: &str, kind: SurfaceKind) -> &mut Self {
+        self.set.not_built.insert(kind, pack.to_owned());
+        self
+    }
+
+    /// States that this build has no pack `pack`, whose files would live
+    /// in `folder`: a file there that no enabled pack claims is refused as
+    /// `kernel.pack_not_built`, with the pack's name, in place of
+    /// `kernel.unknown_file`. Two packs may name one folder, each for its
+    /// own surfaces; the refusal names both.
+    pub fn not_built_folder(&mut self, pack: &str, folder: &str) -> &mut Self {
+        let packs = self
+            .set
+            .not_built_folders
+            .entry(folder.to_owned())
+            .or_default();
+        if !packs.iter().any(|known| known == pack) {
+            packs.push(pack.to_owned());
+        }
+        self
     }
 
     /// Registers a control the pack can operate.

@@ -12,6 +12,7 @@
 //! against a real server (with `A2M_REQUIRE_POSTGRES=1` a missing server
 //! fails each test instead of skipping it).
 
+#![cfg(feature = "pack-data")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

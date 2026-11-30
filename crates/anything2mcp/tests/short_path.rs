@@ -7,6 +7,7 @@
 //! target is three commands, and a budget is set from the first three
 //! measurements.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

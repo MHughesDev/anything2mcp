@@ -2,6 +2,7 @@
 //! value read from the test application, through the command line and the
 //! HTTP pack.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

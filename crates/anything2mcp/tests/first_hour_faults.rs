@@ -23,6 +23,9 @@
 //! The web scout needs a browser, found as the product's other web tests
 //! find one.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -231,6 +234,7 @@ impl Desk {
     }
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_faults_of_the_first_hour_are_met_no_more_through_the_commands() {
     let app = TestApp::start().await.unwrap();
@@ -425,6 +429,7 @@ async fn the_faults_of_the_first_hour_are_met_no_more_through_the_commands() {
     assert_eq!(serving.await.unwrap(), StopReason::Asked);
 }
 
+#[cfg(feature = "pack-web")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_web_scout_takes_a_redirect_as_its_page_and_tries_its_reads_on_a_key_off_a_list() {
     let app = TestApp::start().await.unwrap();

@@ -138,6 +138,10 @@ pub struct RegistryBuilder {
     host: HostServices,
     pending: Vec<Pending>,
     unnamed: Vec<RefusedProvider>,
+    /// The packs this build was made without, with the surface kinds each
+    /// would serve and the folders its files would live in
+    /// ([`RegistryBuilder::not_built`]).
+    not_built: Vec<(String, Vec<SurfaceKind>, Vec<String>)>,
 }
 
 impl fmt::Debug for RegistryBuilder {
@@ -247,7 +251,24 @@ impl RegistryBuilder {
             host,
             pending: Vec::new(),
             unnamed: Vec::new(),
+            not_built: Vec::new(),
         }
+    }
+
+    /// States that this build was made without the first-party pack
+    /// `pack`, which serves surfaces of `kinds` and keeps its files in
+    /// `folders`. The pack is not listed and registers nothing; a target
+    /// that names one of the kinds, or holds a file in one of the folders
+    /// that no enabled pack claims, is refused by the compiler as
+    /// `kernel.pack_not_built`, with the pack's name. Only the product
+    /// crate, which knows which packs it was built with, makes this call
+    /// (decision 0509).
+    pub fn not_built(&mut self, pack: &str, kinds: &[SurfaceKind], folders: &[&str]) {
+        self.not_built.push((
+            pack.to_owned(),
+            kinds.to_vec(),
+            folders.iter().map(|folder| (*folder).to_owned()).collect(),
+        ));
     }
 
     /// Adds a first-party pack: reads its manifest, checks it, and, when
@@ -413,6 +434,7 @@ impl RegistryBuilder {
             host,
             mut pending,
             mut unnamed,
+            not_built,
         } = self;
         // A refused manifest's name is its own unchecked word. One that
         // says the name of a provider that is listed, or of a refused one
@@ -595,7 +617,17 @@ impl RegistryBuilder {
             }
             match refused {
                 Some((index, failure)) => pending[index].problems.push(failure),
-                None => break builder.build(),
+                None => {
+                    for (pack, kinds, folders) in &not_built {
+                        for kind in kinds {
+                            builder.not_built(pack, kind.clone());
+                        }
+                        for folder in folders {
+                            builder.not_built_folder(pack, folder);
+                        }
+                    }
+                    break builder.build();
+                }
             }
         };
 

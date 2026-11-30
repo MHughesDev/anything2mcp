@@ -9,6 +9,7 @@
 //! A failure prints its seed. `A2M_RANDOM_KILL_SEEDS` sets how many seeds
 //! are tried, from 0; `A2M_RANDOM_KILL_SEED` tries one alone.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

@@ -8,6 +8,7 @@
 //! about what is on disk is asked of the stand's own files, never of the
 //! pack's read path alone.
 
+#![cfg(feature = "pack-file")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

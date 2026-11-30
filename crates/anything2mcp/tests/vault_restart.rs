@@ -4,7 +4,7 @@
 //! `vault_passphrase_mismatch`; and the secret, and the passphrase, are in no
 //! file under the engine's home or the project.
 
-#![cfg(target_os = "linux")]
+#![cfg(all(target_os = "linux", feature = "pack-http"))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

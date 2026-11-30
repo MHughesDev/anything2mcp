@@ -663,9 +663,11 @@ jobs:
           key: deps-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'Cargo.toml') }}
           restore-keys: deps-${{ runner.os }}-
       # HTTPS is in the default build, which the job above tests. This job
-      # holds the build without it, which `--no-default-features` gives.
+      # holds the build without it, which `--no-default-features` gives; the
+      # product keeps every pack, which its feature `full` gives (decision
+      # 0509), so that only HTTPS is left out.
       - name: Lint with TLS off
-        run: cargo clippy -p a2m-auth -p a2m-pack-http -p a2m-pack-mcp -p example-app -p anything2mcp -p example-mcp -p a2m-pack-web-probe --all-targets --locked --no-default-features -- -D warnings
+        run: cargo clippy -p a2m-auth -p a2m-pack-http -p a2m-pack-mcp -p example-app -p anything2mcp -p example-mcp -p a2m-pack-web-probe --all-targets --locked --no-default-features --features anything2mcp/full -- -D warnings
       # The probe's tests each start a browser, as many of the product's do;
       # run together, their browsers share the runner's cores, and on
       # 2026-11-25 a capture of the probe took more than its minute to open
@@ -673,9 +675,61 @@ jobs:
       # macOS. The probe's tests run in a step of their own, with the same
       # tests and the same deadlines.
       - name: Test with TLS off
-        run: cargo test -p a2m-auth -p a2m-pack-http -p a2m-pack-mcp -p example-app -p anything2mcp -p example-mcp --locked --no-fail-fast --no-default-features
+        run: cargo test -p a2m-auth -p a2m-pack-http -p a2m-pack-mcp -p example-app -p anything2mcp -p example-mcp --locked --no-fail-fast --no-default-features --features anything2mcp/full
       - name: Test the probe with TLS off
         run: cargo test -p a2m-pack-web-probe --locked --no-fail-fast --no-default-features
+
+  packs:
+    # The product built and tested with no pack, and with each pack alone
+    # (decision 0509), so that no pack leans on another in secret and the
+    # kernel stands without any: the vault, the ledger, policy, the audit,
+    # and the redactor are in every one of these builds, which a test of
+    # the product that no feature gates holds. Linux alone: what a feature
+    # leaves out is the same on every system. A test that needs a pack is
+    # gated on that pack's feature, so each build runs the tests it can.
+    name: The product with ${{ matrix.packs }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { packs: no pack, features: "tls" }
+          - { packs: the web pack alone, features: "tls,pack-web" }
+          - { packs: the HTTP pack alone, features: "tls,pack-http" }
+          - { packs: the MCP pack alone, features: "tls,pack-mcp" }
+          - { packs: the command pack alone, features: "tls,pack-command" }
+          - { packs: the data pack alone, features: "tls,pack-data" }
+          - { packs: the file pack alone, features: "tls,pack-file" }
+          - { packs: the stream pack alone, features: "tls,pack-stream" }
+          - { packs: the device pack alone, features: "tls,pack-device" }
+          - { packs: the desktop pack alone, features: "tls,pack-desktop" }
+    steps:
+      # Pinned by commit; this is v7.0.1.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      # The dependencies the build job stores; this job restores them and
+      # never stores them (decision 0372).
+      # Pinned by commit; this is v6.1.0.
+      - name: Restore the compiled dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/debug/
+          key: deps-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'Cargo.toml') }}
+          restore-keys: deps-${{ runner.os }}-
+      - name: Build
+        run: cargo build -p anything2mcp --locked --no-default-features --features ${{ matrix.features }}
+      - name: Lint
+        run: cargo clippy -p anything2mcp --all-targets --locked --no-default-features --features ${{ matrix.features }} -- -D warnings
+      - name: Test
+        run: cargo test -p anything2mcp --locked --no-fail-fast --no-default-features --features ${{ matrix.features }}
 
   postgres:
     name: The data pack against a real PostgreSQL server

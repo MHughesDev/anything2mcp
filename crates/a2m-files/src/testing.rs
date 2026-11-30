@@ -743,6 +743,11 @@ pub fn register_stand(builder: &mut CompilerSetBuilder) -> Result<(), Failure> {
 pub fn stand_set() -> Result<CompilerSet, Failure> {
     let mut builder = CompilerSet::builder();
     register_stand(&mut builder)?;
+    // A pack this set was made without, as a slim build states one, so
+    // that a target naming its surface kind is refused by the pack's name.
+    builder
+        .not_built("absent", SurfaceKind::new("absent_kind")?)
+        .not_built_folder("absent", "absent_files");
     Ok(builder.build())
 }
 

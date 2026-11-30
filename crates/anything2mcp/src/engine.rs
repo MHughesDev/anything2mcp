@@ -1,5 +1,6 @@
 //! The engine in this process: the settings, the kernel, the provider
-//! registry with every first-party pack, and the in-process runner loop.
+//! registry with every first-party pack of this build, and the in-process
+//! runner loop.
 //!
 //! This is the library facade for a host that embeds the engine, what a
 //! one-shot command opens, and what the local engine serves. The order is
@@ -212,8 +213,9 @@ impl std::fmt::Debug for Engine {
 }
 
 /// The settings sources of a process: the files the paths name, the
-/// project's file, the environment, the flags, and every first-party
-/// pack's manifest, whose settings are the schema of its group.
+/// project's file, the environment, the flags, and the manifest of every
+/// first-party pack of this build, whose settings are the schema of its
+/// group.
 fn sources(options: &EngineOptions) -> Result<Sources, Failure> {
     let mut sources = sources_of(
         &options.paths,
@@ -255,12 +257,28 @@ pub(crate) fn settings_of(
     project: Option<&Path>,
     environment: &BTreeMap<String, String>,
 ) -> Result<Settings, Failure> {
-    Settings::load(&sources_of(paths, project, environment)?)
+    load(&sources_of(paths, project, environment)?)
 }
 
 /// Loads the settings of a process from its sources.
 pub(crate) fn load_settings(options: &EngineOptions) -> Result<Settings, Failure> {
-    Settings::load(&sources(options)?)
+    load(&sources(options)?)
+}
+
+/// Loads settings as start-up does, and refuses those that name a pack
+/// this build was made without as `pack_not_built` (decision 0509), in
+/// place of the unknown key the loader would call a setting of its group.
+fn load(sources: &Sources) -> Result<Settings, Failure> {
+    match Settings::load(sources) {
+        Ok(settings) => {
+            packs::check_settings(&settings)?;
+            Ok(settings)
+        }
+        Err(failure) => {
+            let (_, problems) = Settings::load_all(sources);
+            Err(packs::group_not_built(&problems).unwrap_or(failure))
+        }
+    }
 }
 
 fn root(roots: &mut Roots, name: &str, folder: &Path, make: bool) {

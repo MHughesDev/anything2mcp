@@ -13,6 +13,9 @@
 //! and report keep the comparison and whose unknowns ledger holds a
 //! question for each entry that is not `matched`.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -133,6 +136,7 @@ fn named(comparison: &Comparison, result: ComparisonResult) -> Vec<(String, Stri
         .collect()
 }
 
+#[cfg(all(feature = "pack-web", feature = "pack-http"))]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn what_the_test_application_describes_is_set_against_what_its_pages_were_seen_to_ask() {
     let app = TestApp::start().await.unwrap();
@@ -266,6 +270,7 @@ async fn what_the_test_application_describes_is_set_against_what_its_pages_were_
     world.close().await;
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_scout_keeps_the_comparison_in_its_report_and_asks_of_what_it_could_not_match() {
     let app = TestApp::start().await.unwrap();

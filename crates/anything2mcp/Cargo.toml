@@ -15,12 +15,41 @@ default-run = "anything2mcp"
 autotests = false
 
 [features]
+# Every pack and HTTPS: what the wheel, the npm packages, the archive, and
+# the agent plugins ship, and what `cargo build` makes (decision 0509).
+default = ["tls", "full"]
 # HTTPS for the session keeper, the HTTP pack, and the MCP pack, and the
 # test application's TLS-aware harness for this crate's tests. On by default
 # since the conditions of decisions 0157 and 0166 held (decision 0181); a
-# build with `--no-default-features` refuses an `https` surface by name.
-default = ["tls"]
-tls = ["a2m-auth/tls", "a2m-pack-http/tls", "a2m-pack-mcp/tls", "example-app/tls"]
+# build without it refuses an `https` surface by name. It turns on HTTPS in
+# a pack only where the pack is built (`?`), and builds none of its own.
+tls = ["a2m-auth/tls", "a2m-pack-http?/tls", "a2m-pack-mcp?/tls", "example-app/tls"]
+# Every first-party pack. The network doors are not features: the local
+# channel serves the REST router and the MCP endpoints to this program's
+# own command line and stdio proxy, so neither can be left out of a build.
+full = [
+    "pack-web",
+    "pack-http",
+    "pack-mcp",
+    "pack-command",
+    "pack-data",
+    "pack-file",
+    "pack-stream",
+    "pack-device",
+    "pack-desktop",
+]
+# One feature for each pack: a build without one has none of its crates,
+# and refuses a target or a setting that names it as `pack_not_built`
+# (decision 0509). The kernel crates are not optional.
+pack-web = ["dep:a2m-pack-web-browser", "dep:a2m-pack-web-probe", "dep:a2m-pack-web-ui"]
+pack-http = ["dep:a2m-pack-http"]
+pack-mcp = ["dep:a2m-pack-mcp"]
+pack-command = ["dep:a2m-pack-command"]
+pack-data = ["dep:a2m-pack-data"]
+pack-file = ["dep:a2m-pack-file"]
+pack-stream = ["dep:a2m-pack-stream"]
+pack-device = ["dep:a2m-pack-device"]
+pack-desktop = ["dep:a2m-pack-desktop"]
 
 [dependencies]
 a2m-actions = { path = "../a2m-actions" }
@@ -29,17 +58,17 @@ a2m-auth = { path = "../a2m-auth" }
 a2m-core = { path = "../a2m-core" }
 a2m-local = { path = "../a2m-local" }
 a2m-mcp = { path = "../a2m-mcp" }
-a2m-pack-command = { path = "../a2m-pack-command" }
-a2m-pack-data = { path = "../a2m-pack-data" }
-a2m-pack-desktop = { path = "../a2m-pack-desktop" }
-a2m-pack-device = { path = "../a2m-pack-device" }
-a2m-pack-file = { path = "../a2m-pack-file" }
-a2m-pack-http = { path = "../a2m-pack-http" }
-a2m-pack-mcp = { path = "../a2m-pack-mcp" }
-a2m-pack-stream = { path = "../a2m-pack-stream" }
-a2m-pack-web-browser = { path = "../a2m-pack-web-browser" }
-a2m-pack-web-probe = { path = "../a2m-pack-web-probe" }
-a2m-pack-web-ui = { path = "../a2m-pack-web-ui" }
+a2m-pack-command = { path = "../a2m-pack-command", optional = true }
+a2m-pack-data = { path = "../a2m-pack-data", optional = true }
+a2m-pack-desktop = { path = "../a2m-pack-desktop", optional = true }
+a2m-pack-device = { path = "../a2m-pack-device", optional = true }
+a2m-pack-file = { path = "../a2m-pack-file", optional = true }
+a2m-pack-http = { path = "../a2m-pack-http", optional = true }
+a2m-pack-mcp = { path = "../a2m-pack-mcp", optional = true }
+a2m-pack-stream = { path = "../a2m-pack-stream", optional = true }
+a2m-pack-web-browser = { path = "../a2m-pack-web-browser", optional = true }
+a2m-pack-web-probe = { path = "../a2m-pack-web-probe", optional = true }
+a2m-pack-web-ui = { path = "../a2m-pack-web-ui", optional = true }
 a2m-policy = { path = "../a2m-policy" }
 a2m-provider = { path = "../a2m-provider" }
 a2m-logs = { path = "../a2m-logs" }

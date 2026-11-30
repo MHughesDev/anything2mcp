@@ -13,6 +13,7 @@
 //! every command is the real program. It needs a browser, as the web
 //! pack's tests find one.
 
+#![cfg(feature = "pack-web")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

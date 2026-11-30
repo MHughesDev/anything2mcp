@@ -190,6 +190,14 @@ fn cases() -> Vec<(&'static str, Case)> {
             Case::Edit("target.yaml", "kind: stand", "kind: stend"),
         ),
         (
+            "kernel.pack_not_built",
+            Case::Edit("target.yaml", "kind: stand", "kind: absent_kind"),
+        ),
+        (
+            "kernel.pack_not_built",
+            Case::Add("absent_files/one.yaml", "a: 1\n"),
+        ),
+        (
             "kernel.unknown_control",
             Case::Edit(
                 "calls/orders.yaml",

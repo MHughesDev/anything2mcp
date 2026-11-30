@@ -3,6 +3,9 @@
 //! output contract holds for every command, and the exit code follows the
 //! failure.
 
+// A test that needs a pack is gated on its feature; what only such tests
+// use is unused in a build without it.
+#![cfg_attr(not(feature = "full"), allow(dead_code, unused_imports))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -458,6 +461,7 @@ fn the_exit_code_follows_the_failure() {
     );
 }
 
+#[cfg(feature = "full")]
 #[test]
 fn a_pack_that_is_switched_off_is_listed_and_registers_nothing() {
     let names = [
@@ -601,6 +605,7 @@ fn run_with_stdin(mut command: Command, input: &'static [u8]) -> Output {
     child.wait_with_output().unwrap()
 }
 
+#[cfg(feature = "pack-http")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_secret_typed_on_standard_input_is_stored_and_is_in_no_output() {
     use example_app::harness::{BEARER_TOKEN, TestApp};
