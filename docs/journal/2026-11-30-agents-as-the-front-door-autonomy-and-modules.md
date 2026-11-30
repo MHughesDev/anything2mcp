@@ -8,6 +8,7 @@ The entry before this is [the whole design for the first release](2026-11-26-the
 - **An agent can now take a system from an address to a published tool through MCP alone:** the server describes itself, the `build` toolset lists task-shaped tools first, and `crates/anything2mcp/tests/quickstart.rs` drives the README's quickstart through the MCP door.
 - **A person can grant an agent an autonomy level,** only on the engine's page or in an administrator-only file; every door an agent might use to raise its own is refused, by test.
 - **Packs are modules:** a build feature each, switched on and off at run time, with `anything2mcp setup`.
+- **Merged:** pull requests 30, 31, and 32 are on `main`, at 231 of 265 packages (87%).
 - **Progress:** pull request 30 holds the AF rows; pull request 31 holds the AU, TL, CA, EV, and MD rows; pull request 32, stacked on 31, holds AF13. All three are drafts. The local gate on 31 went red on two tests that still expected two toolsets, was fixed, and those tests pass. In CI, every job that ran on 30's and 31's last heads passed; on each, macOS jobs were cancelled because GitHub could not get a macOS runner for them ("not acquired by Runner of type hosted"), and this session's credentials cannot re-run a job (403).
 
 ## Done
@@ -60,4 +61,4 @@ The ordered steps and the three questions are in [open questions for the owner](
 
 ## Next
 
-Look at CI on pull request 31's head. When every check is green, merge 31 into 30's branch, which starts a full run there; merge 30 into `main` when that run is green, then 31, then 32. If a macOS job is cancelled again for want of a runner, ask the owner to press "Re-run failed jobs"; never merge over a cancelled check.
+Pull requests 30, 31, and 32 were merged into `main` on 2026-11-30, on the owner's explicit approval given in the session ("I approve all decisions and merges you need"). At each merge, every CI job that ran had passed; the only checks that were not green were macOS jobs that GitHub cancelled because it could not get a runner, and the merge commits say so. First: look at `main`'s own CI run for the merge of 32 (`30f364ab`), and if a macOS job fails there for a reason in the code, fix it on a new branch. Then the owner's steps in [open questions for the owner](../plan/open-questions-for-the-owner.md).
