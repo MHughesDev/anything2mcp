@@ -1,6 +1,6 @@
 # 0282. Whether the command pack may start programs that run what their arguments name
 
-**Status:** Proposed. A design decision proposed by an agent on 2026-11-18. It asks whether to widen what [decision 0271](0271-the-check-of-programs-the-product-starts-after-a-second-reader.md) refuses, and it is put to the owner because it weighs a safety line against the North Star ([decision 0277](0277-the-north-star-an-agent-uses-the-software-a-person-already-has.md)), which is the owner's. Decision 0271 is in force until this record is accepted. The owner has not read this record.
+**Status:** Closed. Answered by [decision 0299](0299-programs-that-run-what-their-arguments-name-are-reached-in-two-steps.md), built as roadmap rows L1 to L4, and confirmed by the owner on 2026-11-30 ([decision 0516](0516-the-owner-confirms-the-answers-to-the-questions-of-2026-11-28.md)). It was proposed by an agent on 2026-11-18.
 
 **Date:** 2026-11-18
 

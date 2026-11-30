@@ -1,6 +1,6 @@
 # 0499. Proposed: rule 9 says that it is about wrapped systems, not the agents that call the product
 
-**Status:** Proposed. Written on 2026-11-28 by the lead; the owner has not read it. The ten rules are the owner's alone, and the owner's authority for this session excluded them, so this record changes nothing until the owner accepts it.
+**Status:** Accepted by the owner on 2026-11-30 ([decision 0516](0516-the-owner-confirms-the-answers-to-the-questions-of-2026-11-28.md)). Written on 2026-11-28 by the lead as a proposal; rule 9 now reads as below.
 
 **Date:** 2026-11-28
 
