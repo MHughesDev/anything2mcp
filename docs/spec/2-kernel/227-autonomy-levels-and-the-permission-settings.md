@@ -30,6 +30,17 @@ A grant names its scope: the default, a project, a target, an environment (`test
 - **Every elevated grant expires** (24 hours by default for `full`), and its person can revoke it at any time. After expiry or revocation, the next write asks again.
 - **Seeing why.** `autonomy.status` (`anything2mcp autonomy status [tool]`) shows the effective level for a tool, or for every scope, and the grant that set it.
 
+## As built
+
+Built by [decision 0510](../../decisions/0510-the-autonomy-decision-core-orders-scopes-with-the-environment-above-the-target-and-keeps-the-guardrails-under-full.md) and [decision 0512](../../decisions/0512-autonomy-grants-are-stored-by-the-actions-completed-only-on-the-page-and-counted-per-start.md):
+
+- **Order of narrowness:** operation, environment, target, toolset, caller connection, project, default; then the lower level; then the earlier grant. A caller-connection grant matches nothing yet, because no connection name is verified; a grant with a record filter is refused by name (`autonomy_record_filter_not_built`).
+- **Rule 3 at every level:** an `irreversible` write, or one whose hazard is above `none`, waits for a person even at `full`, as rule 3 says; the decision core keeps that answer in one place.
+- **No command completes a grant,** not even a person's at a terminal: `anything2mcp autonomy grant` answers the page's link, and the page proves presence. `autonomy.revoke` is a person's act. `autonomy.request` answers the same link and grants nothing; `autonomy.status [tool]` gives the level, the grant, its source and expiry, the resolution, and what a write would come to now.
+- **The installation's `autonomy.toml`** is read only when decision 0241's check passes, else refused by name (`autonomy_file_refused`) while the engine starts. It holds `[[grant]]` entries, each a `level` with at most one scope key and `lasts_minutes`, or a `preset`; file grants count from the engine's start and last at most the level's default lifetime. `doctor` and `autonomy.status` say when the engine runs as the administrator; the publish page does not yet.
+- **Limits:** `writes_per_run` counts from the engine's start. Each write autonomy clears is counted, and written to the audit log with the grant.
+- **Publishing:** at `full`, `publish.request` runs the gates and publishes without the press; below `full` it asks on the page; at `read-only` and `dry-run` it is refused by name. A `dry-run` write ends `previewed`, with its diff.
+
 ## What stays on at every level
 
 None of these can be set off by any person, setting, level, or grant. Each has a rule test.
@@ -51,7 +62,7 @@ Each row is a setting or a family of settings. **Built** is `built` or `not buil
 
 | Setting | What it does | Default | Built |
 | --- | --- | --- | --- |
-| The level at each scope | As above | `ask` | not built |
+| The level at each scope | As above | `ask` | built |
 | Record filter | A grant applies only to records that match an expression | None | not built |
 
 ### 2. By effect
@@ -66,12 +77,12 @@ Each row is a setting or a family of settings. **Built** is `built` or `not buil
 
 | Setting | What it does | Default | Built |
 | --- | --- | --- | --- |
-| `autonomy.limits.writes_per_run`, `writes_per_hour`, `writes_per_day` | Counted for writes that run without approval | 100, 500, 2,000 | not built |
-| `autonomy.limits.records_per_pipeline` | Records one pipeline run may write without approval | 100 | not built |
+| `autonomy.limits.writes_per_run`, `writes_per_hour`, `writes_per_day` | Counted for writes that run without approval | 100, 500, 2,000 | built |
+| `autonomy.limits.records_per_pipeline` | Records one pipeline run may write without approval | 100 | built |
 | `autonomy.limits.field_change` | The largest change of a numeric field, as a percentage or an amount | None | not built |
 | `autonomy.limits.money_per_day` | A cap on declared money movement | 0 | not built |
 | `autonomy.limits.runs_at_once`, `rate_per_surface` | Concurrency and rate | As section 211 | not built |
-| `autonomy.limits.at_limit` | `stop`, `ask`, or `drop_to_ask` | `drop_to_ask` | not built |
+| `autonomy.limits.at_limit` | `stop`, `ask`, or `drop_to_ask` | `drop_to_ask` | built |
 
 ### 4. Approval style
 
@@ -129,7 +140,7 @@ Each row is a setting or a family of settings. **Built** is `built` or `not buil
 
 | Setting | What it does | Default | Built |
 | --- | --- | --- | --- |
-| Expiry of a grant | Every elevated grant expires | 24 hours for `full`; 7 days for `trusted` | not built |
+| Expiry of a grant | Every elevated grant expires | 24 hours for `full`; 7 days for `trusted` | built |
 | `autonomy.hours`, `autonomy.quiet` | Working-hours windows and quiet hours | None | not built |
 | `autonomy.idle_drop` | Drop back to `ask` after a period idle | None | not built |
 
@@ -137,8 +148,8 @@ Each row is a setting or a family of settings. **Built** is `built` or `not buil
 
 | Setting | What it does | Default | Built |
 | --- | --- | --- | --- |
-| `autonomy.requests` | Whether `autonomy.request` is allowed | Yes | not built |
-| `autonomy.request_ceiling` | The highest level that may be asked for | `full` | not built |
+| `autonomy.requests` | Whether `autonomy.request` is allowed | Yes | built |
+| `autonomy.request_ceiling` | The highest level that may be asked for | `full` | built |
 
 ### 12. Safety nets
 
@@ -164,12 +175,12 @@ An autonomy preset is a named bundle of the settings above, shown in full before
 
 | Preset | What it sets | Built |
 | --- | --- | --- |
-| `locked-down` | `read-only` everywhere | not built |
-| `supervised` | `ask` everywhere: the default | not built |
-| `trusted-helper` | `trusted` by default, `ask` for `production` | not built |
-| `full-autonomy` | `full` by default, `ask` for `production`, 24 hours | not built |
-| `ci-headless` | `trusted` in `test`, `ask` elsewhere, from the administrator's file | not built |
-| `read-only-reporting` | `read-only`, with every read allowed | not built |
+| `locked-down` | `read-only` everywhere | built |
+| `supervised` | `ask` everywhere: the default | built |
+| `trusted-helper` | `trusted` by default, `ask` for `production` | built |
+| `full-autonomy` | `full` by default, `ask` for `production`, 24 hours | built |
+| `ci-headless` | `trusted` in `test`, `ask` elsewhere, from the administrator's file | built |
+| `read-only-reporting` | `read-only`, with every read allowed | built |
 
 ## Open points
 
