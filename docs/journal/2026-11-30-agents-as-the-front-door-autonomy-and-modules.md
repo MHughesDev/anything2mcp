@@ -8,7 +8,7 @@ The entry before this is [the whole design for the first release](2026-11-26-the
 - **An agent can now take a system from an address to a published tool through MCP alone:** the server describes itself, the `build` toolset lists task-shaped tools first, and `crates/anything2mcp/tests/quickstart.rs` drives the README's quickstart through the MCP door.
 - **A person can grant an agent an autonomy level,** only on the engine's page or in an administrator-only file; every door an agent might use to raise its own is refused, by test.
 - **Packs are modules:** a build feature each, switched on and off at run time, with `anything2mcp setup`.
-- **Progress:** pull request 30 holds the AF rows; pull request 31 holds the AU, TL, CA, EV, and MD rows. Both are drafts. Pull request 30's last run was green but for one macOS test shard cancelled with no log; pull request 31's gate was running locally when this entry was written.
+- **Progress:** pull request 30 holds the AF rows; pull request 31 holds the AU, TL, CA, EV, and MD rows; pull request 32, stacked on 31, holds AF13. All three are drafts. The local gate on 31 went red on two tests that still expected two toolsets, was fixed, and those tests pass. In CI, every job that ran on 30's and 31's last heads passed; on each, macOS jobs were cancelled because GitHub could not get a macOS runner for them ("not acquired by Runner of type hosted"), and this session's credentials cannot re-run a job (403).
 
 ## Done
 
@@ -24,6 +24,8 @@ The entry before this is [the whole design for the first release](2026-11-26-the
   - TL1: no flow of the engine writes a client's file but `client.connect`.
   - MD1 to MD5: pack features and the CI matrix (0511); `packs.enabled`, `doors.enabled`, `toolsets.enabled`, and `setup` (0514).
   - AF11 settled by the `agent` toolset; AF12, no pack takes a secret's value.
+- The architecture page (`docs/architecture/page/`) now draws the autonomy levels, the grant page, the server's self-description, and the task tools, and was republished.
+- **Pull request 32, AF13:** the canonical Agent Plugins 1.0.0 schemas, copied unchanged from the specification's repository with their Apache 2.0 licence; the checker reads the five keywords they add; `claude plugin validate` passes on the marketplace and the plugin.
 
 ## Learned
 
@@ -45,7 +47,8 @@ The entry before this is [the whole design for the first release](2026-11-26-the
 - The doors are not build features yet: they become features when a network door exists (0511).
 - A caller-connection grant matches nothing, because no connection name is verified (0512).
 - `tools/docs_audit.py` and `tools/versions.py` now both check the pip and npm versions; one could go.
-- The Agent Plugins schemas in `agent/schemas/` were written from the spec's reference package, because agent-plugins.org could not be reached (AF13).
+- agent-plugins.org is refused by this environment's proxy; the canonical schemas were taken from the specification's GitHub repository instead (AF13). The specification also has a 1.1.0 with hooks; the package stays on 1.0.0.
+- macOS runners were short all day: a cancelled job is not a green one, and only someone with the repository's own credentials can re-run it.
 
 ## Decided without the owner having read it
 
@@ -57,4 +60,4 @@ The ordered steps and the three questions are in [open questions for the owner](
 
 ## Next
 
-Read the end of `/home/user/gate2.log` if this machine still has it, or run `python3 tools/gate.py` on `direction/autonomy-and-hosting`. Then get pull request 30 green on its next run and merge it, rebase nothing, merge `main` into 31, and merge 31 when every check is green.
+Look at CI on pull request 31's head. When every check is green, merge 31 into 30's branch, which starts a full run there; merge 30 into `main` when that run is green, then 31, then 32. If a macOS job is cancelled again for want of a runner, ask the owner to press "Re-run failed jobs"; never merge over a cancelled check.
