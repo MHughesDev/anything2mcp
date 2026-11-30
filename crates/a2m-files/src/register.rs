@@ -632,6 +632,14 @@ impl CompilerSet {
             .map(|spec| spec.item.address_key.as_str())
     }
 
+    /// The fields a surface of `kind` takes beside the kernel's own, as an
+    /// object schema, as its pack registered them
+    /// ([`SurfaceKindSpec::fields`]); `None` for a kind no pack registers.
+    #[must_use]
+    pub fn surface_fields(&self, kind: &SurfaceKind) -> Option<&JsonSchema> {
+        self.surface_kinds.get(kind).map(|spec| &spec.item.fields)
+    }
+
     /// The notices a surface of the compiled target carries for a door to
     /// show, in the order of the closed list, each once: those its kind's
     /// pack registered ([`SurfaceKindSpec::with_notice`]) whose field the
