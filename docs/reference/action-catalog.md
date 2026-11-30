@@ -168,6 +168,7 @@ Single-word commands for people. Each is a fixed sequence of the actions above a
 | `connect <client>` | `client.connect` |
 | `doctor` | `doctor.run` |
 | `docs <topic>` | `docs.get` |
+| `guide [topic]` | `docs.get`, for the MCP server's `instructions` and its four prompts, in the words it serves them, for the toolset `--toolset` names (`build` when left out), with a prompt's arguments given by `--arguments` or shown as placeholders ([decision 0508](../decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md)) |
 
 ## Process commands
 

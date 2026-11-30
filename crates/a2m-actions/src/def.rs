@@ -174,6 +174,15 @@ pub enum BuiltInToolset {
 }
 
 impl BuiltInToolset {
+    /// Every built-in toolset, in the order the documents give them.
+    pub const ALL: [Self; 2] = [Self::Use, Self::Build];
+
+    /// The built-in toolset of that name.
+    #[must_use]
+    pub fn parse(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|known| known.as_str() == name)
+    }
+
     /// The most tools the toolset lists up front (spec section 220 and
     /// section 221). The rest are reached through `action.run`.
     #[must_use]

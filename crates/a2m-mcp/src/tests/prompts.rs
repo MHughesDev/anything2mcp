@@ -116,6 +116,17 @@ async fn described(world: &World, wire: &mut Wire, toolset: &str) {
         "{found}"
     );
     check_named("instructions", &expected);
+    let page = world
+        .direct(
+            "docs.get",
+            json!({"topic": "instructions", "toolset": toolset}),
+        )
+        .await;
+    assert_eq!(
+        page.result.as_ref().unwrap()["text"],
+        json!(expected),
+        "{via}"
+    );
     assert!(
         expected.contains(&format!("`{toolset}` toolset")),
         "{expected}"
@@ -207,6 +218,21 @@ async fn described(world: &World, wire: &mut Wire, toolset: &str) {
                 .text(registry, builtin(toolset), &as_map(&given))
                 .unwrap();
             assert_eq!(text, made, "{via}");
+            // The command `guide <prompt>` is `docs.get` with the same
+            // toolset and arguments: the same text (decision 0508, point 4).
+            let page = world
+                .direct(
+                    "docs.get",
+                    json!({"topic": prompt.name, "toolset": toolset, "arguments": given}),
+                )
+                .await;
+            assert!(page.ok, "{page:?}");
+            assert_eq!(
+                page.result.as_ref().unwrap()["text"],
+                json!(text),
+                "{via} {toolset} {}",
+                prompt.name
+            );
             for value in given.as_object().unwrap().values() {
                 assert!(
                     text.contains(&value.to_string()),

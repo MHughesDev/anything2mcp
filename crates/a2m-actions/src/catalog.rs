@@ -1545,7 +1545,9 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .example(r#"{"action": "draft.lint", "input": {"target": "example"}}"#)
             .done(),
         act("docs.get", "A built-in reference page, by topic or action name. With no topic, the list of topics.", Who::Any, No, "5", Inspect)
-            .opt_pos("topic", TEXT, "A topic, or an action's name.")
+            .opt_pos("topic", TEXT, "A topic, or an action's name. `instructions` and each MCP prompt's name are topics, in the words the MCP server serves.")
+            .opt("toolset", FieldType::Word(&["use", "build"]), "For `instructions` and a prompt: the built-in toolset the text is written for. `build` when left out.")
+            .opt("arguments", MAP, "For a prompt: its arguments, each as text. A required one left out is shown as its placeholder.")
             .needs(HealthNeed::Nothing)
             .output(JsonSchema::object()
                 .required("topic", text())
