@@ -17,6 +17,7 @@
 //! application holds, asked of the application. No call goes through
 //! `a2m_action_run`, and nothing is written to the application.
 
+#![cfg(feature = "pack-http")]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
