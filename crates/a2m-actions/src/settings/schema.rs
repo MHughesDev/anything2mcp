@@ -546,6 +546,28 @@ pub const SCHEMA: &[SettingDef] = &[
     // protected, so only an administrator's file loosens one.
     protected(
         def(
+            "autonomy.requests",
+            Kind::Bool,
+            B(true),
+            U,
+            NextStart,
+            "Whether an agent may ask its person for a level with `autonomy.request`.",
+        ),
+        Safer::Off,
+    ),
+    protected(
+        def(
+            "autonomy.request_ceiling",
+            Kind::Word(&["read-only", "dry-run", "ask", "trusted", "full"]),
+            T("full"),
+            U,
+            NextStart,
+            "The highest level `autonomy.request` may ask for.",
+        ),
+        Safer::Rank(&["read-only", "dry-run", "ask", "trusted", "full"]),
+    ),
+    protected(
+        def(
             "autonomy.limits.writes_per_run",
             COUNT,
             N(100),

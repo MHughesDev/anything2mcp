@@ -19,7 +19,7 @@ use a2m_core::{
 use a2m_ledger::{Owner, SqlValue, Tx};
 use a2m_policy::{
     AtLimit, Autonomy, AutonomyCall, AutonomyFact, AutonomyGrant, AutonomyLimits, AutonomyScope,
-    ConnectionName, GrantSource, ProjectName, ScopeKind, ToolsetName, WriteCounts,
+    ConnectionName, GrantSource, ProjectName, ToolsetName, WriteCounts,
 };
 
 use crate::codes;
@@ -297,7 +297,6 @@ pub(crate) fn asked(
 }
 
 /// The highest level among the grants asked for.
-#[allow(dead_code, reason = "the grant actions of the next part use it")]
 pub(crate) fn highest(asked: &[Asked]) -> AutonomyLevel {
     asked
         .iter()
@@ -308,7 +307,7 @@ pub(crate) fn highest(asked: &[Asked]) -> AutonomyLevel {
 
 /// A length of time in words, for a page.
 pub(crate) fn lasting(ms: i64) -> String {
-    if ms % DAY == 0 {
+    if ms % DAY == 0 && ms >= 2 * DAY {
         let days = ms / DAY;
         format!("{days} {}", if days == 1 { "day" } else { "days" })
     } else if ms % HOUR == 0 {
@@ -324,7 +323,6 @@ pub(crate) fn lasting(ms: i64) -> String {
 }
 
 /// The line a page shows for one grant asked for.
-#[allow(dead_code, reason = "the grant actions of the next part use it")]
 pub(crate) fn asked_line(grant: &Asked) -> String {
     let time = grant.lasts_ms.map_or_else(
         || "with no expiry".to_owned(),
@@ -339,7 +337,6 @@ pub(crate) fn asked_line(grant: &Asked) -> String {
 }
 
 /// What the level allows, in a sentence, for a page.
-#[allow(dead_code, reason = "the grant actions of the next part use it")]
 pub(crate) fn level_words(level: AutonomyLevel) -> &'static str {
     match level {
         AutonomyLevel::ReadOnly => "no write runs, even with approval",
@@ -369,7 +366,6 @@ fn scope_from_row(kind: &str, name: &str) -> Option<AutonomyScope> {
     scope_of(&format!("{kind}:{name}")).ok()
 }
 
-#[allow(dead_code, reason = "the grant actions of the next part use it")]
 fn scope_parts(scope: &AutonomyScope) -> (&'static str, String) {
     let text = scope_text(scope);
     let kind = scope.kind().as_str();
@@ -390,7 +386,6 @@ pub(crate) struct Stored {
 }
 
 /// Stores one grant a person made.
-#[allow(dead_code, reason = "the grant actions of the next part use it")]
 pub(crate) fn insert(
     tx: &mut Tx<'_>,
     workspace: WorkspaceId,
@@ -471,7 +466,6 @@ pub(crate) fn stored(tx: &mut Tx<'_>, workspace: WorkspaceId) -> Result<Vec<Stor
 /// Revokes one stored grant: from now on it counts for nothing. Answers
 /// whether a grant in force was revoked; one revoked already, or not
 /// there, is not.
-#[allow(dead_code, reason = "the grant actions of the next part use it")]
 pub(crate) fn revoke(
     tx: &mut Tx<'_>,
     workspace: WorkspaceId,
@@ -842,18 +836,6 @@ pub(crate) fn limits(settings: &Settings) -> AutonomyLimits {
     }
 }
 
-/// The scope kinds, from the narrowest, for `autonomy.status`.
-#[allow(dead_code, reason = "the grant actions of the next part use it")]
-pub(crate) const KINDS: [ScopeKind; 7] = [
-    ScopeKind::Operation,
-    ScopeKind::Environment,
-    ScopeKind::Target,
-    ScopeKind::Toolset,
-    ScopeKind::Connection,
-    ScopeKind::Project,
-    ScopeKind::Default,
-];
-
 impl crate::kernel::Kernel {
     /// What the policy engine is told of the autonomy level of calls in
     /// this kernel's workspace: the file's grants, the limits, and when the
@@ -904,4 +886,70 @@ impl crate::kernel::Kernel {
             })
             .await
     }
+}
+
+/// What the page of an `autonomy.grant` shows: each grant it makes, in
+/// full, what its level allows, and the asker's reason as theirs.
+///
+/// # Errors
+///
+/// What [`asked`] refuses, before anyone is asked.
+pub(crate) fn grant_lines(
+    input: &serde_json::Map<String, serde_json::Value>,
+) -> Result<Vec<String>, Failure> {
+    let text = |key: &str| input.get(key).and_then(serde_json::Value::as_str);
+    let made = asked(
+        text("level"),
+        text("scope"),
+        text("preset"),
+        input
+            .get("expires_in_minutes")
+            .and_then(serde_json::Value::as_i64),
+    )?;
+    let mut lines = Vec::new();
+    if let Some(name) = text("preset")
+        && let Some(found) = preset(name)
+    {
+        lines.push(format!("The preset `{}`: {}", found.name, found.about));
+    }
+    for grant in &made {
+        lines.push(asked_line(grant));
+        lines.push(format!(
+            "Under `{}`, {}.",
+            grant.level,
+            level_words(grant.level)
+        ));
+    }
+    lines.push(
+        "The narrowest scope that covers a call wins. You can revoke a grant at any time with `anything2mcp autonomy revoke`; after it ends, the next write asks you again."
+            .to_owned(),
+    );
+    if let Some(reason) = text("reason") {
+        lines.push(format!(
+            "The program that asked gave this reason, in its own words, which the engine did not check: {reason}"
+        ));
+    }
+    lines.push(
+        "A program asked for this page. Press only if you mean to let an agent do this without asking you."
+            .to_owned(),
+    );
+    Ok(lines)
+}
+
+/// What `doctor.run`, `autonomy.status`, and the publish page say when the
+/// engine runs as the administrator and a grant came from the
+/// installation's file: such an agent could have written the file itself
+/// (decision 0505, point 3). `None` otherwise.
+#[must_use]
+pub fn administrator_warning(installed: &Installed) -> Option<String> {
+    (installed.as_administrator == Some(true) && !installed.grants.is_empty()).then(|| {
+        format!(
+            "{} grant(s) came from the installation's `{}`, and the engine runs as the administrator: an agent running as the administrator can write this file, and so grant itself any level.",
+            installed.grants.len(),
+            installed
+                .path
+                .as_ref()
+                .map_or_else(|| AUTONOMY_FILE_NAME.to_owned(), |path| path.display().to_string())
+        )
+    })
 }

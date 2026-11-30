@@ -30,6 +30,15 @@ const ADMIN: Who = Who::Role(Role::Admin);
 const AUDITOR: Who = Who::Role(Role::Auditor);
 
 const MAPS: FieldType = FieldType::MapList;
+const AUTONOMY_MINUTES: FieldType = FieldType::Int {
+    min: 1,
+    max: crate::autonomy::LONGEST_MINUTES,
+};
+const AUTONOMY_LEVEL: &str =
+    "The level: `read-only`, `ask`, `trusted`, `full`, or `dry-run`. Not given with `preset`.";
+const AUTONOMY_SCOPE: &str = "Where the level applies: `default` (every call, the default), or a scope kind and a name joined by `:`: `project:<name>`, `target:<name>`, `environment:<name>`, `toolset:<name>`, `operation:<tool>`, or `caller_connection:<name>`. The narrowest scope that covers a call wins.";
+const AUTONOMY_PRESET: &str = "A preset of section 227 in place of `level` and `scope`: `locked-down`, `supervised`, `trusted-helper`, `full-autonomy`, `ci-headless`, or `read-only-reporting`.";
+const AUTONOMY_EXPIRY: &str = "How long each grant that raises the level lasts, in minutes, from 1 to 43,200 (30 days); by default 24 hours for `full` and 7 days for `trusted`.";
 const TESTS_HELP: &str = "Rows the new version must pass, each a map of `name`, `principal`, `target`, `tool`, `effect`, `expect`, and optionally `agent`, `group`, `module`, `toolset`. The test table of the version in force is not carried over.";
 const REVIEWER_HELP: &str = "The second administrator's identifier, where the set in force asks for one; they are asked for proof of presence of their own.";
 const DRAFTED_HELP: &str =
@@ -1276,6 +1285,47 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
                 .required("stored", JsonSchema::bool()))
             .asks_a_person()
             .example(r#"{"target": "example", "name": "example/service/password"}"#)
+            .done(),
+        // Autonomy (spec section 227, decision 0505): a person sets how much
+        // an agent may do without asking; the agent can ask, and never grant.
+        act("autonomy.grant", "A person grants how much an agent may do without asking: a level at a scope, or a preset, until an expiry. Carried out only on the engine's page, by the person's press and presence prompt; called from a command or a tool it only answers the page's link.", Who::Person, No, "AU", Change)
+            .opt_pos("level", FieldType::Word(crate::autonomy::LEVEL_WORDS), AUTONOMY_LEVEL)
+            .opt("scope", TEXT, AUTONOMY_SCOPE)
+            .opt("preset", FieldType::Word(crate::autonomy::PRESET_NAMES), AUTONOMY_PRESET)
+            .opt("expires_in_minutes", AUTONOMY_MINUTES, AUTONOMY_EXPIRY)
+            .opt("reason", TEXT, "Why the grant was asked for, in the asker's own words; the page shows it as theirs, never as the engine's.")
+            .writes()
+            .person(PersonNeed::Presence)
+            .asks_a_person()
+            .output(JsonSchema::object().required("grants", list_of(any_map())))
+            .example(r#"{"preset": "trusted-helper"}"#)
+            .done(),
+        act("autonomy.revoke", "A person withdraws one autonomy grant they made: from then on it counts for nothing, and the next write asks again. A person's act.", Who::Person, No, "AU", Change)
+            .pos("grant", TEXT, "The grant's identifier, as `autonomy.status` shows it.")
+            .writes()
+            .person(PersonNeed::Presence)
+            .output(JsonSchema::object()
+                .required("grant", text())
+                .required("revoked", JsonSchema::bool()))
+            .done(),
+        act("autonomy.request", "Ask the caller's person for an autonomy level: a level at a scope, or a preset, with a reason. Grants nothing and changes nothing: it answers the link of the page on which the person reads the grant and decides.", Who::Any, No, "AU", Change)
+            .opt_pos("level", FieldType::Word(crate::autonomy::LEVEL_WORDS), AUTONOMY_LEVEL)
+            .opt("scope", TEXT, AUTONOMY_SCOPE)
+            .opt("preset", FieldType::Word(crate::autonomy::PRESET_NAMES), AUTONOMY_PRESET)
+            .opt("expires_in_minutes", AUTONOMY_MINUTES, AUTONOMY_EXPIRY)
+            .req("reason", TEXT, "Why the level is wanted, shown to the person as the asker's own words.")
+            .asks_a_person()
+            .output(JsonSchema::object().required("grants", list_of(any_map())))
+            .example(r#"{"level": "trusted", "scope": "environment:test", "reason": "To fill the test orders without asking at each one."}"#)
+            .done(),
+        act("autonomy.status", "The autonomy level in force for a tool, or at each scope a grant names, the grant that set it with its source and expiry, and why; and what a write of the tool would come to now. Reads only.", Who::Any, No, "AU", Inspect)
+            .opt_pos("tool", TEXT, "A published tool's name; with none, the level at the default scope and at each scope a grant in force names.")
+            .opt("environment", TEXT, "The environment to look in; by default the tool's target's default environment.")
+            .output(JsonSchema::object()
+                .required("effective", list_of(any_map()))
+                .required("grants", list_of(any_map()))
+                .optional("file", any_map()))
+            .example("{}")
             .done(),
         act("vault.rotate", "Rotate one layer of the vault's keys.", ADMIN, No, "9", Change)
             .pos("layer", FieldType::Word(&["root", "workspace", "owner"]), "The key layer.")

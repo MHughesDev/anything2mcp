@@ -589,6 +589,9 @@ The crate's own codes are declared once, each with its class, meaning, next step
 | `policy` | `person_required` | A person's act was asked for by a caller that acts for no person, or the surface has no page for it |
 | `policy` | `secret_value_not_taken` | A secret's value came through the MCP door, where an agent calls; it was overwritten and stored nowhere (decision 0496, point 4) |
 | `policy` | `autonomy_file_refused` | The installation's `autonomy.toml` grants nothing: another account than an administrator can change it, or it is not well formed (decision 0505, point 3) |
+| `policy` | `autonomy_requests_off` | `autonomy.request` was called and `autonomy.requests` is off |
+| `policy` | `autonomy_above_ceiling` | `autonomy.request` asked for a level above `autonomy.request_ceiling` |
+| `policy` | `autonomy_grant_of_file` | `autonomy.revoke` named a grant of the installation's `autonomy.toml`, which only an administrator changes |
 | `policy` | `address_unregistered` | A publish would reach a place no person registered for the target, and was not carried out from the publish page that names it (decision 0413) |
 | `stale` | `drafts_changed` | The drafts of a publish a person was shown compile to another compiled target by the time they press |
 | `input` | `repair_not_proposed` | `repair.accept` was asked of a repair bundle that proposes no repair, its pack's proposer having found none sure enough or the drafts no longer holding the drifted knowledge; nothing is written ([decision 0492](../../decisions/0492-a-drift-yields-a-repair-bundle-and-a-person-accepts-a-repair-a-pack-proposed-by-rule.md)) |

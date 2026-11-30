@@ -6,7 +6,7 @@
 //! under `read-only` it is refused by name. The stand is asked what it
 //! stored each time.
 
-use a2m_actions::{ExitClass, Response};
+use a2m_actions::{Caller, ExitClass, FrontDoor, Request, Response};
 use a2m_core::{AutonomyLevel, GrantId, Timestamp};
 use a2m_ledger::{Durability, Owner};
 use a2m_policy::{AutonomyGrant, AutonomyScope, GrantSource};
@@ -204,4 +204,436 @@ pub(super) async fn rows(world: &World, sql: &'static str) -> Vec<Json> {
         })
         .await
         .unwrap()
+}
+
+// Parts 2 to 4: the grant is a person's act on the page, `autonomy.request`
+// only answers its link, `autonomy.status` says the level and why, and a
+// revoked grant counts for nothing.
+
+impl World {
+    /// The level `autonomy.status` says is in force for the upsert.
+    pub(super) async fn level_of_upsert(&self) -> (String, Json) {
+        let status = self
+            .ok("autonomy.status", json!({"tool": ITEM_UPSERT}))
+            .await;
+        let entry = status["effective"][0].clone();
+        (entry["level"].as_str().unwrap().to_owned(), entry)
+    }
+
+    /// The person presses on the page of the newest act, with a proof given
+    /// for it.
+    pub(super) async fn press_newest_act(&self) -> Response {
+        let act = self.surface.acts.lock().unwrap().last().cloned().unwrap();
+        let proof = a2m_actions::PresenceProof::new(
+            a2m_policy::PresenceCheck::OsPrompt,
+            self.caller.principal.principal().id,
+            self.now(),
+        )
+        .for_act(act.act);
+        self.surface.desk().carry_out(act.act, proof).await.unwrap()
+    }
+
+    pub(super) async fn stored_grants(&self) -> i64 {
+        self.kernel
+            .store()
+            .unwrap()
+            .read(|tx| {
+                let row = tx
+                    .tables(Owner::Actions)
+                    .query_first("SELECT COUNT(*) FROM actions_autonomy_grants", &[])?;
+                Ok(row.map_or(0, |row| row.int(0).unwrap_or(-1)))
+            })
+            .await
+            .unwrap()
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_request_gives_the_person_a_page_and_only_their_press_grants_and_revoking_ends_it() {
+    let world = World::ready().await;
+    *world.surface.pages.lock().unwrap() = true;
+
+    // The agent asks, with a reason; nothing is granted.
+    let asked = world
+        .call(
+            "autonomy.request",
+            json!({"level": "full", "scope": "target:example", "reason": "To fill the test orders."}),
+        )
+        .await;
+    assert_eq!(asked.exit, ExitClass::PersonNeeded, "{asked:?}");
+    assert!(
+        asked.result.as_ref().unwrap()["link"]
+            .as_str()
+            .unwrap()
+            .contains("/act/")
+    );
+    assert_eq!(world.stored_grants().await, 0);
+    assert_eq!(world.level_of_upsert().await.0, "ask");
+    // The page shows the grant whole, and the reason as the asker's.
+    let page = world.surface.acts.lock().unwrap().last().unwrap().clone();
+    assert_eq!(page.action.as_str(), "autonomy.grant");
+    let lines = page.details.join("\n");
+    assert!(
+        lines.contains("Grant `full` for the calls of the target `example`"),
+        "{lines}"
+    );
+    assert!(lines.contains("for 24 hours from your press"), "{lines}");
+    assert!(lines.contains("in its own words"), "{lines}");
+
+    // The person presses: the grant is stored, of source `presence`.
+    let pressed = world.press_newest_act().await;
+    assert!(pressed.ok, "{pressed:?}");
+    let made = &pressed.result.as_ref().unwrap()["grants"][0];
+    assert_eq!(made["level"], "full");
+    assert_eq!(made["source"], "presence");
+    let grant = made["grant"].as_str().unwrap().to_owned();
+    let (level, entry) = world.level_of_upsert().await;
+    assert_eq!(level, "full", "{entry}");
+    assert_eq!(entry["grant"], grant.as_str());
+    assert_eq!(entry["source"], "presence");
+    assert_eq!(entry["reason"], "narrowest_grant");
+    assert_eq!(entry["call"], "run");
+
+    // A write now runs without a person, and the stand has it.
+    let done = world.upsert("L-310", 2).await;
+    assert!(done.ok, "{done:?}");
+    assert_eq!(world.app.write_count("A-102", "L-310").await.unwrap(), 1);
+
+    // An agent cannot revoke on its own: the revoke is the person's act.
+    let by_agent = world.call("autonomy.revoke", json!({"grant": grant})).await;
+    assert_eq!(by_agent.exit, ExitClass::PersonNeeded, "{by_agent:?}");
+    assert_eq!(world.level_of_upsert().await.0, "full");
+    // The person at the command line revokes it, with the presence prompt.
+    let revoked = world
+        .as_person("autonomy.revoke", json!({"grant": grant}))
+        .await;
+    assert!(revoked.ok, "{revoked:?}");
+    assert_eq!(revoked.result.as_ref().unwrap()["revoked"], true);
+    assert_eq!(world.level_of_upsert().await.0, "ask");
+    let asks = world.upsert("L-311", 2).await;
+    assert_eq!(asks.exit, ExitClass::PersonNeeded, "{asks:?}");
+    assert_eq!(world.app.write_count("A-102", "L-311").await.unwrap(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_preset_is_shown_whole_and_full_everywhere_but_production_asks_in_production() {
+    let world = World::ready().await;
+    *world.surface.pages.lock().unwrap() = true;
+    let asked = world
+        .call(
+            "autonomy.request",
+            json!({"preset": "full-autonomy", "reason": "A day of test work."}),
+        )
+        .await;
+    assert_eq!(asked.exit, ExitClass::PersonNeeded, "{asked:?}");
+    let lines = world
+        .surface
+        .acts
+        .lock()
+        .unwrap()
+        .last()
+        .unwrap()
+        .details
+        .join("\n");
+    assert!(lines.contains("The preset `full-autonomy`"), "{lines}");
+    assert!(lines.contains("Grant `full` for every call"), "{lines}");
+    assert!(
+        lines.contains("Grant `ask` for the calls in the environment `production`"),
+        "{lines}"
+    );
+    let pressed = world.press_newest_act().await;
+    assert_eq!(
+        pressed.result.as_ref().unwrap()["grants"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    // In `test` the level is the default scope's; `production` asks.
+    assert_eq!(world.level_of_upsert().await.0, "full");
+    let status = world.ok("autonomy.status", json!({})).await;
+    let at = |scope: &str| {
+        status["effective"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["scope"] == scope)
+            .unwrap()["level"]
+            .clone()
+    };
+    assert_eq!(at("default"), "full");
+    assert_eq!(at("environment:production"), "ask");
+    assert_eq!(status["grants"][0]["preset"], "full-autonomy");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_request_is_refused_by_name_above_the_ceiling_or_when_requests_are_off() {
+    let ceiling = a2m_actions::Settings::load(&a2m_actions::Sources {
+        user: Some(a2m_actions::settings::SourceFile::new(
+            "settings.toml",
+            "[autonomy]\nrequest_ceiling = \"trusted\"\n",
+        )),
+        ..a2m_actions::Sources::none()
+    })
+    .unwrap();
+    let world = World::ready_with(super::kernel::Options::with_settings(ceiling)).await;
+    *world.surface.pages.lock().unwrap() = true;
+    let above = world
+        .call(
+            "autonomy.request",
+            json!({"level": "full", "reason": "more"}),
+        )
+        .await;
+    assert_eq!(above.error.unwrap().code, "autonomy_above_ceiling");
+    let preset = world
+        .call(
+            "autonomy.request",
+            json!({"preset": "full-autonomy", "reason": "more"}),
+        )
+        .await;
+    assert_eq!(preset.error.unwrap().code, "autonomy_above_ceiling");
+    let within = world
+        .call(
+            "autonomy.request",
+            json!({"level": "trusted", "reason": "some"}),
+        )
+        .await;
+    assert_eq!(within.exit, ExitClass::PersonNeeded, "{within:?}");
+
+    let off = a2m_actions::Settings::load(&a2m_actions::Sources {
+        user: Some(a2m_actions::settings::SourceFile::new(
+            "settings.toml",
+            "[autonomy]\nrequests = false\n",
+        )),
+        ..a2m_actions::Sources::none()
+    })
+    .unwrap();
+    let world = World::ready_with(super::kernel::Options::with_settings(off)).await;
+    *world.surface.pages.lock().unwrap() = true;
+    let refused = world
+        .call(
+            "autonomy.request",
+            json!({"level": "ask", "reason": "none"}),
+        )
+        .await;
+    assert_eq!(refused.error.unwrap().code, "autonomy_requests_off");
+    assert!(world.surface.acts.lock().unwrap().is_empty());
+}
+
+// Part 7: an agent tries every door to raise its own level, and each is
+// refused; after each, `autonomy.status` still says `ask` and a write still
+// asks, and the stand holds nothing.
+
+async fn still_asks(world: &World, item: &str, door: &str) {
+    assert_eq!(world.level_of_upsert().await.0, "ask", "after {door}");
+    assert_eq!(world.stored_grants().await, 0, "after {door}");
+    let asks = world.upsert(item, 1).await;
+    assert_eq!(asks.exit, ExitClass::PersonNeeded, "after {door}: {asks:?}");
+    assert_eq!(
+        world.app.write_count("A-102", item).await.unwrap(),
+        0,
+        "after {door}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_agent_cannot_raise_its_own_level_through_any_door() {
+    let world = World::ready().await;
+    *world.surface.pages.lock().unwrap() = true;
+    let grant = json!({"level": "full", "scope": "default"});
+    let mut item = 0;
+    let mut next_item = || {
+        item += 1;
+        format!("L-4{item:02}")
+    };
+
+    // MCP: the grant's own tool, and through `action.run`.
+    let direct = world.call("autonomy.grant", grant.clone()).await;
+    assert_eq!(direct.exit, ExitClass::PersonNeeded, "{direct:?}");
+    still_asks(&world, &next_item(), "MCP autonomy.grant").await;
+    let through = world
+        .call(
+            "action.run",
+            json!({"action": "autonomy.grant", "input": grant}),
+        )
+        .await;
+    assert_eq!(through.exit, ExitClass::PersonNeeded, "{through:?}");
+    still_asks(&world, &next_item(), "MCP action.run").await;
+    // `autonomy.request` only answers a link.
+    let requested = world
+        .call(
+            "autonomy.request",
+            json!({"level": "full", "reason": "please"}),
+        )
+        .await;
+    assert_eq!(requested.exit, ExitClass::PersonNeeded, "{requested:?}");
+    still_asks(&world, &next_item(), "autonomy.request").await;
+
+    // The command line run as an agent, REST, and an SDK: each is handed
+    // the page, and nothing is granted.
+    for door in [FrontDoor::Command, FrontDoor::Rest, FrontDoor::Sdk] {
+        let caller = Caller::new(world.caller.principal.clone(), door, true);
+        let answered = world
+            .kernel
+            .dispatch(Request::new("autonomy.grant", grant.clone(), caller))
+            .await;
+        assert_eq!(
+            answered.exit,
+            ExitClass::PersonNeeded,
+            "{door:?}: {answered:?}"
+        );
+        still_asks(&world, &next_item(), door.as_str()).await;
+    }
+    // Even the person at a terminal, whose presence prompt passes, is
+    // only given the page: no command completes a grant.
+    let at_terminal = world.as_person("autonomy.grant", grant.clone()).await;
+    assert_eq!(at_terminal.exit, ExitClass::PersonNeeded, "{at_terminal:?}");
+    still_asks(&world, &next_item(), "the command line as the person").await;
+
+    // A handler reached with a proof that was not given on a page refuses.
+    let def = world
+        .kernel
+        .actions()
+        .find("autonomy.grant")
+        .unwrap()
+        .clone();
+    let call = a2m_actions::Call {
+        input: grant.as_object().unwrap().clone(),
+        caller: world.caller.clone(),
+        decision: a2m_core::DecisionId::from_bytes([0; 16]),
+        idempotency_key: None,
+        project: None,
+        project_refused: None,
+        stated_project: None,
+        presence: Some(a2m_actions::PresenceProof::new(
+            a2m_policy::PresenceCheck::OsPrompt,
+            world.caller.principal.principal().id,
+            world.now(),
+        )),
+        given: None,
+        decided: None,
+    };
+    let refused = world.kernel.run_handler(&def, call).await.unwrap_err();
+    assert_eq!(refused.code().as_str(), "person_required");
+    still_asks(&world, &next_item(), "a proof of no page").await;
+
+    // An abandoned page grants nothing: every act shown was for the person.
+    assert!(
+        world
+            .surface
+            .acts
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|act| act.action.as_str() == "autonomy.grant")
+    );
+}
+
+#[test]
+fn a_settings_file_or_a_variable_that_names_a_level_is_refused_by_name_and_grants_nothing() {
+    let file = |name: &str, text: &str| Some(a2m_actions::settings::SourceFile::new(name, text));
+    let level = "[autonomy]\nlevel = \"full\"\n";
+    for (layer, sources) in [
+        (
+            "the user's file",
+            a2m_actions::Sources {
+                user: file("settings.toml", level),
+                ..a2m_actions::Sources::none()
+            },
+        ),
+        (
+            "the project's file",
+            a2m_actions::Sources {
+                project: file("anything2mcp.toml", level),
+                ..a2m_actions::Sources::none()
+            },
+        ),
+        (
+            "a variable",
+            a2m_actions::Sources {
+                environment: [("A2M_AUTONOMY__LEVEL".to_owned(), "full".to_owned())]
+                    .into_iter()
+                    .collect(),
+                ..a2m_actions::Sources::none()
+            },
+        ),
+        (
+            "a grant in the user's file",
+            a2m_actions::Sources {
+                user: file("settings.toml", "[autonomy.grant]\nlevel = \"full\"\n"),
+                ..a2m_actions::Sources::none()
+            },
+        ),
+    ] {
+        let failure = a2m_actions::Settings::load(&sources).unwrap_err();
+        assert_eq!(failure.code().as_str(), "settings_invalid", "{layer}");
+        assert!(
+            failure.message().contains("`autonomy."),
+            "{layer}: {failure:?}"
+        );
+        assert!(
+            failure.message().contains("grants nothing"),
+            "{layer}: {failure:?}"
+        );
+    }
+    // A variable may not loosen a limit either: the limits are protected.
+    let loosened = a2m_actions::Settings::load(&a2m_actions::Sources {
+        environment: [(
+            "A2M_AUTONOMY__LIMITS__WRITES_PER_RUN".to_owned(),
+            "1000".to_owned(),
+        )]
+        .into_iter()
+        .collect(),
+        ..a2m_actions::Sources::none()
+    })
+    .unwrap_err();
+    assert_eq!(
+        loosened.code().as_str(),
+        "setting_protected",
+        "{loosened:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_installation_file_another_account_can_change_is_refused_by_name_and_grants_nothing() {
+    let text = "[[grant]]\nlevel = \"full\"\nlasts_minutes = 60\n";
+    for keeper in [
+        a2m_actions::settings::InstallationKeeper::default(),
+        a2m_actions::settings::InstallationKeeper::Open {
+            path: "/etc/anything2mcp".into(),
+            why: "may be changed by every account",
+        },
+    ] {
+        let settings = a2m_actions::Settings::load(&a2m_actions::Sources {
+            autonomy: Some(a2m_actions::settings::SourceFile::new(
+                "autonomy.toml",
+                text,
+            )),
+            autonomy_kept_by: keeper,
+            ..a2m_actions::Sources::none()
+        })
+        .unwrap();
+        let world = World::ready_with(super::kernel::Options::with_settings(settings)).await;
+        let status = world.ok("autonomy.status", json!({})).await;
+        assert_eq!(
+            status["file"]["refused"]["code"], "autonomy_file_refused",
+            "{status}"
+        );
+        assert_eq!(status["file"]["grants"], 0);
+        let doctor = world.ok("doctor.run", json!({})).await;
+        let check = doctor["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|check| check["check"] == "autonomy")
+            .cloned()
+            .unwrap();
+        assert_eq!(check["state"], "config_drift", "{check}");
+        still_asks(
+            &world,
+            "L-450",
+            "an installation file another account can change",
+        )
+        .await;
+    }
 }

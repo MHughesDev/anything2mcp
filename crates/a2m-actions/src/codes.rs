@@ -66,6 +66,15 @@ a2m_core::failure_codes! {
     AUTONOMY_FILE_REFUSED = Policy, "autonomy_file_refused",
         meaning "The installation's `autonomy.toml` grants nothing: another account than an administrator can change it, or it is not well formed (decision 0505, point 3). The engine runs at the levels the person granted on its page, `ask` where none.",
         next "Take the file out, or have an administrator keep it where only an administrator can change it; a person grants a level on the engine's page with `anything2mcp autonomy grant`.";
+    AUTONOMY_REQUESTS_OFF = Policy, "autonomy_requests_off",
+        meaning "The setting `autonomy.requests` is off, so no agent may ask its person for a level.",
+        next "Go on at the level in force; `autonomy.status` says which. A person grants a level with `anything2mcp autonomy grant`.";
+    AUTONOMY_ABOVE_CEILING = Policy, "autonomy_above_ceiling",
+        meaning "The level asked for is above `autonomy.request_ceiling`, the highest an agent may ask for.",
+        next "Ask for a level at or below the ceiling, or go on at the level in force.";
+    AUTONOMY_GRANT_OF_FILE = Policy, "autonomy_grant_of_file",
+        meaning "The grant came from the installation's `autonomy.toml`, which only an administrator changes, so no action revokes it.",
+        next "Have the administrator take the grant out of the file; it ends at the next start of the engine.";
     CALLER_NOT_VERIFIED = Policy, "caller_not_verified",
         meaning "The caller's credential is not one this engine accepts.",
         next "Call from the account that runs the engine.";
