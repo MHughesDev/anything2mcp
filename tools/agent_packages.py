@@ -21,7 +21,8 @@ From them it writes:
 - `agent/agent-plugin/`: `plugin.json` naming the Agent Plugins 1.0 schema, `mcp.json`, and the same skills.
 
 Every generated manifest is held to its schema in `agent/schemas/` by a small checker of the part of JSON
-Schema those files use; a schema with any other keyword is refused by name. Each skill's front matter is
+Schema those files use, the Agent Plugins schemas being the canonical files; a schema with any other keyword
+is refused by name. Each skill's front matter is
 held to the Agent Skills rules: a `name` of at most 64 lowercase letters, digits, and single hyphens that
 matches its folder, and a `description` of 1 to 1024 characters. The handoff called this "an xtask"; it is
 a Python tool like the repository's other generators, standard library only (decision 0502).
@@ -55,8 +56,8 @@ SKILL_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 # The part of JSON Schema the checker reads, and the words it passes over.
 CHECKED = {"type", "required", "properties", "additionalProperties", "items", "const", "enum", "pattern",
-           "minLength", "maxLength", "minItems", "minProperties"}
-IGNORED = {"$comment", "$schema", "$id", "title", "description"}
+           "minLength", "maxLength", "minItems", "minProperties", "$ref", "oneOf", "not", "propertyNames"}
+IGNORED = {"$comment", "$schema", "$id", "title", "description", "$defs"}
 TYPES = {
     "object": lambda v: isinstance(v, dict),
     "array": lambda v: isinstance(v, list),
@@ -72,14 +73,28 @@ class Fault(Exception):
     pass
 
 
-def schema_faults(schema, value, at="$"):
-    """Every way `value` breaks `schema`, each naming where; a keyword outside the subset raises Fault."""
+def schema_faults(schema, value, at="$", root=None):
+    """Every way `value` breaks `schema`, each naming where; a keyword outside the subset raises Fault.
+    `$ref` is read only as a pointer into the same file's `$defs`, `#/$defs/<name>`."""
     if not isinstance(schema, dict):
         raise Fault(f"{at}: a schema is an object")
+    root = schema if root is None else root
     unknown = set(schema) - CHECKED - IGNORED
     if unknown:
         raise Fault(f"{at}: the schema uses {', '.join(sorted(unknown))}, which this checker does not read")
     faults = []
+    if "$ref" in schema:
+        ref = schema["$ref"]
+        name = ref[len("#/$defs/"):] if isinstance(ref, str) and ref.startswith("#/$defs/") else None
+        if name is None or name not in root.get("$defs", {}):
+            raise Fault(f"{at}: the schema's $ref {json.dumps(ref)} is not one of this file's $defs")
+        faults += schema_faults(root["$defs"][name], value, at, root)
+    if "oneOf" in schema:
+        passed = sum(1 for option in schema["oneOf"] if not schema_faults(option, value, at, root))
+        if passed != 1:
+            faults.append(f"{at}: matches {passed} of the {len(schema['oneOf'])} shapes it may take, not one")
+    if "not" in schema and not schema_faults(schema["not"], value, at, root):
+        faults.append(f"{at}: matches a shape the schema forbids")
     if "type" in schema:
         kinds = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
         if not any(TYPES[kind](value) for kind in kinds):
@@ -100,22 +115,26 @@ def schema_faults(schema, value, at="$"):
             faults.append(f"{at}: has fewer than {schema['minItems']} items")
         if "items" in schema:
             for i, item in enumerate(value):
-                faults += schema_faults(schema["items"], item, f"{at}[{i}]")
+                faults += schema_faults(schema["items"], item, f"{at}[{i}]", root)
     if isinstance(value, dict):
         for name in schema.get("required", []):
             if name not in value:
                 faults.append(f"{at}: lacks `{name}`")
         if "minProperties" in schema and len(value) < schema["minProperties"]:
             faults.append(f"{at}: has fewer than {schema['minProperties']} members")
+        if "propertyNames" in schema:
+            for name in value:
+                faults += [f"{at}: the member name {json.dumps(name)} is not allowed"
+                           for _ in schema_faults(schema["propertyNames"], name, at, root)[:1]]
         properties = schema.get("properties", {})
         extra = schema.get("additionalProperties", True)
         for name, member in value.items():
             if name in properties:
-                faults += schema_faults(properties[name], member, f"{at}.{name}")
+                faults += schema_faults(properties[name], member, f"{at}.{name}", root)
             elif extra is False:
                 faults.append(f"{at}: `{name}` is not a member the schema allows")
             elif isinstance(extra, dict):
-                faults += schema_faults(extra, member, f"{at}.{name}")
+                faults += schema_faults(extra, member, f"{at}.{name}", root)
     return faults
 
 

@@ -98,11 +98,31 @@ class Packages(unittest.TestCase):
 
     def test_a_schema_with_a_keyword_the_checker_does_not_read_is_refused_by_name(self):
         self.edit_json(f"{ap.SCHEMAS}/agent-plugins-1.0.0-plugin.schema.json",
-                       lambda schema: schema.update({"$ref": "#/$defs/plugin"}))
+                       lambda schema: schema.update({"allOf": [{"type": "object"}]}))
         code, said = self.run_tool("--check")
         self.assertEqual(code, 1)
-        self.assertIn("$ref", said)
+        self.assertIn("allOf", said)
         self.assertIn("does not read", said)
+
+    def test_a_ref_outside_the_files_own_defs_is_refused_by_name(self):
+        self.edit_json(f"{ap.SCHEMAS}/agent-plugins-1.0.0-plugin.schema.json",
+                       lambda schema: schema.update({"$ref": "https://example.com/other.json"}))
+        code, said = self.run_tool("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("is not one of this file's $defs", said)
+
+    def test_the_canonical_mcp_schema_refuses_a_reserved_variable_and_a_server_of_no_shape(self):
+        schema = json.loads((Path(__file__).resolve().parent.parent / ap.SCHEMAS
+                             / "agent-plugins-1.0.0-mcp.schema.json").read_text())
+        good = {"$schema": ap.AGENT_PLUGINS_MCP_SCHEMA,
+                "mcpServers": {"s": {"type": "stdio", "command": "x", "env": {"A": "1"}}}}
+        self.assertEqual(ap.schema_faults(schema, good), [])
+        reserved = json.loads(json.dumps(good))
+        reserved["mcpServers"]["s"]["env"] = {"PLUGIN_ROOT": "/"}
+        self.assertTrue(any("is not allowed" in f or "shapes" in f for f in ap.schema_faults(schema, reserved)))
+        shapeless = json.loads(json.dumps(good))
+        shapeless["mcpServers"]["s"] = {"type": "carrier-pigeon", "command": "x"}
+        self.assertTrue(any("0 of the 3 shapes" in f for f in ap.schema_faults(schema, shapeless)))
 
     def test_the_checker_names_each_kind_of_break(self):
         schema = {
