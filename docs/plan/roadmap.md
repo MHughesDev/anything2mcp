@@ -499,9 +499,9 @@ Added on 2026-11-28 by decisions 0505 to 0509. The AU rows are [decision 0505](.
 | EV5 | The PyPI and npm descriptions generated from the README's quickstart | `tools/`, `bindings/` | AF9 | The check fails when a description differs | ready |
 | MD1 | Settings `packs.enabled`, `doors.enabled`, and `toolsets.enabled`; a pack that is off refuses by name, `pack_disabled` | `a2m-actions`, `anything2mcp` | None | A pack switched off lists no tools and refuses a call with the setting's name | ready |
 | MD2 | `anything2mcp setup`: asks which kinds of system, shows the setting, writes it | `a2m-actions` | MD1 | The setting written is the one shown | ready |
-| MD3 | Each pack and network door a feature of `crates/anything2mcp`, `full` the default; `pack_not_built` | `anything2mcp` | MD1 | `--no-default-features --features pack-http` builds and its tests pass | ready |
-| MD4 | A CI matrix: the kernel alone and each pack alone, built and tested | The CI file | MD3 | The matrix is green | ready |
-| MD5 | No combination of features builds without the vault, the ledger, policy, the autonomy levels, the audit, and the redactor | `anything2mcp` (tests) | MD3 | A test over the features | ready |
+| MD3 | Each pack and network door a feature of `crates/anything2mcp`, `full` the default; `pack_not_built` | `anything2mcp` | MD1 | `--no-default-features --features pack-http` builds and its tests pass | done |
+| MD4 | A CI matrix: the kernel alone and each pack alone, built and tested | The CI file | MD3 | The matrix is green | done |
+| MD5 | No combination of features builds without the vault, the ledger, policy, the autonomy levels, the audit, and the redactor | `anything2mcp` (tests) | MD3 | A test over the features | done |
 | MD6 | An `anything2mcp-lite` build with no web or desktop pack | The release workflow | MD3 | Held until someone asks | held |
 | MD7 | Client-only `anything2mcp-client` packages for Python and Node, with no binary | `bindings/` | 6.2, EV3 | A client calls an engine on another machine | held |
 | MD8 | Packs from outside, as separate programs through the provider contract | `a2m-provider` | 4.1 | An outside pack registers and serves a read | held |
@@ -520,7 +520,7 @@ Lanes that do not share a crate. Within a lane, packages run in order.
 | Packs | One agent per pack, once the package it needs is done | Each pack is its own crates |
 | Design | Design review rounds; a pack's section before its crates | Documents only; indexes are edited last and in small edits |
 
-<!-- progress:begin ready -->Right now, the packages marked `ready` are AF11, AF12, AF13, AU1, AU2, AU3, AU4, AU5, AU6, AU7, AU8, AU9, AU10, AU11, TL1, CA2, EV1, EV2, EV3, EV4, EV5, MD1, MD2, MD3, MD4, and MD5: 26.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
+<!-- progress:begin ready -->Right now, the packages marked `ready` are AF11, AF12, AF13, AU1, AU2, AU3, AU4, AU5, AU6, AU7, AU8, AU9, AU10, AU11, TL1, CA2, EV1, EV2, EV3, EV4, EV5, MD1, and MD2: 23.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
 
 ## Rules for changing this document
 
