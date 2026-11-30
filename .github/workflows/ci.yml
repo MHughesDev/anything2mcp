@@ -540,7 +540,8 @@ jobs:
           grep -q "^# pass 1$" "$RUNNER_TEMP/nodepipe.log"
           if grep -q -e "# SKIP" -e "^# skipped [1-9]" "$RUNNER_TEMP/nodepipe.log"; then echo "the Node client's pipe test was skipped"; exit 1; fi
       # The Windows tester kit (decision 0476): the program this job built
-      # and tested, the test application, the wheel, and the guide, for a
+      # and tested, the test application, the wheel, the project of a write
+      # for the presence prompt, and the guide, for a
       # person to try the preview on a Windows machine before 0.1 is
       # published. Last, so that it is stored only when every step passed.
       - name: Build the test application for the Windows tester kit
@@ -552,6 +553,7 @@ jobs:
           mkdir kit
           cp target/release/anything2mcp.exe target/release/example-app.exe bindings/python/dist/*.whl THIRD-PARTY-NOTICES.txt kit/
           cp docs/plan/trying-the-preview-on-windows.md kit/README.md
+          cp -r crates/anything2mcp/tests/projects/orders kit/write-project
           ls -l kit
       # Pinned by commit; this is v7.0.2.
       - name: Store the Windows tester kit
