@@ -6,6 +6,7 @@ name = "mcp"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "MCP servers that already exist, wrapped as verified tools."
 
 [[modes]]
 name = "mcp"

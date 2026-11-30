@@ -12,6 +12,7 @@ name = "desktop"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "Desktop applications, through the accessibility interface."
 
 # Reads (decision 0198) and, on Linux, `update` and `upsert` (decision
 # 0218). `snapshot` and `introspect` are sent by the discoverers only; no

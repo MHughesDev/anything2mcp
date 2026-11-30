@@ -9,6 +9,8 @@ name = "web_probe"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "What a web application shows and sends, observed for the scout."
+part_of = "web"
 
 # The `endpoint` finding belongs to the HTTP pack. This pack produces it as
 # data and does not own its form.

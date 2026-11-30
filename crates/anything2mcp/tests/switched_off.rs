@@ -147,3 +147,110 @@ async fn a_pack_switched_off_lists_no_tool_and_its_targets_and_calls_are_refused
     assert_eq!(ran.finished.code, 0, "{:?}", ran.finished);
     world.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn setup_asks_shows_the_setting_and_writes_exactly_that_only_with_yes() {
+    let machine = Machine::new("orders", &[]);
+    let file = a2m_actions::Paths::under(machine.home.path())
+        .config
+        .join("settings.toml");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let kept = "# The person's own words.\n[logging]\nlevel = \"debug\"\n";
+    std::fs::write(&file, kept).unwrap();
+    let world = machine.open().await;
+
+    // Without packs, the packs of the build, each with its description,
+    // and the question; a part of a pack is not offered alone.
+    let asked = world.ok(&["setup"]).await;
+    assert!(
+        asked["question"].as_str().unwrap().contains("--packs"),
+        "{asked}"
+    );
+    assert_eq!(asked["written"], false);
+    let packs = asked["packs"].as_array().unwrap();
+    let web = packs
+        .iter()
+        .find(|pack| pack["name"] == "web")
+        .unwrap_or_else(|| panic!("{asked}"));
+    assert_eq!(web["providers"], serde_json::json!(["web", "web_probe"]));
+    assert!(!web["description"].as_str().unwrap().is_empty(), "{web}");
+    assert!(
+        packs.iter().all(|pack| pack["name"] != "web_probe"),
+        "{asked}"
+    );
+    assert!(
+        packs
+            .iter()
+            .all(|pack| !pack["description"].as_str().unwrap().is_empty()),
+        "{asked}"
+    );
+
+    // With packs and no `yes`: the setting is shown, and nothing written.
+    let shown = world.person(&["setup", "--packs", "http,web"]).await;
+    assert_eq!(shown.finished.code, 0, "{:?}", shown.finished);
+    let setting = shown.result()["setting"].as_str().unwrap().to_owned();
+    assert_eq!(
+        setting, "packs.enabled = [\"http\", \"web\", \"web_probe\"]",
+        "{}",
+        shown.json
+    );
+    assert_eq!(shown.result()["written"], false);
+    assert_eq!(shown.json["next"]["args"]["yes"], true, "{}", shown.json);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), kept);
+
+    // An agent may look, and never write; a name that is no pack is
+    // refused by name.
+    let refused = world
+        .agent(&["setup", "--packs", "http,web", "--yes"])
+        .await;
+    assert_eq!(
+        refused.error()["code"],
+        "person_required",
+        "{}",
+        refused.json
+    );
+    let refused = world.person(&["setup", "--packs", "htp"]).await;
+    assert_eq!(
+        refused.error()["code"],
+        "settings_invalid",
+        "{}",
+        refused.json
+    );
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), kept);
+
+    // With `yes`, the person's file holds exactly the setting shown, and
+    // every other byte it held.
+    let written = world
+        .person(&["setup", "--packs", "http,web", "--yes"])
+        .await;
+    assert_eq!(written.finished.code, 0, "{:?}", written.finished);
+    assert_eq!(written.result()["written"], true);
+    assert_eq!(written.result()["setting"], setting.as_str());
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(text.starts_with(kept), "{text}");
+    assert_eq!(
+        text[kept.len()..].trim(),
+        "[packs]\nenabled = [\"http\", \"web\", \"web_probe\"]",
+        "{text}"
+    );
+    world.close().await;
+
+    // The next engine starts with it.
+    let world = machine.open().await;
+    let doctor = world.ok(&["doctor"]).await;
+    let on = doctor["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|check| check["check"] == "switched_on")
+        .unwrap()
+        .clone();
+    assert!(
+        on["detail"]
+            .as_str()
+            .unwrap()
+            .contains("Packs on: `http`, `web`, `web_probe`."),
+        "{on}"
+    );
+    world.close().await;
+}

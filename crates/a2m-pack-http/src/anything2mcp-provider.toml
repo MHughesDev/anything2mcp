@@ -8,6 +8,7 @@ name = "http"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "HTTP services and the APIs web applications call."
 
 [[modes]]
 name = "http"

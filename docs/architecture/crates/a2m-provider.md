@@ -47,6 +47,8 @@ publisher = "Example Labs"
 kind = "plugin"                          # "pack" | "plugin"
 digest = "sha256:9f2c..."                # of the program that runs; for a pack, filled in at build time
 signature = "anything2mcp-provider.toml.sig"   # plug-ins only; detached, over this file and the program
+description = "Spreadsheets kept as files."   # optional: one line, at most 160 characters, which `setup` shows
+part_of = "example_files"                # optional: the provider whose pack this one is part of; `setup` switches them together (decision 0509)
 
 [run]                                    # plug-ins only: how the host starts it
 program = "bin/example-sheet"            # relative to the manifest; never searched on PATH

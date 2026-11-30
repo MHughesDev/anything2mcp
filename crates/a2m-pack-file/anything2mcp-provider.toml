@@ -8,6 +8,7 @@ name = "file"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "Files and folders: documents, logs, and data files."
 
 [[modes]]
 name = "file"

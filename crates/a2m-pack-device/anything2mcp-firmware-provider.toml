@@ -10,6 +10,8 @@ name = "device_firmware"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "What a device's firmware image declares, read for the scout."
+part_of = "device"
 
 [points]
 discoverer = ["firmware_image"]

@@ -629,3 +629,40 @@ fn a_manifest_without_files_declares_none_and_one_with_files_is_read() {
         assert_eq!(failure.code(), &codes::MANIFEST_INVALID, "{files}");
     }
 }
+
+/// A manifest may describe its provider in one line and name the provider
+/// whose pack it is part of; `setup` reads both (decision 0509). Left out,
+/// there is no description and no pack it is part of.
+#[test]
+fn a_manifest_may_describe_its_provider_and_name_the_pack_it_is_part_of() {
+    let with = |fields: &str| {
+        manifest("alpha", "request", "")
+            .replace("kind = \"pack\"\n", &format!("kind = \"pack\"\n{fields}"))
+    };
+    let bare = Manifest::parse(&manifest("alpha", "request", "")).unwrap();
+    assert_eq!(bare.provider.description, "");
+    assert_eq!(bare.provider.part_of, None);
+    let described = Manifest::parse(&with(
+        "description = \"Example sheets.\"\npart_of = \"beta\"\n",
+    ))
+    .unwrap();
+    assert_eq!(described.provider.description, "Example sheets.");
+    assert_eq!(
+        described
+            .provider
+            .part_of
+            .as_ref()
+            .map(|name| name.as_str()),
+        Some("beta")
+    );
+    let long = format!("description = \"{}\"\n", "a".repeat(161));
+    for wrong in [
+        long.as_str(),
+        "description = \"one\\ntwo\"\n",
+        "part_of = \"alpha\"\n",
+        "part_of = \"Beta\"\n",
+    ] {
+        let failure = Manifest::parse(&with(wrong)).unwrap_err();
+        assert_eq!(failure.code(), &codes::MANIFEST_INVALID, "{wrong}");
+    }
+}

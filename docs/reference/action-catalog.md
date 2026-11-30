@@ -141,6 +141,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `browser.install` | Fetch a pinned browser | Local user | No | 1, not built |
 | `plugin.install`, `plugin.list` | Manage plug-ins | Admin | No | 8, not built |
 | `client.connect` | Give the configuration an MCP client needs to start the stdio proxy: printed for `generic`, or set in the JSON or TOML file a client profile names (one this build carries, or one the user keeps, which wins), shown first, by a local person | Local user | No | 5 |
+| `setup.run` | Choose which kinds of system this installation works with: lists the packs of the build, each with its manifest's description, and asks; given the packs chosen, shows `packs.enabled` as it would be written to the user's settings file, every part of a pack with it, and writes it only with `yes`, by a local person, every other key of the file kept ([decision 0509](../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md)) | Local user | No | MD |
 | `trace.show` | View a run's evidence | Auditor | No | 1 |
 | `trace.export` | Export a run's evidence to one file, `.anything2mcp/exports/<run>.json` in the project: its events, its step trace, and its text captures, with a manifest naming each piece and what was left out and why; read back before its digest is given ([decision 0469](../decisions/0469-a-runs-trace-is-summarized-for-its-person-and-exported-as-one-file-in-the-working-folder.md)) | Auditor | No | 1 |
 | `action.search`, `action.describe`, `action.run` | Reach any action without listing it | Any | use and build | 5 |
@@ -171,6 +172,7 @@ Single-word commands for people. Each is a fixed sequence of the actions above a
 | `diff` | `version.diff` |
 | `rollback` | `version.rollback`: a person's act ([decision 0470](../decisions/0470-a-rollback-is-a-persons-act-and-moves-to-any-version-a-person-published.md)) |
 | `connect <client>` | `client.connect` |
+| `setup` | `setup.run`: takes `--packs` (`--packs http,web`) and `--yes` |
 | `doctor` | `doctor.run` |
 | `docs <topic>` | `docs.get` |
 
