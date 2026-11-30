@@ -7,9 +7,11 @@
 // from the action registry, so a method written from it cannot name an
 // action the engine lacks. `bindings/python/tools/openapi.json` is the saved
 // copy, shared with the Python client (`tools/fetch_openapi.py` saves it).
-// This script reads it and writes `anything2mcp/client/actions.js` and
-// `anything2mcp/client/actions.d.ts`: one method per action whose route
-// carries `x-sdk: true` (the action's SDK face), named as the
+// This script reads it, and the trimmed surface in `bindings/surface.json`
+// (decision 0508, point 6), and writes `anything2mcp/client/actions.js` and
+// `anything2mcp/client/actions.d.ts`: one method per action of that surface,
+// and no other, each an action whose route carries `x-sdk: true` (the
+// action's SDK face), named as the
 // action names it in camel case (`tool.call` is `toolCall`,
 // `policy.tools_allowed` is `policyToolsAllowed`), taking one
 // object of inputs, with the input types from the request schema and a
@@ -27,6 +29,7 @@ const path = require("node:path");
 const HERE = __dirname;
 const DEFAULT_DOCUMENT = path.join(HERE, "..", "..", "python", "tools", "openapi.json");
 const DEFAULT_DIR = path.join(HERE, "..", "anything2mcp", "client");
+const DEFAULT_SURFACE = path.join(HERE, "..", "..", "surface.json");
 const ACTION_ROUTE = "/api/v1/actions/";
 // Names the client class already uses.
 const RESERVED = new Set(["call", "close", "constructor"]);
@@ -113,7 +116,26 @@ function requestSchema(operation) {
   return { fields, required: (schema.required || []).filter((key) => key !== PER_CALL_KEY) };
 }
 
-function actionsOf(document) {
+// The actions of the trimmed surface, as `bindings/surface.json` lists them.
+// A list that is empty, repeats a name, or holds anything but an action's
+// name stops the generator.
+function surfaceOf(text) {
+  const data = JSON.parse(text);
+  const actions = data && !Array.isArray(data) && typeof data === "object" ? data.actions : undefined;
+  if (!Array.isArray(actions) || actions.length === 0) throw new GenerateError("the surface lists no actions");
+  for (const action of actions) {
+    if (typeof action !== "string" || !ACTION_NAME.test(action)) {
+      throw new GenerateError(`the surface names ${JSON.stringify(action)}, which is not an action's name`);
+    }
+  }
+  if (new Set(actions).size !== actions.length) throw new GenerateError("the surface names an action twice");
+  return [...actions];
+}
+
+// With `surface`, only its actions, each of which the document must give an
+// SDK method: one it does not stops the generator rather than leave a method
+// out.
+function actionsOf(document, surface) {
   const found = new Map();
   for (const [route, item] of Object.entries(document.paths)) {
     if (!route.startsWith(ACTION_ROUTE) || !item.post) continue;
@@ -133,6 +155,11 @@ function actionsOf(document) {
   if (found.size === 0) throw new GenerateError("the document has no action routes");
   const names = new Set([...found.keys()].map(methodName));
   if (names.size !== found.size) throw new GenerateError("two actions have the same method name");
+  if (surface !== undefined) {
+    const missing = surface.filter((action) => !found.has(action));
+    if (missing.length) throw new GenerateError(`the surface names actions with no SDK method: ${missing.join(", ")}`);
+    for (const action of [...found.keys()]) if (!surface.includes(action)) found.delete(action);
+  }
   return [...found.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
@@ -167,15 +194,16 @@ function summaryOf(action, operation) {
   return summary;
 }
 
-function render(document) {
-  const actions = actionsOf(document);
+function render(document, surface) {
+  const actions = actionsOf(document, surface);
   const version = (document.info && document.info.version) || "unknown";
   const banner =
     `// GENERATED: do not edit. Written by scripts/generate-actions.js from the OpenAPI\n` +
-    `// document the engine serves at /api/v1/openapi.json (engine version ${version}).\n` +
-    `// A test fails when this file differs from what the generator writes. To change a\n` +
-    `// method, change the action in the engine, save the new document, and run the\n` +
-    `// generator.\n`;
+    `// document the engine serves at /api/v1/openapi.json (engine version ${version}),\n` +
+    `// for the actions bindings/surface.json lists and no other. A test fails when this\n` +
+    `// file differs from what the generator writes. To change a method, change the\n` +
+    `// action in the engine, save the new document, and run the generator; to add one,\n` +
+    `// add its action to the surface. Every other action is reached with \`call\`.\n`;
 
   const js = [banner, '"use strict";\n'];
   js.push("// Every action this module has a method for, in the order of the document.");
@@ -237,7 +265,8 @@ function main(argv) {
   };
   const document = JSON.parse(fs.readFileSync(valueOf("--document", DEFAULT_DOCUMENT), "utf8"));
   const dir = valueOf("--out", DEFAULT_DIR);
-  const written = render(document);
+  const surface = surfaceOf(fs.readFileSync(valueOf("--surface", DEFAULT_SURFACE), "utf8"));
+  const written = render(document, surface);
   const targets = [
     [path.join(dir, "actions.js"), written.js],
     [path.join(dir, "actions.d.ts"), written.dts],
@@ -266,4 +295,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { GenerateError, actionsOf, methodName, render, requestSchema, tsType };
+module.exports = { GenerateError, actionsOf, main, methodName, render, requestSchema, surfaceOf, tsType };

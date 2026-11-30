@@ -119,7 +119,7 @@ test("every call goes over the one connection that said hello", async (t) => {
   const c = await client.connectTo(engine.address);
   t.after(() => c.close());
   await c.call("engine.status");
-  await c.engineStatus();
+  await c.call("engine.status");
   await c.toolSearch({ query: "x" });
   assert.strictEqual(engine.connections, 1);
   assert.strictEqual(engine.requests.filter((r) => r.url === "/local/hello").length, 1);
@@ -135,9 +135,9 @@ test("a typed method posts to its action's route with its input and nothing else
   const post = engine.requests.at(-1);
   assert.strictEqual(post.url, "/api/v1/actions/tool.call");
   assert.deepStrictEqual(JSON.parse(post.body), { tool: "example_order_get", input: { order_id: "A-100" } });
-  await c.engineStatus();
+  await c.toolSearch();
   assert.deepStrictEqual(JSON.parse(engine.requests.at(-1).body), {});
-  assert.strictEqual(engine.requests.at(-1).url, "/api/v1/actions/engine.status");
+  assert.strictEqual(engine.requests.at(-1).url, "/api/v1/actions/tool.search");
 });
 
 test("a failure is returned as the engine wrote it and not thrown", async (t) => {
@@ -162,7 +162,7 @@ test("an answer that names no known exit class is not a success", async (t) => {
   engine.answers.set("engine.status", [200, { ok: true, action: "engine.status" }, "surprise"]);
   const c = await client.connectTo(engine.address);
   t.after(() => c.close());
-  assert.strictEqual((await c.engineStatus()).exitClass, "failed");
+  assert.strictEqual((await c.call("engine.status")).exitClass, "failed");
 });
 
 test("an unreadable answer is a named failure", async (t) => {
@@ -171,7 +171,7 @@ test("an unreadable answer is a named failure", async (t) => {
   engine.answers.set("engine.status", [200, "not an object", "succeeded"]);
   const c = await client.connectTo(engine.address);
   t.after(() => c.close());
-  await assert.rejects(c.engineStatus(), (error) => error.code === "answer_lost" && error.retrySafe === false);
+  await assert.rejects(c.call("engine.status"), (error) => error.code === "answer_lost" && error.retrySafe === false);
 });
 
 test("a call whose answer is lost after the engine took it is not safe to make again", async (t) => {
@@ -185,7 +185,7 @@ test("a call whose answer is lost after the engine took it is not safe to make a
     assert.strictEqual(error.retrySafe, false);
     assert.ok(error.fix.startsWith("Do not make the call again"), error.fix);
     assert.ok(!error.fix.includes("Run it again"), error.fix);
-    assert.match(error.fix, /`client\.runList\(\{ since: \d+, tool: "example_order_update" \}\)`/);
+    assert.match(error.fix, /`client\.call\("run\.list", \{ since: \d+, tool: "example_order_update" \}\)`/);
     assert.ok(error.fix.includes("one minute before the call"), error.fix);
     assert.ok(error.fix.includes("what that run's `next` says"), error.fix);
     assert.ok(error.fix.includes("pass `idempotencyKey` in the options of a call that may write"), error.fix);
@@ -241,8 +241,8 @@ test("a lost connection is named, and the client does not reconnect without a he
   const closed = new Promise((resolve) => c._socket.once("close", resolve));
   for (const socket of engine.sockets) socket.destroy();
   await closed;
-  await assert.rejects(c.engineStatus(), (error) => error.code === "connection_lost" && error.retrySafe === true);
-  await assert.rejects(c.engineStatus(), (error) => error.code === "connection_lost");
+  await assert.rejects(c.call("engine.status"), (error) => error.code === "connection_lost" && error.retrySafe === true);
+  await assert.rejects(c.call("engine.status"), (error) => error.code === "connection_lost");
   assert.strictEqual(engine.connections, 1);
 });
 
@@ -280,7 +280,7 @@ test("on macOS and Linux connect finds the socket where the engine puts it", { s
   t.after(() => engine.stop());
   const c = await client.connect({ env: engine.env, name: "tests" });
   t.after(() => c.close());
-  assert.strictEqual((await c.engineStatus()).ok, true);
+  assert.strictEqual((await c.call("engine.status")).ok, true);
   const nothing = { A2M_HOME: path.join(scratch(), "nothing") };
   await assert.rejects(client.connect({ env: nothing, start: false }), (error) => error.code === "engine_unreachable");
   // Asked to start one with a program that cannot be run, the same.
@@ -333,7 +333,7 @@ test("through the program's channel command the client says hello, calls, and is
   const c = await client.greet(stream, { name: "tests" });
   t.after(() => c.close());
   assert.strictEqual(c.engineVersion, "9.9.9");
-  const status = await c.engineStatus();
+  const status = await c.call("engine.status");
   assert.strictEqual(status.ok, true);
   assert.strictEqual(status.action, "engine.status");
   // One connection carries the hello and every call.
@@ -389,17 +389,54 @@ test("the generated methods are what the generator writes from the saved documen
   assert.strictEqual(result.status, 0, result.stderr);
 });
 
-test("every action of the document has a method, and a type, on the client", () => {
-  const document = JSON.parse(fs.readFileSync(DOCUMENT, "utf8"));
-  const actions = generator.actionsOf(document).map(([action]) => action);
-  assert.deepStrictEqual([...client.ACTIONS], actions);
-  assert.ok(actions.length > 80);
+// The trimmed surface decision 0508 names: search, call, get a run, resume
+// it, cancel it.
+const TRIMMED = ["tool.search", "tool.call", "run.get", "run.resume", "run.cancel"];
+const SURFACE_FILE = path.join(__dirname, "..", "..", "surface.json");
+
+test("the client has a method, and a type, for each action of the surface and no other", () => {
+  // Decision 0508, point 6: the list is an input to the generator, so a
+  // regeneration cannot add the rest.
+  const surface = generator.surfaceOf(fs.readFileSync(SURFACE_FILE, "utf8"));
+  assert.deepStrictEqual(surface, TRIMMED);
+  assert.deepStrictEqual([...client.ACTIONS].sort(), [...TRIMMED].sort());
   const declared = fs.readFileSync(path.join(CLIENT_DIR, "actions.d.ts"), "utf8");
-  for (const action of actions) {
+  for (const action of TRIMMED) {
     const name = generator.methodName(action);
     assert.strictEqual(typeof client.Client.prototype[name], "function", action);
     assert.ok(declared.includes(`  ${name}(input`), `${name} is declared`);
   }
+  const document = JSON.parse(fs.readFileSync(DOCUMENT, "utf8"));
+  const every = generator.actionsOf(document).map(([action]) => action);
+  assert.ok(every.length > 80);
+  for (const action of every.filter((action) => !TRIMMED.includes(action))) {
+    assert.strictEqual(client.Client.prototype[generator.methodName(action)], undefined, action);
+  }
+  // The generic call stays.
+  assert.strictEqual(typeof client.Client.prototype.call, "function");
+});
+
+test("--check fails when the surface and the generated files differ", () => {
+  const fewer = path.join(scratch(), "surface.json");
+  fs.writeFileSync(fewer, JSON.stringify({ actions: TRIMMED.slice(0, 4) }));
+  const script = path.join(__dirname, "..", "scripts", "generate-actions.js");
+  const run = (surface) => spawnSync(process.execPath, [script, "--check", "--surface", surface], { encoding: "utf8" });
+  assert.strictEqual(run(SURFACE_FILE).status, 0);
+  const differs = run(fewer);
+  assert.strictEqual(differs.status, 1, differs.stderr);
+  assert.match(differs.stderr, /differs from what the generator writes/);
+});
+
+test("a surface the generator cannot follow stops it", () => {
+  for (const text of ["{}", '{"actions": []}', '{"actions": ["tool"]}', '{"actions": ["tool.call", "tool.call"]}', "[]"]) {
+    assert.throws(() => generator.surfaceOf(text), generator.GenerateError, text);
+  }
+  const document = JSON.parse(fs.readFileSync(DOCUMENT, "utf8"));
+  const unbuilt = Object.values(document.paths)
+    .map((item) => item.post)
+    .find((op) => op && op["x-sdk"] === false)["x-action"];
+  assert.throws(() => generator.render(document, [...TRIMMED, unbuilt]), generator.GenerateError);
+  assert.throws(() => generator.render(document, [...TRIMMED, "no_such.action"]), generator.GenerateError);
 });
 
 test("an action of the saved document that has no handler has no method and no type", () => {
@@ -480,7 +517,7 @@ test("the client reaches a real engine and the engine answers", { skip: !BINARY 
   }
   const c = await client.connect({ env: { A2M_HOME: home }, name: "tests" });
   t.after(() => c.close());
-  const status = await c.engineStatus();
+  const status = await c.call("engine.status");
   assert.strictEqual(status.ok, true, JSON.stringify(status.body));
   assert.strictEqual(status.exitClass, "succeeded");
   const unknown = await c.call("no.such");
@@ -502,13 +539,13 @@ test("a client that finds no engine has the program start one and is answered", 
   // Otherwise the program starts one, as a command would, and the client is
   // answered by it.
   const c = await client.connect({ env, name: "tests", binary: BINARY });
-  const status = await c.engineStatus();
+  const status = await c.call("engine.status");
   assert.strictEqual(status.action, "engine.status");
   assert.strictEqual(status.exitClass, "succeeded", JSON.stringify(status.body));
   c.close();
   // The engine runs on: a client that starts nothing reaches it.
   const again = await client.connect({ env, start: false });
-  assert.strictEqual((await again.engineStatus()).ok, true);
+  assert.strictEqual((await again.call("engine.status")).ok, true);
   again.close();
   const log = fs.readFileSync(path.join(home, "data", "logs", "engine-output.log"), "utf8");
   assert.strictEqual(log.split("a client started the engine on demand").length - 1, 1, log);
@@ -543,7 +580,7 @@ test("the client reaches a real engine through the program's channel command", {
   }
   t.after(() => c.close());
   assert.match(c.engineVersion, /^\d+\.\d+\.\d+/);
-  const status = await c.engineStatus();
+  const status = await c.call("engine.status");
   assert.strictEqual(status.ok, true, JSON.stringify(status.body));
   assert.strictEqual(status.exitClass, "succeeded");
   // A second call on the same connection: the hello holds for it.

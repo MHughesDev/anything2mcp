@@ -4,8 +4,10 @@
 The engine serves the document at ``GET /api/v1/openapi.json``; it is made
 from the action registry, so a method written from it cannot name an action
 the engine lacks. ``tools/openapi.json`` is a saved copy (see
-``tools/fetch_openapi.py``). This script reads it and writes
-``src/anything2mcp/_actions.py``: one method per action, named as the action
+``tools/fetch_openapi.py``). This script reads it, and the trimmed surface
+in ``bindings/surface.json`` (decision 0508, point 6), and writes
+``src/anything2mcp/_actions.py``: one method per action of that surface, and
+no other, named as the action
 names it with the dot as an underscore (``tool.call`` is ``tool_call``,
 ``policy.tools_allowed`` is ``policy_tools_allowed``),
 with keyword-only, typed inputs taken from the request schema and a
@@ -34,6 +36,7 @@ from typing import Any, Dict, List, Optional, Tuple
 HERE = Path(__file__).resolve().parent
 DEFAULT_DOCUMENT = HERE / "openapi.json"
 DEFAULT_OUTPUT = HERE.parent / "src" / "anything2mcp" / "_actions.py"
+DEFAULT_SURFACE = HERE.parent.parent / "surface.json"
 
 ACTION_ROUTE = "/api/v1/actions/"
 WIDTH = 88
@@ -122,10 +125,30 @@ def request_schema(operation: Dict[str, Any]) -> Tuple[List[Tuple[str, Any]], Li
     return sorted(properties.items()), [r for r in schema.get("required", []) if r != PER_CALL_KEY]
 
 
-def actions_of(document: Dict[str, Any]) -> List[Tuple[str, Dict[str, Any]]]:
+def surface_of(text: str) -> List[str]:
+    """The actions of the trimmed surface, as ``bindings/surface.json`` lists
+    them. A list that is empty, repeats a name, or holds anything but an
+    action's name stops the generator."""
+    data = json.loads(text)
+    actions = data.get("actions") if isinstance(data, dict) else None
+    if not isinstance(actions, list) or not actions:
+        raise GenerateError("the surface lists no actions")
+    for action in actions:
+        if not isinstance(action, str) or not ACTION_NAME.match(action):
+            raise GenerateError(f"the surface names {action!r}, which is not an action's name")
+    if len(set(actions)) != len(actions):
+        raise GenerateError("the surface names an action twice")
+    return list(actions)
+
+
+def actions_of(
+    document: Dict[str, Any], surface: Optional[List[str]] = None
+) -> List[Tuple[str, Dict[str, Any]]]:
     """Every action with an SDK method, with its POST operation on
     ``/api/v1/actions/<action>``, sorted by name. That route is the one the
-    client's ``call`` uses."""
+    client's ``call`` uses. With ``surface``, only its actions, each of
+    which the document must give an SDK method: one it does not stops the
+    generator rather than leave a method out."""
     found: Dict[str, Dict[str, Any]] = {}
     for path, item in document["paths"].items():
         if not path.startswith(ACTION_ROUTE) or "post" not in item:
@@ -147,6 +170,11 @@ def actions_of(document: Dict[str, Any]) -> List[Tuple[str, Dict[str, Any]]]:
     names = [method_name(action) for action in found]
     if len(set(names)) != len(names):
         raise GenerateError("two actions have the same method name")
+    if surface is not None:
+        missing = [action for action in surface if action not in found]
+        if missing:
+            raise GenerateError(f"the surface names actions with no SDK method: {missing}")
+        found = {action: found[action] for action in surface}
     return sorted(found.items())
 
 
@@ -219,12 +247,14 @@ HEADER = '''"""Typed methods, one per action of the engine. GENERATED: do not ed
 
 Written by ``tools/generate_actions.py`` from ``tools/openapi.json``, the
 OpenAPI document the engine serves at ``/api/v1/openapi.json`` (engine
-version {version}). A test fails when this file differs from what the
-generator writes from that document. To change a method, change the action
-in the engine, save the new document, and run the generator.
+version {version}), for the actions ``bindings/surface.json`` lists and no
+other. A test fails when this file differs from what the generator writes.
+To change a method, change the action in the engine, save the new document,
+and run the generator; to add one, add its action to the surface.
 
 Each method names its action and passes its input. It returns the engine's
 :class:`Response` as :meth:`Client.call` does, and branches on nothing.
+Every other action is reached with :meth:`Client.call`.
 """
 
 from __future__ import annotations
@@ -261,8 +291,8 @@ class Actions:
 '''
 
 
-def render(document: Dict[str, Any]) -> str:
-    actions = actions_of(document)
+def render(document: Dict[str, Any], surface: Optional[List[str]] = None) -> str:
+    actions = actions_of(document, surface)
     names = "\n    " + ",\n    ".join(json.dumps(a) for a, _ in actions) + ",\n"
     head = HEADER.format(version=document.get("info", {}).get("version", "unknown"), names=names)
     body = "\n\n".join(render_method(a, op) for a, op in actions)
@@ -273,9 +303,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--document", type=Path, default=DEFAULT_DOCUMENT)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--surface", type=Path, default=DEFAULT_SURFACE)
     parser.add_argument("--check", action="store_true", help="fail when the file differs")
     args = parser.parse_args(argv)
-    text = render(json.loads(args.document.read_text(encoding="utf-8")))
+    surface = surface_of(args.surface.read_text(encoding="utf-8"))
+    text = render(json.loads(args.document.read_text(encoding="utf-8")), surface)
     if args.check:
         current = args.out.read_text(encoding="utf-8") if args.out.exists() else None
         if current != text:

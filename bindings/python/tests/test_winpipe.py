@@ -210,7 +210,7 @@ class ExchangeTests(unittest.TestCase):
         connection = _winpipe.PipeConnection(lambda: _winpipe.PipeSocket(stream))
         client = Client(connection, name="test")
         self.assertEqual(client.engine_version, "9.9.9")
-        response = client.engine_status()
+        response = client.call("engine.status")
         thread.join(timeout=10)
         for descriptor in (to_engine_r, to_engine_w, to_client_r, to_client_w):
             os.close(descriptor)
@@ -262,7 +262,7 @@ class RealPipeTests(unittest.TestCase):
                         time.sleep(0.1)
                 self.assertIsNotNone(client)
                 assert client is not None
-                self.assertTrue(client.engine_status().ok)
+                self.assertTrue(client.call("engine.status").ok)
                 client.close()
             finally:
                 engine.terminate()

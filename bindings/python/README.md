@@ -20,7 +20,7 @@ with anything2mcp.connect(project=".") as client:
     client.run_cancel(run_id="<run id>")                               # cancel one
 ```
 
-Each answer is the engine's `Response`: `ok`, `exit_class`, `result`, and `next`. The client also generates a method for every other action the engine serves; those are not part of what the preview promises, and may change.
+Each answer is the engine's `Response`: `ok`, `exit_class`, `result`, and `next`. These five are the client's only typed methods. Any other action the engine serves is reached with `client.call(action, input)`, such as `client.call("engine.status", {})`; that is not part of what the preview promises, and may change.
 
 When no engine runs, `connect` has the program this wheel installed start one, by running `anything2mcp engine start` as any command would, and then connects to it; `connect(start=False)` starts nothing and raises `engine_unreachable`. It reaches the engine on macOS and Linux by its socket, and on Windows by its named pipe. On Windows it checks that the process serving the pipe runs as you before it sends anything, and a read has no timeout there.
 
