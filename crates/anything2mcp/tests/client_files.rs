@@ -16,6 +16,7 @@
 //! reaches a client's file:
 //! `only_client_connect_reaches_a_client_configuration_file`.
 
+#![cfg(feature = "pack-http")]
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
