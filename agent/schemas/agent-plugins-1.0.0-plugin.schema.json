@@ -1,23 +1,65 @@
 {
-  "$comment": "Reconstructed on 2026-11-28, not fetched: https://agent-plugins.org/schemas/1.0.0/plugin.schema.json could not be reached from the session that wrote it. Written from the specification's reference package, github.com/agentplugins/agent-plugins-example (plugin.json, and skills/migrate-agent-plugin/references/migration-guide.md and validation-checklist.md). Replace with the canonical file when it can be fetched; tools/agent_packages.py fails on a keyword it does not check, so a swap that needs more is noticed. See README.md.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "title": "Agent Plugins Manifest",
+  "description": "Machine-readable schema for plugin.json in Agent Plugins 1.0.0. The Agent Plugins specification defines additional semantic and operational requirements.",
   "type": "object",
-  "required": ["$schema", "name"],
-  "additionalProperties": false,
   "properties": {
-    "$schema": {"const": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"},
+    "$schema": {
+      "const": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+      "description": "Canonical identifier of the plugin manifest schema for the Agent Plugins version targeted by this document."
+    },
     "name": {
       "type": "string",
       "minLength": 1,
       "maxLength": 64,
-      "pattern": "^(?!.*--)(?!.*\\.\\.)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$"
+      "pattern": "^(?!.*(?:--|\\.\\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$",
+      "description": "Human-readable plugin name."
     },
-    "version": {"type": "string"},
-    "description": {"type": "string"},
-    "author": {"type": "object"},
-    "homepage": {"type": "string"},
-    "repository": {"type": "string"},
-    "license": {"type": "string"},
-    "keywords": {"type": "array", "items": {"type": "string"}},
-    "extensions": {"type": "object", "additionalProperties": {"type": "object"}}
-  }
+    "version": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "author": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "homepage": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Client-specific manifest data keyed by reverse-domain extension namespace. Agent Plugins assigns no semantics to namespace object contents.",
+      "additionalProperties": {
+        "type": "object"
+      }
+    }
+  },
+  "required": ["$schema", "name"],
+  "additionalProperties": false
 }

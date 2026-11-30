@@ -458,7 +458,7 @@ Added on 2026-11-28 by [decision 0496](../decisions/0496-agents-are-the-front-do
 | AF10 | An `.mcpb` bundle for a desktop chat client, generated from the same source | `agent/`, `tools/` | AF5 | The bundle installs the MCP entry and the skills its format takes | held |
 | AF11 | `draft.ready`'s `next` names a tool the `build` toolset lists, so its first call of the published tool needs no `a2m_action_run` (settled by the combined toolset `agent`, decision 0513: it lists `a2m_tool_call`, so the `next` of `draft.ready` names it there; `build` alone still reaches it through `a2m_action_run`) | `a2m-actions` | AF2 | The quickstart's last call is the one `next` named | done |
 | AF12 | Every pack's declared surface fields checked for one that names a secret, so `target.add` can take none | Every pack crate (tests) | AF3 | A test over every pack's manifest | done |
-| AF13 | The Agent Plugins schemas replaced by the canonical files once they can be fetched, and `claude plugin validate` run on the marketplace and the plugin before a release | `agent/` | AF5 | Both validators pass | ready |
+| AF13 | The Agent Plugins schemas replaced by the canonical files once they can be fetched, and `claude plugin validate` run on the marketplace and the plugin before a release. Built: the canonical 1.0.0 files copied unchanged from the specification's repository, with their Apache 2.0 licence; the checker reads the five keywords they add; both generated files pass them, and `claude plugin validate` passes on the repository root and on `agent/claude-code` | `agent/` | AF5 | Both validators pass | done |
 
 ## The home server
 
@@ -521,7 +521,7 @@ Lanes that do not share a crate. Within a lane, packages run in order.
 | Packs | One agent per pack, once the package it needs is done | Each pack is its own crates |
 | Design | Design review rounds; a pack's section before its crates | Documents only; indexes are edited last and in small edits |
 
-<!-- progress:begin ready -->Right now, one package is marked `ready`: AF13.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
+<!-- progress:begin ready -->Right now, no package is marked `ready`.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
 
 ## Rules for changing this document
 
