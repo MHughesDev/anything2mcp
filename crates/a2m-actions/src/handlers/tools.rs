@@ -1756,6 +1756,23 @@ pub(crate) async fn run_output(
                 )),
             )
         }
+        // The level a person set for the call is `dry-run`: the write was
+        // planned and previewed, and nothing was sent. The run is finished
+        // as that preview, not as an error (spec section 227).
+        RunState::Failed
+            if failure
+                .as_ref()
+                .is_some_and(|failure| *failure.code() == a2m_policy::AUTONOMY_DRY_RUN) =>
+        {
+            out.insert("status".to_owned(), json!("previewed"));
+            out.remove("failure");
+            (
+                "The autonomy level for this call is `dry-run`: the write was planned and previewed, and nothing was sent."
+                    .to_owned(),
+                ExitClass::Succeeded,
+                Some(Next::new("autonomy.status", json!({"tool": row.tool_name.as_str()}), "to see the level in force and the grant that set it")),
+            )
+        }
         other => (
             format!("The run ended as `{other}`."),
             ExitClass::Failed,

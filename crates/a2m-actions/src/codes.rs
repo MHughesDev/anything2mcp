@@ -63,6 +63,9 @@ a2m_core::failure_codes! {
     SECRET_VALUE_NOT_TAKEN = Policy, "secret_value_not_taken",
         meaning "A secret's value came through the MCP door, where an agent calls: no tool takes one from an agent (decision 0496, point 4). The value was taken out of the call, overwritten, and stored nowhere.",
         next "Call `secret.request` with the target and the secret's name, and give the person the link: they type it on the engine's page. Or the person runs `anything2mcp secret set <name> --stdin` at a terminal.";
+    AUTONOMY_FILE_REFUSED = Policy, "autonomy_file_refused",
+        meaning "The installation's `autonomy.toml` grants nothing: another account than an administrator can change it, or it is not well formed (decision 0505, point 3). The engine runs at the levels the person granted on its page, `ask` where none.",
+        next "Take the file out, or have an administrator keep it where only an administrator can change it; a person grants a level on the engine's page with `anything2mcp autonomy grant`.";
     CALLER_NOT_VERIFIED = Policy, "caller_not_verified",
         meaning "The caller's credential is not one this engine accepts.",
         next "Call from the account that runs the engine.";

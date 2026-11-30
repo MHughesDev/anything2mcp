@@ -507,6 +507,10 @@ impl ControlPort for InProcessControl {
             context.caller_is_agent = self.caller.is_agent;
             context.acting_for = self.caller.acting_for.clone();
             let known = hazard.is_some();
+            let pipeline = self
+                .compiled_target
+                .tool(&self.run.tool_name)
+                .is_some_and(|tool| matches!(tool.runs, ToolRuns::Pipeline(_)));
             // The test records the run's environment declares, when it is a
             // test environment: the policy engine is told whether every
             // record of the run is one of them (decision 0145). Only a
@@ -528,6 +532,18 @@ impl ControlPort for InProcessControl {
                 run: Some(run),
                 diff_hash: Some(diff),
             };
+            // The autonomy level a person granted is one more fact of the
+            // decision (spec section 227): the grants in force, the call's
+            // scope, the limits, and the counts of writes that ran without a
+            // person, all read in the transaction that decides.
+            let facts = self.kernel.autonomy_facts()?;
+            let mut call = a2m_policy::AutonomyCall::of(&request);
+            call.project = self
+                .caller
+                .project
+                .as_deref()
+                .and_then(crate::autonomy::project_name);
+            let workspace = self.run.workspace;
             // One transaction: the question "may this write proceed without
             // a person" is decided and recorded; then either that decision
             // or a person's approval, marked used here, clears the run, and
@@ -547,13 +563,32 @@ impl ControlPort for InProcessControl {
                     request.context.test_records = test_keys.as_ref().is_some_and(|keys| {
                         !records.is_empty() && records.iter().all(|row| keys.contains(&row.key))
                     });
-                    let decision = policy.decide(tx, &request);
+                    let planned = u32::try_from(records.len()).unwrap_or(u32::MAX);
+                    // A grant that cannot be weighed stops the write: the
+                    // level is never decided with part of it unknown.
+                    let fact = match facts.fact(tx, &call, pipeline.then_some(planned)) {
+                        Ok(fact) => fact,
+                        Err(failure) => return Ok(Err(failure)),
+                    };
+                    let decision = policy.decide_with(tx, &request, &fact);
                     // A pre-approval begins a write only where the
                     // installation lets one: with `policy.pre_approval` off
                     // every write waits for a person, whatever rule the
-                    // set in force holds.
+                    // set in force holds. A level a person granted is not a
+                    // pre-approval rule, and that setting does not hold it
+                    // back; each write it lets run is counted for the
+                    // limits in the same transaction.
                     let pre_approved = decision.clearance();
-                    if pre_approval && let Some(clearance) = pre_approved {
+                    let by_autonomy = decision
+                        .rules
+                        .iter()
+                        .any(|rule| rule.as_str().starts_with("autonomy."));
+                    if let Some(clearance) = pre_approved
+                        && (pre_approval || by_autonomy)
+                    {
+                        if by_autonomy {
+                            crate::autonomy::count_write(tx, workspace, run, planned)?;
+                        }
                         tx.ledger().begin_writes(&fence, clearance)?;
                         return Ok(Ok((Clearance::Cleared, false)));
                     }
