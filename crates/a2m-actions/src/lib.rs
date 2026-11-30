@@ -19,6 +19,7 @@
 //! `docs/reference/technical-reference.md`: layers 1 to 6.
 
 mod acts;
+pub mod autonomy;
 mod bounds;
 mod catalog;
 pub mod codes;
@@ -106,6 +107,7 @@ mod tests {
     mod access;
     mod audit;
     mod authoring;
+    mod autonomy;
     mod components;
     mod drift;
     mod guard;

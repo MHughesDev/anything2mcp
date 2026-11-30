@@ -4,6 +4,7 @@
 mod access;
 mod admin;
 pub(crate) mod assertions;
+mod autonomy;
 pub(crate) mod build;
 pub(crate) mod canaries;
 pub(crate) mod captures;
@@ -146,6 +147,10 @@ pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
         "audit.query" => admin::audit_query,
         "secret.set" => admin::secret_set,
         "secret.request" => secrets::secret_request,
+        "autonomy.grant" => autonomy::autonomy_grant,
+        "autonomy.revoke" => autonomy::autonomy_revoke,
+        "autonomy.request" => autonomy::autonomy_request,
+        "autonomy.status" => autonomy::autonomy_status,
         "killswitch.set" => admin::killswitch_set,
         "session.status" => admin::session_status,
         "session.login" => sessions::session_login,

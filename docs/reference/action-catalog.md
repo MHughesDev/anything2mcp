@@ -118,6 +118,10 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 | `audit.query` | Read the audit log | Auditor | No | 6 |
 | `secret.set` | Store a secret from a prompt or standard input. A value through the MCP door, where an agent calls, is overwritten and refused, `secret_value_not_taken`, and nothing is stored; the command line, the REST route, and the SDK method of the person's own programs keep it, and a press on the page `secret.request` asks for carries the value beside the call (decision 0496) | Admin | No | 2 |
 | `secret.request` | Ask the caller's person to type a named secret on the engine's own page, as `secret.set` of that name, a person's act: takes no value and answers `needs_person` with the page's link; what the person types goes with their press to the vault, for them alone, and is registered with the redactor first (decision 0496) | Builder | build | 5 |
+| `autonomy.grant` | A person grants how much an agent may do without asking: a level at a scope, or one of the six presets, until an expiry (24 hours for `full` and 7 days for `trusted` by default). Completed only on the engine's page, by the person's press and presence prompt; called from a command or a tool, a person's at a terminal too, it answers `needs_person` with the page's link. The page shows every grant it makes in full ([decision 0505](../decisions/0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md)) | The person | No | AU |
+| `autonomy.revoke` | A person withdraws one grant they made; from then on it counts for nothing. A grant of the installation's `autonomy.toml` is refused, `autonomy_grant_of_file` | The person | No | AU |
+| `autonomy.request` | An agent asks its person for a level, with a reason: grants nothing and answers the link of the page of `autonomy.grant`. Refused by name when `autonomy.requests` is off or the level is above `autonomy.request_ceiling` | Any | No | AU |
+| `autonomy.status` | The level in force for a tool, or at each scope a grant names, the grant that set it with its source and expiry, why, and what a write of the tool would come to now; reads only | Any | No | AU |
 | `vault.rotate` | Rotate a key layer | Admin | No | 9, not built |
 | `delegation.grant`, `delegation.revoke`, `delegation.list` | A person lets an agent act for them, and withdraws it | The person | No | 7, not built |
 
@@ -146,6 +150,7 @@ Added with spec sections 203, 218, 220, and 402. Built with the stage of the [lo
 ## What is deliberately absent
 
 - No action approves a write or a publish on a local machine ([spec section 222](../spec/2-kernel/222-front-doors-and-the-local-engine.md)).
+- No action, command, route, setting, or variable completes an autonomy grant: only the person's press on the engine's page, or an administrator's `autonomy.toml` (decision 0505).
 - No action reads a secret back, and no action takes a secret's value from an agent at the MCP door: `secret.request` asks the person to type it on the engine's page (decision 0496).
 - No action runs as another person, and `session.end` cannot be used to enter a session.
 

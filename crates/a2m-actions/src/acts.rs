@@ -715,6 +715,13 @@ impl Kernel {
             let (details, secrets) = self.secret_lines(caller, &input).await?;
             return Ok((input, details, PublishShown::default(), secrets));
         }
+        if def.name.as_str() == "autonomy.grant" {
+            // Every grant the act makes is shown in full before the press:
+            // its level, what it allows, its scope, and how long it lasts
+            // (spec section 227, group 14).
+            let details = crate::autonomy::grant_lines(&input)?;
+            return Ok((input, details, PublishShown::default(), Vec::new()));
+        }
         if def.name.as_str() == "watch.confirm" {
             // What the person confirms is shown from the watch as the
             // store holds it (decision 0283); the input stays its

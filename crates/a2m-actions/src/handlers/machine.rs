@@ -285,6 +285,38 @@ handler!(
             presence.fix,
         ));
 
+        // The installation's `autonomy.toml`, when there is one: whether it
+        // granted anything, and, when the engine runs as the administrator,
+        // that an agent running as the administrator can write it (decision
+        // 0505, point 3).
+        let installed = &kernel.inner.autonomy;
+        if let Some(path) = &installed.path {
+            let (state, message, fix) = if let Some(refused) = &installed.refused {
+                (
+                    DoctorState::ConfigDrift,
+                    refused.message().to_owned(),
+                    refused.next_step().to_owned(),
+                )
+            } else if let Some(warning) = crate::autonomy::administrator_warning(installed) {
+                (
+                    DoctorState::ConfigDrift,
+                    warning,
+                    "Run the engine and the agent as an account that is not the administrator, so that only an administrator's file grants a level.".to_owned(),
+                )
+            } else {
+                (
+                    DoctorState::Healthy,
+                    format!(
+                        "{} grant(s) came from `{}`, which only an administrator can change.",
+                        installed.grants.len(),
+                        path.display()
+                    ),
+                    String::new(),
+                )
+            };
+            checks.push(check("autonomy", state, message, fix));
+        }
+
         // The providers.
         for provider in kernel.providers().listing() {
             let state = if provider.availability.is_ready() && provider.problems.is_empty() {

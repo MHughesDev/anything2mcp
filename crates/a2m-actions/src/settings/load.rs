@@ -165,6 +165,15 @@ pub struct Sources {
     /// become private once the product crate sets it that way too
     /// (decision 0273).
     pub installation_keeper: InstallationKeeper,
+    /// The installation's `autonomy.toml`, when there is one: the grants a
+    /// headless run is given (spec section 227, decision 0505). It is no
+    /// settings layer: no key of it is a setting, and the loader only
+    /// hands it on, with who may change it, to the kernel, which takes a
+    /// grant from it only where no account but an administrator can.
+    pub autonomy: Option<SourceFile>,
+    /// Who may change `autonomy`: checked by [`Sources::read`] as the
+    /// installation's settings file is; not checked by default.
+    pub autonomy_kept_by: InstallationKeeper,
     /// A site's own presets; each file's stem is the preset's name.
     pub presets: Vec<SourceFile>,
     /// The user's settings file.
@@ -216,6 +225,16 @@ impl Sources {
             }
             Err(_) => return Err(unreadable(&installation_path)),
         };
+        let autonomy_path = paths
+            .installation_config
+            .join(crate::autonomy::AUTONOMY_FILE_NAME);
+        let (autonomy, autonomy_kept_by) = match read_installation_file(&autonomy_path) {
+            Ok((text, keeper)) => (Some(SourceFile::new(&autonomy_path, text)), keeper),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                (None, InstallationKeeper::default())
+            }
+            Err(_) => return Err(unreadable(&autonomy_path)),
+        };
         let user = read_file(&paths.config.join(SETTINGS_FILE_NAME))?;
         let project = match project {
             Some(folder) => read_file(&folder.join(PROJECT_FILE_NAME))?,
@@ -239,6 +258,8 @@ impl Sources {
         Ok(Self {
             installation,
             installation_keeper,
+            autonomy,
+            autonomy_kept_by,
             presets,
             user,
             project,
@@ -273,6 +294,9 @@ impl Sources {
     #[doc(hidden)]
     #[must_use]
     pub fn with_installation_keeper_for_tests(mut self, keeper: InstallationKeeper) -> Self {
+        // The installation's folder is the administrator's, or not, as a
+        // whole: its `autonomy.toml` is taken as kept by the same keeper.
+        self.autonomy_kept_by = keeper.clone();
         self.installation_keeper = keeper;
         self
     }
@@ -388,9 +412,30 @@ impl Rule {
     }
 }
 
+/// The installation's `autonomy.toml` as the loader read it, with who may
+/// change it. The kernel parses it; the loader only hands it on.
+#[derive(Debug, Clone)]
+pub struct AutonomyFile {
+    /// Its path.
+    pub path: PathBuf,
+    /// Its text.
+    pub text: String,
+    keeper: InstallationKeeper,
+}
+
+impl AutonomyFile {
+    /// Why a grant may not be taken from the file, as the end of a
+    /// sentence; `None` when no account but an administrator can change it.
+    #[must_use]
+    pub fn why_not(&self) -> Option<String> {
+        self.keeper.why_not()
+    }
+}
+
 /// The effective settings, and where each value came from.
 #[derive(Debug, Clone)]
 pub struct Settings {
+    autonomy_file: Option<AutonomyFile>,
     entries: BTreeMap<String, Entry>,
     locks: Vec<String>,
     presets: Vec<PresetInfo>,
@@ -441,7 +486,20 @@ impl Settings {
     pub fn load_all(sources: &Sources) -> (Self, Vec<Failure>) {
         let mut loader = Loader::new(sources);
         loader.run(sources);
-        loader.finish(sources.project.as_ref().map(|file| file.path.clone()))
+        let (mut settings, problems) =
+            loader.finish(sources.project.as_ref().map(|file| file.path.clone()));
+        settings.autonomy_file = sources.autonomy.as_ref().map(|file| AutonomyFile {
+            path: file.path.clone(),
+            text: file.text.clone(),
+            keeper: sources.autonomy_kept_by.clone(),
+        });
+        (settings, problems)
+    }
+
+    /// The installation's `autonomy.toml`, when the sources held one.
+    #[must_use]
+    pub fn autonomy_file(&self) -> Option<&AutonomyFile> {
+        self.autonomy_file.as_ref()
     }
 
     /// The settings of the empty configuration: every default, the Solo
@@ -1065,6 +1123,21 @@ impl Loader {
     }
 
     fn apply(&mut self, raw: Raw, layer: Layer) {
+        // An autonomy level is a person's grant, never a setting: a key of
+        // the group `autonomy` that is not one of its declared settings is
+        // refused by name, whatever layer wrote it, and grants nothing
+        // (decision 0505, point 3).
+        if raw.key.starts_with("autonomy.") && self.rule(&raw.key).is_none() {
+            self.problems.push(invalid(
+                &raw.origin,
+                format!(
+                    "`{}` is not a setting: an autonomy level is never set in a settings file or a variable, and this one grants nothing",
+                    codes::shown(&raw.key)
+                ),
+                "Remove the key. A person grants a level on the engine's page, with `anything2mcp autonomy grant`; an agent asks for one with `autonomy.request`.".to_owned(),
+            ));
+            return;
+        }
         let Some(rule) = self.rule(&raw.key) else {
             let known: Vec<String> = self.entries.keys().cloned().collect();
             let near = codes::nearest(&raw.key, known.iter().map(String::as_str));
@@ -1260,6 +1333,7 @@ impl Loader {
             hasher.field(key, &entry.value.canonical_bytes());
         }
         let settings = Settings {
+            autonomy_file: None,
             entries: self.entries,
             locks: self.locks,
             presets: self.presets,

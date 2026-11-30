@@ -540,6 +540,87 @@ pub const SCHEMA: &[SettingDef] = &[
         ),
         Safer::Off,
     ),
+    // Autonomy (spec section 227, decision 0505). No level is a setting:
+    // a level is a person's grant. These keys only bound what an agent may
+    // ask for and how many writes a grant lets run unasked, and each is
+    // protected, so only an administrator's file loosens one.
+    protected(
+        def(
+            "autonomy.requests",
+            Kind::Bool,
+            B(true),
+            U,
+            NextStart,
+            "Whether an agent may ask its person for a level with `autonomy.request`.",
+        ),
+        Safer::Off,
+    ),
+    protected(
+        def(
+            "autonomy.request_ceiling",
+            Kind::Word(&["read-only", "dry-run", "ask", "trusted", "full"]),
+            T("full"),
+            U,
+            NextStart,
+            "The highest level `autonomy.request` may ask for.",
+        ),
+        Safer::Rank(&["read-only", "dry-run", "ask", "trusted", "full"]),
+    ),
+    protected(
+        def(
+            "autonomy.limits.writes_per_run",
+            COUNT,
+            N(100),
+            U,
+            NextStart,
+            "The most writes a grant lets run without a person while the engine runs, from its start; past it a write asks, as `autonomy.limits.at_limit` says.",
+        ),
+        Safer::Lower,
+    ),
+    protected(
+        def(
+            "autonomy.limits.writes_per_hour",
+            COUNT,
+            N(500),
+            U,
+            NextStart,
+            "The most writes a grant lets run without a person in one hour.",
+        ),
+        Safer::Lower,
+    ),
+    protected(
+        def(
+            "autonomy.limits.writes_per_day",
+            COUNT,
+            N(2_000),
+            U,
+            NextStart,
+            "The most writes a grant lets run without a person in one day.",
+        ),
+        Safer::Lower,
+    ),
+    protected(
+        def(
+            "autonomy.limits.records_per_pipeline",
+            COUNT,
+            N(100),
+            U,
+            NextStart,
+            "The most records one pipeline run may write without a person.",
+        ),
+        Safer::Lower,
+    ),
+    protected(
+        def(
+            "autonomy.limits.at_limit",
+            Kind::Word(&["stop", "ask", "drop_to_ask"]),
+            T("drop_to_ask"),
+            U,
+            NextStart,
+            "What a write past a limit becomes: refused (`stop`), or waiting for a person (`ask`, `drop_to_ask`).",
+        ),
+        Safer::Rank(&["stop", "ask", "drop_to_ask"]),
+    ),
     // Identity and sessions.
     not_built(
         def(
