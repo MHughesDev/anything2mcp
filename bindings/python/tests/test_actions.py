@@ -31,6 +31,11 @@ sys.modules["generate_actions"] = generator
 _spec.loader.exec_module(generator)
 
 DOCUMENT = json.loads((ROOT / "tools" / "openapi.json").read_text(encoding="utf-8"))
+SURFACE_FILE = ROOT.parent / "surface.json"
+SURFACE = generator.surface_of(SURFACE_FILE.read_text(encoding="utf-8"))
+#: The trimmed surface decision 0508 names: search, call, get a run, resume
+#: it, cancel it.
+TRIMMED = ["tool.search", "tool.call", "run.get", "run.resume", "run.cancel"]
 
 
 class Recorder(_actions.Actions):
@@ -43,7 +48,7 @@ class Recorder(_actions.Actions):
 
 class GeneratedModuleTests(unittest.TestCase):
     def test_the_committed_module_is_what_the_generator_writes(self) -> None:
-        written = generator.render(DOCUMENT)
+        written = generator.render(DOCUMENT, SURFACE)
         committed = (ROOT / "src" / "anything2mcp" / "_actions.py").read_text(encoding="utf-8")
         self.assertEqual(
             committed,
@@ -51,12 +56,45 @@ class GeneratedModuleTests(unittest.TestCase):
             "run `python3 tools/generate_actions.py` from bindings/python and commit the result",
         )
 
-    def test_every_action_of_the_document_has_a_method_on_the_client(self) -> None:
-        actions = [name for name, _ in generator.actions_of(DOCUMENT)]
-        self.assertEqual(list(_actions.ACTIONS), actions)
-        self.assertGreater(len(actions), 80)
-        for action in actions:
+    def test_the_client_has_a_method_for_each_action_of_the_surface_and_no_other(self) -> None:
+        # Decision 0508, point 6: the list is an input to the generator, so
+        # a regeneration cannot add the rest.
+        self.assertEqual(SURFACE, TRIMMED)
+        self.assertEqual(sorted(_actions.ACTIONS), sorted(TRIMMED))
+        for action in TRIMMED:
             self.assertTrue(callable(getattr(Client, action.replace(".", "_"))), action)
+        every = [name for name, _ in generator.actions_of(DOCUMENT)]
+        self.assertGreater(len(every), 80)
+        for action in every:
+            if action not in TRIMMED:
+                self.assertFalse(hasattr(Client, action.replace(".", "_")), action)
+        # The generic call stays.
+        self.assertTrue(callable(Client.call))
+
+    def test_check_fails_when_the_surface_and_the_module_differ(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as scratch:
+            fewer = Path(scratch) / "surface.json"
+            fewer.write_text(json.dumps({"actions": TRIMMED[:4]}), encoding="utf-8")
+            committed = ROOT / "src" / "anything2mcp" / "_actions.py"
+            self.assertEqual(generator.main(["--check", "--surface", str(SURFACE_FILE)]), 0)
+            self.assertEqual(generator.main(["--check", "--surface", str(fewer), "--out", str(committed)]), 1)
+
+    def test_a_surface_it_cannot_follow_stops_the_generator(self) -> None:
+        for text in ("{}", '{"actions": []}', '{"actions": ["tool"]}', '{"actions": ["tool.call", "tool.call"]}', "[]"):
+            with self.assertRaises(generator.GenerateError, msg=text):
+                generator.surface_of(text)
+        # An action the document gives no method is not left out quietly.
+        unbuilt = next(
+            item["post"]["x-action"]
+            for item in DOCUMENT["paths"].values()
+            if "post" in item and item["post"].get("x-sdk") is False
+        )
+        with self.assertRaises(generator.GenerateError):
+            generator.render(DOCUMENT, TRIMMED + [unbuilt])
+        with self.assertRaises(generator.GenerateError):
+            generator.render(DOCUMENT, TRIMMED + ["no_such.action"])
 
     def test_an_action_with_no_handler_has_no_method(self) -> None:
         # Decision 0437, point 5. Which actions are built is read where
@@ -81,7 +119,7 @@ class GeneratedModuleTests(unittest.TestCase):
         for action in unbuilt:
             self.assertNotIn(action, _actions.ACTIONS)
             self.assertFalse(hasattr(Client, action.replace(".", "_")), action)
-        self.assertEqual(set(_actions.ACTIONS), described & built)
+        self.assertTrue(set(_actions.ACTIONS) <= described & built)
 
     def test_the_generated_methods_are_keyword_only(self) -> None:
         for action in _actions.ACTIONS:
@@ -109,8 +147,8 @@ class MethodShapeTests(unittest.TestCase):
         recorder = Recorder()
         recorder.run_get(run_id="r1")
         self.assertEqual(recorder.sent[0], "run.get")
-        recorder.engine_status()
-        self.assertEqual(recorder.sent, ("engine.status", {}, None))
+        recorder.tool_search()
+        self.assertEqual(recorder.sent, ("tool.search", {}, None))
 
     def test_a_required_input_cannot_be_left_out(self) -> None:
         with self.assertRaises(TypeError):

@@ -212,6 +212,7 @@ def generated(root):
                 "name": source["name"],
                 "source": f"./{CLAUDE_CODE}",
                 "description": source["description"],
+                "version": workspace["version"],
             }],
         }),
         f"{CLAUDE_CODE}/.claude-plugin/plugin.json": as_json(common),

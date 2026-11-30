@@ -767,6 +767,12 @@ pub const SHORTCUTS: &[Shortcut] = &[
         steps: &[step("docs.get", Some("topic"))],
         options: &[],
     },
+    Shortcut {
+        word: "guide",
+        does: "The guidance the MCP server gives an agent: `instructions`, or one of its prompts by name, such as `wrap_a_system`, in the same words; `--toolset` names the toolset (`build` when left out), and `--arguments` gives a prompt's arguments as JSON.",
+        steps: &[step("docs.get", Some("topic"))],
+        options: &[],
+    },
 ];
 
 /// The process commands: they start a long-lived role and are not actions.

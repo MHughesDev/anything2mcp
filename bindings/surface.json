@@ -1,0 +1,4 @@
+{
+  "about": "The thin clients' typed surface (decision 0508, point 6): the actions the Python and Node generators write a typed method for, and no other. Every other action is reached through the generic call(action, input).",
+  "actions": ["tool.search", "tool.call", "run.get", "run.resume", "run.cancel"]
+}

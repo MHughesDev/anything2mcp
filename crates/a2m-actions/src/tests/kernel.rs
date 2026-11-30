@@ -940,6 +940,37 @@ async fn a_stopped_store_serves_status_and_nothing_else() {
     let text = guide["text"].as_str().unwrap();
     assert!(text.starts_with("# Approvals"), "{text}");
     assert!(text.contains("- `run.resume`: built."), "{text}");
+    // The MCP server's instructions and prompts are topics too, in the
+    // words it serves (decision 0508, point 4); only they take a toolset
+    // and arguments.
+    let page = world
+        .ok("docs.get", json!({"topic": "wrap_a_system"}))
+        .await;
+    let text = page["text"].as_str().unwrap();
+    assert!(text.contains("- Address: <address>"), "{text}");
+    assert!(text.contains("`build` toolset"), "{text}");
+    let topics = page["topics"].as_array().unwrap();
+    for topic in ["instructions", "wrap_a_system", "use_published_tools"] {
+        assert!(topics.contains(&json!(topic)), "{topic}");
+    }
+    let page = world
+        .ok(
+            "docs.get",
+            json!({"topic": "instructions", "toolset": "use"}),
+        )
+        .await;
+    assert!(page["text"].as_str().unwrap().contains("`use` toolset"));
+    for input in [
+        json!({"topic": "approvals", "toolset": "use"}),
+        json!({"topic": "instructions", "arguments": {"target": "example"}}),
+        json!({"topic": "add_a_write", "arguments": {"target": 7}}),
+        json!({"topic": "add_a_write", "arguments": {"target": "Not A Name"}}),
+    ] {
+        let response = world.call("docs.get", input.clone()).await;
+        let error = response.error.unwrap_or_else(|| panic!("{input} served"));
+        assert_eq!(error.code.as_str(), "schema_invalid", "{input}");
+        assert!(!error.message.contains("Not A Name"), "{input}");
+    }
 
     // Every action that needs the store refuses, with the reason.
     for (action, input) in [

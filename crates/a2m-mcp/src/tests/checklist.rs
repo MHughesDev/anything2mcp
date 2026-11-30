@@ -564,6 +564,29 @@ async fn a_list_holds_the_control_tools_and_the_pipelines_and_a_setting_widens_o
     for tool in ["a2m_action_search", "a2m_action_describe", "a2m_action_run"] {
         assert!(build.iter().any(|name| name == tool), "{tool}: {build:?}");
     }
+
+    // The `agent` toolset (decision 0508, point 5): its built-in tools,
+    // then published tools of every kind up to its own count.
+    let own: Vec<String> =
+        a2m_actions::mcp_tools(world.kernel.actions(), a2m_actions::BuiltInToolset::Agent)
+            .into_iter()
+            .map(|tool| tool.name)
+            .collect();
+    let agent = name_list(&names(world.service("agent", McpSettings::local())).await);
+    assert_eq!(agent[..own.len()], own[..], "{agent:?}");
+    let published = &agent[own.len()..];
+    assert!(published.len() <= 50, "{published:?}");
+    assert!(!published.iter().any(|name| name.starts_with("a2m_")));
+    assert!(published.iter().any(|name| name == ORDER_GET), "{agent:?}");
+    assert!(published.iter().any(|name| name == ORDER_FILL), "{agent:?}");
+    for most in [0, 1] {
+        let narrow = McpSettings {
+            agent_published_max: most,
+            ..McpSettings::local()
+        };
+        let narrowed = name_list(&names(world.service("agent", narrow)).await);
+        assert_eq!(narrowed, agent[..own.len() + most]);
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

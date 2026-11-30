@@ -250,6 +250,7 @@ The order of bindings is not a setting. It is the operation's, or each mode's ra
 | `mcp.revisions` | Revisions served | `["2026-07-28", "2025-11-25"]` | I | no |
 | `auth.callers.issuer`, `auth.callers.audience`, `auth.callers.api_keys` (not built) | The identity provider; API keys on or off | None; API keys off | I | no |
 | `tools.listed_limit` | Count of tools listed up front | 19 | U | no |
+| `tools.agent_published_max` | Count of published tools the `agent` toolset lists up front, after its built-in tools; the rest through `a2m_tool_search` and `a2m_tool_call` ([decision 0508](../../decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md)) | 50 | U | no |
 | `tools.full_listing` | Boolean, for clients with their own tool search | Off | U | no |
 | `tools.results` (not built) | `concise`, `detailed` | `concise` | U | no |
 | `tools.result_cap_bytes` | Bytes | A draft | U | no |

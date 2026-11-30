@@ -1,6 +1,6 @@
 ---
 name: use-published-tools
-description: Find and call the tools a person published with Anything2MCP over their own software. Use when the anything2mcp MCP server is connected in its use toolset and the task needs data from, or a change in, a system the person has wrapped.
+description: Find and call the tools a person published with Anything2MCP over their own software. Use when the anything2mcp MCP server is connected (its `agent` toolset, which the plugin starts, or its `use` toolset) and the task needs data from, or a change in, a system the person has wrapped.
 license: MIT
 ---
 

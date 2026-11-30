@@ -5210,7 +5210,8 @@
          "toolset": {
           "enum": [
            "use",
-           "build"
+           "build",
+           "agent"
           ]
          },
          "yes": {
@@ -7474,6 +7475,19 @@
        "schema": {
         "additionalProperties": false,
         "properties": {
+         "arguments": {
+          "additionalProperties": {},
+          "properties": {},
+          "required": [],
+          "type": "object"
+         },
+         "toolset": {
+          "enum": [
+           "use",
+           "build",
+           "agent"
+          ]
+         },
          "topic": {
           "type": "string"
          }

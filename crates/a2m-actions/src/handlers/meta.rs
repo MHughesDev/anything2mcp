@@ -1,13 +1,16 @@
 //! Reaching any action without listing it, and the built-in reference.
 
+use std::collections::BTreeMap;
+
 use a2m_core::{Failure, FailureCode};
 use serde_json::{Value as Json, json};
 
 use super::handler;
 use crate::codes;
-use crate::def::{ActionDef, Effect};
+use crate::def::{ActionDef, BuiltInToolset, Effect};
 use crate::dispatch::{ExitClass, Next, Output, Request};
 use crate::faces;
+use crate::prompts;
 
 fn words_match(def: &ActionDef, query: &str) -> bool {
     let hay = format!("{} {}", def.name, def.summary).to_lowercase();
@@ -270,6 +273,75 @@ fn guide_text(registry: &crate::registry::ActionRegistry, page: &str) -> String 
     text
 }
 
+/// The topic of the instructions the MCP server gives, for a toolset.
+const INSTRUCTIONS: &str = "instructions";
+
+/// The text of `instructions` or of a prompt, as the MCP server serves it
+/// for the toolset the call names, `build` when it names none (decision
+/// 0508, point 4). `None` for any other topic, which then takes neither
+/// `toolset` nor `arguments`.
+fn served_text(
+    registry: &crate::registry::ActionRegistry,
+    topic: Option<&str>,
+    call: &crate::dispatch::Call,
+) -> Result<Option<String>, Failure> {
+    let toolset = call.text("toolset");
+    let arguments = call.input.get("arguments");
+    let prompt = topic.and_then(prompts::prompt);
+    let served = topic == Some(INSTRUCTIONS) || prompt.is_some();
+    if !served {
+        if toolset.is_some() || arguments.is_some() {
+            return Err(codes::input(
+                codes::SCHEMA_INVALID,
+                "Only `instructions` and the prompts take `toolset` and `arguments`.",
+                "Leave `toolset` and `arguments` out, or ask for `instructions` or a prompt by name.",
+            ));
+        }
+        return Ok(None);
+    }
+    let toolset = match toolset {
+        None => BuiltInToolset::Build,
+        Some(name) => BuiltInToolset::parse(name).ok_or_else(|| {
+            codes::input(
+                codes::SCHEMA_INVALID,
+                "`toolset` names no built-in toolset.",
+                "Give `use`, `build`, or `agent`.",
+            )
+        })?,
+    };
+    let Some(prompt) = prompt else {
+        if arguments.is_some() {
+            return Err(codes::input(
+                codes::SCHEMA_INVALID,
+                "The instructions take no `arguments`.",
+                "Leave `arguments` out.",
+            ));
+        }
+        return Ok(Some(prompts::instructions(registry, toolset)));
+    };
+    let mut given = BTreeMap::new();
+    if let Some(arguments) = arguments {
+        let Some(map) = arguments.as_object() else {
+            return Err(codes::input(
+                codes::SCHEMA_INVALID,
+                "`arguments` is a map of the prompt's arguments.",
+                "Give `arguments` as an object whose values are text.",
+            ));
+        };
+        for (name, value) in map {
+            let Some(value) = value.as_str() else {
+                return Err(codes::input(
+                    codes::SCHEMA_INVALID,
+                    "Every value of `arguments` is text.",
+                    "Give each of the prompt's arguments as text.",
+                ));
+            };
+            given.insert(name.clone(), value.to_owned());
+        }
+    }
+    prompt.page(registry, toolset, &given).map(Some)
+}
+
 handler!(
     /// `docs.get`: a reference page: a guide, one of the topics above, or
     /// an action's page, generated from the registry. Offline, and only
@@ -277,9 +349,21 @@ handler!(
     docs_get,
     |kernel, call| {
         let mut topics: Vec<String> = guides().map(|(name, _)| name.to_owned()).collect();
+        topics.push(INSTRUCTIONS.to_owned());
+        topics.extend(
+            prompts::prompts()
+                .iter()
+                .map(|prompt| prompt.name.to_owned()),
+        );
         topics.extend(TOPICS.iter().map(|(name, _)| (*name).to_owned()));
         topics.extend(kernel.actions().iter().map(|def| def.name.to_string()));
-        let Some(topic) = call.text("topic") else {
+        let topic = call.text("topic");
+        if let Some(text) = served_text(kernel.actions(), topic, &call)? {
+            return Ok(Output::ok(
+                json!({"topic": topic.unwrap_or_default(), "text": text, "topics": topics}),
+            ));
+        }
+        let Some(topic) = topic else {
             return Ok(Output::ok(json!({
                 "topic": "",
                 "text": "Pass a topic. Start with `guidance`. Every action's name is a topic, and so are the guides and the other names listed here.",

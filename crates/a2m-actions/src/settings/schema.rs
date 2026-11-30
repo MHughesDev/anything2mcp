@@ -1359,6 +1359,14 @@ pub const SCHEMA: &[SettingDef] = &[
         "How many tools are listed up front.",
     ),
     def(
+        "tools.agent_published_max",
+        Kind::Int { min: 0, max: 200 },
+        N(50),
+        U,
+        NextStart,
+        "How many published tools the `agent` toolset lists up front, after its built-in tools.",
+    ),
+    def(
         "tools.full_listing",
         Kind::Bool,
         B(false),

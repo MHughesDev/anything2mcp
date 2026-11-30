@@ -985,4 +985,96 @@ mod tests {
         assert!(checked_name("Con").is_err());
         assert!(checked_name("../con").is_err());
     }
+
+    /// Decision 0506, point 2: no code path of the engine but
+    /// `client.connect` writes a client's configuration file. The writers
+    /// of this module are private to it, so no other module can call them;
+    /// the one that resolves a profile's file, and the one that sets an
+    /// entry in it, are called only from `client.connect`'s handler; and no
+    /// source file of any crate names a shipped profile's file, which is
+    /// known only as the profile's data. The behavioural half is the
+    /// product crate's test `client_files`.
+    #[test]
+    fn only_client_connect_reaches_a_client_configuration_file() {
+        let here = include_str!("client.rs");
+        let code = here.split("#[cfg(test)]").next().unwrap();
+        for writer in [
+            "fn write_whole(",
+            "fn set_entry(",
+            "fn set_json_entry(",
+            "fn set_toml_entry(",
+            "fn file_of(",
+        ] {
+            let at = code.find(writer).unwrap_or_else(|| panic!("{writer}"));
+            let line_start = code[..at].rfind('\n').map_or(0, |i| i + 1);
+            assert_eq!(
+                code[line_start..at].trim(),
+                "",
+                "`{writer}` is no longer private to this module"
+            );
+        }
+        let handler = code.find("    client_connect,\n").unwrap();
+        for called in ["= file_of(\n", "set_entry(&profile"] {
+            let calls: Vec<usize> = code.match_indices(called).map(|(at, _)| at).collect();
+            assert_eq!(calls.len(), 1, "{called}");
+            assert!(calls[0] > handler, "{called} is called outside the handler");
+        }
+        let writes: Vec<usize> = code
+            .match_indices("write_whole(file, ")
+            .map(|(at, _)| at)
+            .collect();
+        assert_eq!(
+            writes.len(),
+            2,
+            "write_whole is called {} times",
+            writes.len()
+        );
+        for at in writes {
+            let inside = code[..at].rfind("\nfn ").unwrap();
+            let owner = &code[inside + 4..];
+            assert!(
+                owner.starts_with("set_json_entry(") || owner.starts_with("set_toml_entry("),
+                "write_whole is called from {}",
+                &owner[..owner.find('(').unwrap()]
+            );
+        }
+        // Every shipped profile's files, as the profiles name them.
+        let mut files = Vec::new();
+        for (name, text) in SHIPPED {
+            let profile = parsed_profile(text, name, "shipped").unwrap();
+            for path in [profile.path.linux, profile.path.macos, profile.path.windows]
+                .into_iter()
+                .flatten()
+            {
+                files.push(path.trim_start_matches("~/").to_owned());
+            }
+        }
+        assert!(files.len() >= 9, "{files:?}");
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut sources = Vec::new();
+        let mut folders = vec![crates];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    if path.file_name().is_some_and(|name| name != "target") {
+                        folders.push(path);
+                    }
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    sources.push(path);
+                }
+            }
+        }
+        assert!(sources.len() > 100, "{}", sources.len());
+        for source in sources {
+            let text = std::fs::read_to_string(&source).unwrap();
+            for file in &files {
+                assert!(
+                    !text.contains(file.as_str()),
+                    "{} names the client file `{file}`",
+                    source.display()
+                );
+            }
+        }
+    }
 }

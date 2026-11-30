@@ -4,7 +4,7 @@
 //
 //   const { connect } = require("anything2mcp");
 //   const client = await connect({ project: "." });
-//   const status = await client.engineStatus();
+//   const status = await client.call("engine.status");
 //   console.log(status.ok, status.result);
 //   client.close();
 //

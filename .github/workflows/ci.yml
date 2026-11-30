@@ -405,6 +405,16 @@ jobs:
         run: python3 tools/agent_packages.py --check
       - name: Prove the agent-packages check fails on a stale, stray, or invalid file
         run: python3 tools/test_agent_packages.py
+      # One version source, the workspace's (decision 0508, point 7).
+      - name: Hold every version the product carries to the workspace's
+        run: python3 tools/versions.py --check
+      - name: Prove the version check fails on each kind of mismatch
+        run: python3 tools/test_versions.py
+      # The package pages open with the README's quickstart (decision 0508, point 8).
+      - name: Hold the package pages' opening to the README
+        run: python3 tools/package_pages.py --check
+      - name: Prove the package-pages check fails on a stale page
+        run: python3 tools/test_package_pages.py
 
   bindings:
     name: Wheel and npm packages on ${{ matrix.os }}

@@ -35,7 +35,7 @@ As built ([decision 0115](../../decisions/0115-the-mcp-endpoint-as-built-checks-
 /// One endpoint per toolset. Cheap to clone; no state between requests.
 pub struct McpService { /* Kernel, toolset, settings */ }
 impl McpService {
-    /// Refuses a toolset other than `use` and `build`, and settings with no revision.
+    /// Refuses a toolset other than `use`, `build`, and `agent`, and settings with no revision.
     /// A toolset a policy set defines is not served yet (decision 0340, point 5).
     pub fn new(kernel: Kernel, toolset: ToolsetName, settings: McpSettings) -> Result<Self, Failure>;
     pub fn toolset(&self) -> &ToolsetName;
@@ -57,6 +57,7 @@ pub struct McpSettings {
     pub revisions: Vec<Revision>,      // mcp.revisions; default 2026-07-28 and 2025-11-25
     pub listing: Listing,              // tools.full_listing: Default (pipelines), Full
     pub listed_max: usize,             // tools.listed_limit; a full listing stops at 200
+    pub agent_published_max: usize,    // tools.agent_published_max: the `agent` toolset's published tools, 50
     pub allowed_hosts: Vec<String>,    // the Host values served; loopback names by default
     pub max_request_bytes: usize,      // 4 MiB by default
 }
@@ -84,7 +85,7 @@ pub async fn stdio_proxy<U, R, W>(upstream: U, toolset: &ToolsetName, input: R, 
 
 The proxy is started by `stdio`, a process command of the product crate, which connects through `a2m-local` and wraps the link's `send` in a closure. The two role crates do not depend on each other. Client profiles are not built, so no type for them exists yet.
 
-**How the product crate composes it.** For each of `use` and `build`: `McpService::new(kernel.clone(), toolset, McpSettings::from_settings(kernel.settings())?)`, nested at `mcp_path(&toolset)` in the router the local channel serves. The mount puts the caller on each request: an `McpPeer` with the user the channel saw, or the `Caller` it already had the kernel check for the REST router. Beside the caller it puts the `ProjectFolder` the client end stated, when it stated one; the endpoint hands it to `Request::in_project_folder` with every dispatch, and nothing in a message can set it. `stdio` names the folder it was started in, or the one `--project` gives, on every request it carries. For `stdio`: `stdio_proxy(move |request| link.send(request), &toolset, stdin, stdout)`, and exit status 0 when it returns well.
+**How the product crate composes it.** For each of `use`, `build`, and `agent`: `McpService::new(kernel.clone(), toolset, McpSettings::from_settings(kernel.settings())?)`, nested at `mcp_path(&toolset)` in the router the local channel serves. The mount puts the caller on each request: an `McpPeer` with the user the channel saw, or the `Caller` it already had the kernel check for the REST router. Beside the caller it puts the `ProjectFolder` the client end stated, when it stated one; the endpoint hands it to `Request::in_project_folder` with every dispatch, and nothing in a message can set it. `stdio` names the folder it was started in, or the one `--project` gives, on every request it carries. For `stdio`: `stdio_proxy(move |request| link.send(request), &toolset, stdin, stdout)`, and exit status 0 when it returns well.
 
 ## Revisions
 
@@ -180,14 +181,15 @@ A toolset's list is the same for every caller connected to it; rights are checke
 | --- | --- | --- |
 | `use` | Actions whose `listed` names `use`; the toolset's pipelines | Every operation, through `a2m_tool_search` and `a2m_tool_call` |
 | `build` | Actions whose `listed` names `build`, as the registry gives them; the pipelines | Every action, through `a2m_action_search`, `a2m_action_describe`, `a2m_action_run` |
-| A named toolset on a server | Its members' pipelines and the `use` actions | Its operations, through search. Not built: the endpoint refuses any toolset but `use` and `build` |
+| `agent` | The twenty actions `BuiltInToolset::Agent` names; then published tools of every kind, operations and pipelines, up to `tools.agent_published_max` (decision 0508) | Published tools past that count, through `a2m_tool_search` and `a2m_tool_call`; every other action, through `a2m_action_run` |
+| A named toolset on a server | Its members' pipelines and the `use` actions | Its operations, through search. Not built: the endpoint refuses any toolset but `use`, `build`, and `agent` |
 
 - **Names.** An action `noun.verb` is listed as `a2m_<noun>_<verb>`. A target's tool keeps its published name, `{target}_{module}_{object}_{verb}`; its version appears in results, never in the name.
 - **Descriptions** are the published ones, or the action's summary. The first 240 characters are enough to choose. A published tool with no description is listed with its title.
 - **Where a list comes from.** It is built on each request: the registry's MCP faces, then the published tools, read through `tool.search` with `full`, twenty to a page, dispatched as the caller: one dispatch for each page, and one in all for a target of twenty tools or fewer. A page that the result size cap cut is asked for again at half the size. Nothing is kept between requests.
 - **Schemas.** The input schema in a list may be the compact form, provided every difference is exact or wider; today the full schema is listed. Output schemas are left out of the list; `tool.describe` returns them, with `x-anything2mcp-untrusted: true` on each output of the system's words.
 - **Annotations.** `readOnlyHint` for `read`; `destructiveHint` for `irreversible` and for writes without a key; `idempotentHint` from the key.
-- **Size.** A built-in toolset lists no more actions than its cap, twelve for `use` and fifteen for `build`; an action marked for it past the cap is reached through `a2m_action_run` (decisions [0094](../../decisions/0094-the-action-layers-interface-as-building-it-settled-it.md) and [0280](../../decisions/0280-the-use-toolset-lists-at-most-twelve-tools.md)). For target tools the cap is `tools.listed_limit`, which counts the built-in tools too; past it, pipelines beyond the cap move to search. The server instructions say that a tool that is not listed is found with `a2m_tool_search` and called with `a2m_tool_call`. The list's size in bytes is measured and budgeted (spec section 220 leaves the budget open).
+- **Size.** A built-in toolset lists no more actions than its cap, twelve for `use` and fifteen for `build`; an action marked for it past the cap is reached through `a2m_action_run` (decisions [0094](../../decisions/0094-the-action-layers-interface-as-building-it-settled-it.md) and [0280](../../decisions/0280-the-use-toolset-lists-at-most-twelve-tools.md)). For target tools the cap is `tools.listed_limit`, which counts the built-in tools too; past it, pipelines beyond the cap move to search. The `agent` toolset lists its twenty built-in tools and then up to `tools.agent_published_max` published tools, counted apart from them; a full listing stops at 200 there too. The server instructions say that a tool that is not listed is found with `a2m_tool_search` and called with `a2m_tool_call`. The list's size in bytes is measured and budgeted (spec section 220 leaves the budget open).
 - **Full listing** is a setting for clients with their own tool search. It lists every operation, and changes nothing about how calls are checked.
 
 ## Calls and results

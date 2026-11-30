@@ -191,7 +191,7 @@ class ClientTests(unittest.TestCase):
             self.assertFalse(lost.retry_safe)
             self.assertTrue(lost.fix.startswith("Do not make the call again"), lost.fix)
             self.assertNotIn("Run it again", lost.fix)
-            self.assertRegex(lost.fix, r"`run_list\(since=\d+, tool='example_orders_order_update'\)`")
+            self.assertRegex(lost.fix, r'`call\("run.list", \{"since": \d+, "tool": "example_orders_order_update"\}\)`')
             self.assertIn("one minute before the call", lost.fix)
             self.assertIn("what that run's `next` says", lost.fix)
             self.assertIn("pass an `idempotency_key` on a call that may write", lost.fix)
@@ -317,9 +317,9 @@ class RealEngineTests(unittest.TestCase):
                 self.assertTrue(status.ok, status.body)
                 self.assertEqual(status.exit_class, "succeeded")
                 self.assertEqual(status.action, "engine.status")
-                typed = client.engine_status()  # the generated method says the same
-                self.assertEqual(typed.action, "engine.status")
-                self.assertTrue(typed.ok, typed.body)
+                typed = client.run_get(run_id="r_0000000000000000000000000")  # a generated method
+                self.assertEqual(typed.action, "run.get")
+                self.assertEqual(typed.exit_class, "failed", typed.body)
                 unknown = client.call("no.such")
                 self.assertFalse(unknown.ok)
         finally:

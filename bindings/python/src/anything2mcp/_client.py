@@ -65,7 +65,8 @@ def _answer_lost(why: str, keyed: bool, action: str, input: Optional[Mapping[str
     else:
         tool = input.get("tool") if action == "tool.call" and input else None
         since = max(sent_at_ms - _LOST_MARGIN_MS, 0)
-        look = f"run_list(since={since}, tool={tool!r})" if isinstance(tool, str) else f"run_list(since={since})"
+        given = {"since": since, "tool": tool} if isinstance(tool, str) else {"since": since}
+        look = f'call("run.list", {json.dumps(given)})'
         fix = (
             "Do not make the call again: a second call may start a second run and write twice. "
             f"Find the run first with the run list, `{look}`, since one minute before the call, "

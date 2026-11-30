@@ -490,7 +490,7 @@ mod instruction_tests {
         let fields: Vec<&str> = def.input.fields.iter().map(|f| f.name.as_str()).collect();
         assert!(fields.contains(&"action"), "{fields:?}");
         assert!(fields.contains(&"input"), "{fields:?}");
-        for toolset in [BuiltInToolset::Use, BuiltInToolset::Build] {
+        for toolset in BuiltInToolset::ALL {
             let text = a2m_actions::instructions(&registry, toolset);
             let sentence = text
                 .lines()

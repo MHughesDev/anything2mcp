@@ -388,10 +388,14 @@ fn read_passphrase() -> Result<String, Failure> {
     Ok(text)
 }
 
-/// The toolset `stdio` was asked for: `use` unless `--toolset` names the
-/// other built-in one.
+/// The toolset `stdio` was asked for: `use` unless `--toolset` names
+/// another built-in one, `build` or `agent`.
 fn toolset_of(rest: &[String]) -> Result<ToolsetName, Failure> {
-    let usage = || format!("Run `{PROGRAM} stdio`, or `{PROGRAM} stdio --toolset build`.");
+    let usage = || {
+        format!(
+            "Run `{PROGRAM} stdio`, `{PROGRAM} stdio --toolset build`, or `{PROGRAM} stdio --toolset agent`."
+        )
+    };
     let mut chosen = BuiltInToolset::Use.as_str().to_owned();
     let mut words = rest.iter();
     while let Some(word) = words.next() {
@@ -411,9 +415,7 @@ fn toolset_of(rest: &[String]) -> Result<ToolsetName, Failure> {
         chosen =
             value.ok_or_else(|| malformed("`--toolset` needs a value.".to_owned(), usage()))?;
     }
-    let served = [BuiltInToolset::Use, BuiltInToolset::Build]
-        .iter()
-        .any(|toolset| toolset.as_str() == chosen);
+    let served = BuiltInToolset::parse(&chosen).is_some();
     if !served {
         return Err(malformed(
             format!(
@@ -559,8 +561,14 @@ mod tests {
     }
 
     #[test]
-    fn the_stdio_proxy_serves_the_two_built_in_toolsets_and_names_no_other() {
+    fn the_stdio_proxy_serves_the_three_built_in_toolsets_and_names_no_other() {
         assert_eq!(toolset_of(&[]).unwrap().as_str(), "use");
+        assert_eq!(
+            toolset_of(&words(&["--toolset", "agent"]))
+                .unwrap()
+                .as_str(),
+            "agent"
+        );
         assert_eq!(
             toolset_of(&words(&["--toolset", "build"]))
                 .unwrap()

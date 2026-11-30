@@ -121,24 +121,21 @@ impl McpService {
     ///
     /// # Errors
     ///
-    /// `input`/`mcp_not_served` for a toolset other than `use` and `build`,
-    /// which are the two this build lists, and for settings that name no
-    /// revision.
+    /// `input`/`mcp_not_served` for a toolset other than `use`, `build`,
+    /// and `agent`, which are the three this build lists, and for settings
+    /// that name no revision.
     pub fn new(
         kernel: Kernel,
         toolset: ToolsetName,
         settings: McpSettings,
     ) -> Result<Self, Failure> {
-        let builtin = [BuiltInToolset::Use, BuiltInToolset::Build]
-            .into_iter()
-            .find(|known| known.as_str() == toolset.as_str())
-            .ok_or_else(|| {
-                codes::input(
-                    codes::NOT_SERVED,
-                    format!("The toolset `{toolset}` is not served over MCP by this build."),
-                    "Serve `use` or `build`.",
-                )
-            })?;
+        let builtin = BuiltInToolset::parse(toolset.as_str()).ok_or_else(|| {
+            codes::input(
+                codes::NOT_SERVED,
+                format!("The toolset `{toolset}` is not served over MCP by this build."),
+                "Serve `use`, `build`, or `agent`.",
+            )
+        })?;
         Ok(Self {
             core: Arc::new(Core {
                 kernel,
