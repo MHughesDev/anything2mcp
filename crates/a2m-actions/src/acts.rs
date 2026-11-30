@@ -908,6 +908,16 @@ impl Kernel {
                 ),
             );
         }
+        // A grant of the installation's `autonomy.toml` while the engine
+        // runs as the administrator: the page says what `doctor.run` says,
+        // first, since such an agent could have written the file itself
+        // (decision 0505, point 3).
+        for (at, line) in crate::autonomy::publish_lines(&self.inner.autonomy)
+            .into_iter()
+            .enumerate()
+        {
+            details.insert(at, line);
+        }
         details.extend(gates.lines());
         Ok((input, details, shown, Vec::new()))
     }
