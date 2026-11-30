@@ -773,7 +773,7 @@ impl<'a> Compiler<'a> {
                     Stage::Validate,
                     &kind_doc.at,
                     format!(
-                        "The `{pack}` pack, which serves `{kind}` surfaces, is switched off by the setting `packs.enabled`."
+                        "The `{pack}` pack, which serves `{kind}` surfaces, is switched off: `packs.enabled` leaves it out, or `providers.disabled` names it."
                     ),
                     codes::switch_on(&[pack.as_str()]),
                 );

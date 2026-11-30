@@ -169,7 +169,7 @@ fn unknown_file(path: &RelPath, set: &CompilerSet) -> Diagnostic {
             Stage::Parse,
             &Place::start_of(path),
             format!(
-                "`{path}` is a file of the {named} pack, which the setting `packs.enabled` switched off."
+                "`{path}` is a file of the {named} pack, which is switched off: `packs.enabled` leaves it out, or `providers.disabled` names it."
             ),
             codes::switch_on(&names),
         );

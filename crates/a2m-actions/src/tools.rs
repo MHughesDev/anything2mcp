@@ -290,10 +290,10 @@ fn pack_disabled(target: &TargetName, pack: &str) -> Failure {
     codes::policy(
         codes::PACK_DISABLED,
         format!(
-            "The tools of the target `{target}` need the pack `{pack}`, which the setting `packs.enabled` switched off."
+            "The tools of the target `{target}` need the pack `{pack}`, which is switched off: `packs.enabled` leaves it out, or `providers.disabled` names it."
         ),
         format!(
-            "Add `{pack}` to the setting `packs.enabled` (`anything2mcp setup` writes it), or remove that setting so that every pack this build has is on, then start the engine again."
+            "Add `{pack}` to the setting `packs.enabled` (`anything2mcp setup` writes it), or remove that setting so that every pack this build has is on; take it out of `providers.disabled` where that names it; then start the engine again."
         ),
     )
 }

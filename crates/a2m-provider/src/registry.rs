@@ -319,7 +319,7 @@ impl RegistryBuilder {
         if self.settings.disabled.contains(&name) {
             pending.availability = Availability::NotEnabled;
             pending.fix = format!(
-                "Switch it on: add `{name}` to the setting `packs.enabled`, or remove that setting, so that every pack this build has is on."
+                "Switch it on: add `{name}` to the setting `packs.enabled`, or remove that setting so that every pack this build has is on; and take it out of `providers.disabled` where that names it."
             );
             self.pending.push(pending);
             return;

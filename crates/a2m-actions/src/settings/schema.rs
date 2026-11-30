@@ -1463,6 +1463,14 @@ pub const SCHEMA: &[SettingDef] = &[
     ),
     // Providers, packs, and plug-ins.
     def(
+        "providers.disabled",
+        Kind::List,
+        L(&[]),
+        I,
+        NextStart,
+        "First-party packs switched off, by name: the form of release 0.1.0, kept beside `packs.enabled`. A pack either one leaves off is off.",
+    ),
+    def(
         "packs.enabled",
         Kind::List,
         // The loader puts every pack of the build here (decision 0509).
@@ -1500,7 +1508,7 @@ pub const SCHEMA: &[SettingDef] = &[
             ),
             Safer::Fewer,
         ),
-        "Every first-party pack `packs.enabled` names is on; no optional provider exists.",
+        "Every first-party pack is on that `packs.enabled` names and `providers.disabled` does not; no optional provider exists.",
         "plug-ins, roadmap package F3",
     ),
     def(

@@ -10,7 +10,8 @@
 //! it, never as a name nobody knows.
 //!
 //! Whether a pack that is compiled in is enabled is the setting
-//! `packs.enabled`, every pack of the build by default, from which the
+//! `packs.enabled`, every pack of the build by default, and
+//! `providers.disabled`, the form of release 0.1.0, from which the
 //! settings give the registry builder the packs switched off: such a pack
 //! is listed as not enabled and registers nothing (decision 0509).
 //!
@@ -175,7 +176,10 @@ pub(crate) fn check_settings(settings: &Settings) -> Result<(), Failure> {
         if entry.layer == Layer::Default {
             continue;
         }
-        let named: Vec<String> = if matches!(key, PACKS_ENABLED | "providers.enabled") {
+        let named: Vec<String> = if matches!(
+            key,
+            PACKS_ENABLED | "providers.disabled" | "providers.enabled"
+        ) {
             settings.list(key)
         } else if key.starts_with("providers.mode.") {
             settings.text(key).map(str::to_owned).into_iter().collect()

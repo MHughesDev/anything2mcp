@@ -622,11 +622,17 @@ impl Settings {
     /// more and fills in the defaults.
     ///
     /// A pack is switched off when a layer set `packs.enabled` and left it
-    /// out; with only the default, every pack is on, whichever packs the
-    /// loader was given (decision 0509).
+    /// out, or `providers.disabled`, the form of release 0.1.0, names it;
+    /// with only the defaults, every pack is on, whichever packs the loader
+    /// was given (decision 0509).
     #[must_use]
     pub fn provider_settings(&self) -> ProviderSettings {
         let mut out = ProviderSettings::default();
+        for name in self.list("providers.disabled") {
+            if let Ok(name) = ProviderName::new(&name) {
+                out.disabled.insert(name);
+            }
+        }
         if let Some(entry) = self.entry(PACKS_ENABLED)
             && entry.layer != Layer::Default
         {

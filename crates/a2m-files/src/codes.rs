@@ -43,7 +43,7 @@ kernel_codes! {
     OPEN_QUESTION = "open_question": "No open question from the drafter is left in a file.",
     UNKNOWN_SURFACE_KIND = "unknown_surface_kind": "A surface's kind is one an enabled pack registered.",
     PACK_NOT_BUILT = "pack_not_built": "A surface's kind, or a file's folder, is not one of a pack this build was made without.",
-    PACK_DISABLED = "pack_disabled": "A surface's kind, or a file's folder, is not one of a pack the setting `packs.enabled` switched off.",
+    PACK_DISABLED = "pack_disabled": "A surface's kind, or a file's folder, is not one of a pack the settings switched off (`packs.enabled`, `providers.disabled`).",
     UNKNOWN_CONTROL = "unknown_control": "A control is one an enabled pack registered.",
     PROGRAM_INVALID = "program_invalid": "A program a surface declares is named by an absolute path, and its digest is a digest.",
     // Stage 3: resolve.
@@ -146,7 +146,7 @@ pub(crate) fn switch_on(packs: &[&str]) -> String {
         .collect::<Vec<_>>()
         .join(" or ");
     format!(
-        "Switch the {named} pack on: add it to the setting `packs.enabled` (`anything2mcp setup` writes it), or remove that setting, so that every pack this build has is on."
+        "Switch the {named} pack on: add it to the setting `packs.enabled` (`anything2mcp setup` writes it), or remove that setting so that every pack this build has is on; and take it out of `providers.disabled` where that names it."
     )
 }
 
