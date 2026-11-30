@@ -544,6 +544,7 @@ impl ControlPort for InProcessControl {
                 .as_deref()
                 .and_then(crate::autonomy::project_name);
             let workspace = self.run.workspace;
+            let principal = self.caller.principal.id.to_string();
             // One transaction: the question "may this write proceed without
             // a person" is decided and recorded; then either that decision
             // or a person's approval, marked used here, clears the run, and
@@ -588,6 +589,22 @@ impl ControlPort for InProcessControl {
                     {
                         if by_autonomy {
                             crate::autonomy::count_write(tx, workspace, run, planned)?;
+                            // A write no person approved is in the audit
+                            // log, with the level and the grant that let
+                            // it run, written with the clearance itself.
+                            tx.audit().append(&a2m_ledger::AuditEntry {
+                                workspace,
+                                actor: principal.clone(),
+                                action: "autonomy.write".to_owned(),
+                                subject: run.to_string(),
+                                detail: json!({
+                                    "level": fact.effective.level.as_str(),
+                                    "grant": fact.effective.grant.map(|grant| grant.to_string()),
+                                    "decision": decision.id.to_string(),
+                                    "records": planned,
+                                })
+                                .to_string(),
+                            })?;
                         }
                         tx.ledger().begin_writes(&fence, clearance)?;
                         return Ok(Ok((Clearance::Cleared, false)));

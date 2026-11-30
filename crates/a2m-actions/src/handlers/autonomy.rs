@@ -96,6 +96,20 @@ handler!(
                     };
                     grant.check()?;
                     grants::insert(tx, workspace, &grant, asked.preset)?;
+                    // The grant joins the audit log in the transaction
+                    // that stores it.
+                    tx.audit().append(&a2m_ledger::AuditEntry {
+                        workspace,
+                        actor: person.to_string(),
+                        action: "autonomy.grant".to_owned(),
+                        subject: grant.id.to_string(),
+                        detail: json!({
+                            "level": grant.level.as_str(),
+                            "scope": scope_text(&grant.scope),
+                            "expires_at": grant.expires_at.map(Timestamp::as_unix_millis),
+                        })
+                        .to_string(),
+                    })?;
                     made.push(grant_json(&grant, asked.preset, None));
                 }
                 Ok(made)
@@ -147,7 +161,17 @@ handler!(
                 if !own {
                     return Ok(None);
                 }
-                grants::revoke(tx, workspace, id, person).map(Some)
+                let revoked = grants::revoke(tx, workspace, id, person)?;
+                if revoked {
+                    tx.audit().append(&a2m_ledger::AuditEntry {
+                        workspace,
+                        actor: person.to_string(),
+                        action: "autonomy.revoke".to_owned(),
+                        subject: id.to_string(),
+                        detail: "{}".to_owned(),
+                    })?;
+                }
+                Ok(Some(revoked))
             })
             .await?;
         match revoked {

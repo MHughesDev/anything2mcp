@@ -637,3 +637,233 @@ async fn an_installation_file_another_account_can_change_is_refused_by_name_and_
         .await;
     }
 }
+
+// Part 6: what stays on under `full` (decision 0505, point 6).
+
+impl World {
+    async fn audited_actions(&self) -> Vec<(String, String)> {
+        let person = Caller::new(self.caller.principal.clone(), FrontDoor::Command, false);
+        let log = self
+            .kernel
+            .dispatch(Request::new("audit.query", json!({"limit": 1000}), person))
+            .await;
+        assert!(log.ok, "{:?}", log.error);
+        log.result.unwrap()["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| {
+                (
+                    entry["action"].as_str().unwrap().to_owned(),
+                    entry["subject"].as_str().unwrap_or_default().to_owned(),
+                )
+            })
+            .collect()
+    }
+}
+
+fn run_id_of(response: &Response) -> String {
+    response.result.as_ref().unwrap()["run_id"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn under_full_the_kill_switch_still_stops_a_write_before_it_is_sent() {
+    let world = World::ready().await;
+    world
+        .grant_directly(AutonomyLevel::Full, AutonomyScope::Default, Some(24 * HOUR))
+        .await;
+    let person = Caller::new(world.caller.principal.clone(), FrontDoor::Command, false);
+    let set = world
+        .kernel
+        .dispatch(Request::new(
+            "killswitch.set",
+            json!({"scope": "everything", "on": true}),
+            person,
+        ))
+        .await;
+    assert!(set.ok, "{set:?}");
+    let stopped = world.upsert("L-500", 1).await;
+    assert!(!stopped.ok);
+    assert_eq!(
+        stopped.error.as_ref().unwrap().code,
+        "kill_switch_on",
+        "{stopped:?}"
+    );
+    assert_eq!(world.app.write_count("A-102", "L-500").await.unwrap(), 0);
+    assert_eq!(world.counted_writes().await, 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn under_full_a_lost_answer_is_reconciled_before_anything_is_sent_again() {
+    let world = World::ready().await;
+    world
+        .grant_directly(AutonomyLevel::Full, AutonomyScope::Default, Some(24 * HOUR))
+        .await;
+    {
+        let hooks = std::sync::Arc::clone(&world.hooks);
+        let once = std::sync::atomic::AtomicBool::new(false);
+        world.hooks.on_step(move |kind| {
+            if kind == "put_item" && !once.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                hooks
+                    .lose_answer
+                    .store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+        });
+    }
+    let lost = world.upsert("L-501", 3).await;
+    assert_eq!(status(&lost), "stopped", "{lost:?}");
+    // The stand took the write once; nothing was sent again.
+    assert_eq!(world.app.write_count("A-102", "L-501").await.unwrap(), 1);
+    let resumed = world
+        .call("run.resume", json!({"run_id": run_id_of(&lost)}))
+        .await;
+    assert_eq!(status(&resumed), "completed", "{resumed:?}");
+    // The resume read the record back and found it written: the stand
+    // still holds one write, and the ledger says it was verified.
+    assert_eq!(world.app.write_count("A-102", "L-501").await.unwrap(), 1);
+    // One intent, before the lost answer; the resume read the record
+    // back before anything else, and sent nothing.
+    let kinds = world.kinds_of(&resumed).await;
+    assert_eq!(
+        kinds.iter().filter(|kind| *kind == "intent").count(),
+        1,
+        "{kinds:?}"
+    );
+    let lost_at = kinds.iter().position(|kind| kind == "failed").unwrap();
+    let read_at = kinds
+        .iter()
+        .position(|kind| kind == "reconcile_read")
+        .unwrap();
+    assert!(lost_at < read_at, "{kinds:?}");
+    assert!(
+        !kinds[lost_at..].iter().any(|kind| kind == "acted"),
+        "{kinds:?}"
+    );
+    assert!(world.surface.approvals.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn under_full_the_audit_log_has_the_write_and_the_grant() {
+    let world = World::ready().await;
+    *world.surface.pages.lock().unwrap() = true;
+    let asked = world
+        .call(
+            "autonomy.request",
+            json!({"level": "full", "reason": "audit"}),
+        )
+        .await;
+    assert_eq!(asked.exit, ExitClass::PersonNeeded);
+    let pressed = world.press_newest_act().await;
+    let grant = pressed.result.as_ref().unwrap()["grants"][0]["grant"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let done = world.upsert("L-502", 1).await;
+    assert!(done.ok, "{done:?}");
+    let audited = world.audited_actions().await;
+    assert!(
+        audited.contains(&("autonomy.grant".to_owned(), grant)),
+        "{audited:?}"
+    );
+    assert!(
+        audited.contains(&("autonomy.write".to_owned(), run_id_of(&done))),
+        "{audited:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn under_full_a_planted_secret_appears_in_no_result() {
+    let world = World::ready().await;
+    world
+        .grant_directly(AutonomyLevel::Full, AutonomyScope::Default, Some(24 * HOUR))
+        .await;
+    // The stand answers with a value the vault released as a secret: the
+    // customer's name of one order.
+    let secret = "Example Customer One";
+    let stored = world
+        .as_person(
+            "secret.set",
+            json!({"name": "example_password", "value": secret}),
+        )
+        .await;
+    assert!(stored.ok, "{:?}", stored.error);
+    let done = world.upsert("L-503", 1).await;
+    assert!(done.ok, "{done:?}");
+    let run = run_id_of(&done);
+    let read = world
+        .call(
+            "tool.call",
+            json!({"tool": super::kernel::engine::ORDER_GET, "input": {"order_id": "A-100"}}),
+        )
+        .await;
+    assert!(read.ok, "{read:?}");
+    let read_run = run_id_of(&read);
+    for response in [
+        done,
+        read,
+        world.call("trace.show", json!({"run_id": read_run})).await,
+        world.call("run.get", json!({"run_id": run})).await,
+        world.call("trace.show", json!({"run_id": run})).await,
+        world
+            .call("autonomy.status", json!({"tool": ITEM_UPSERT}))
+            .await,
+    ] {
+        let text = response.to_json().to_string();
+        assert!(!text.contains(secret), "{text}");
+    }
+}
+
+// Part 8: a `full` grant expires, and a limit drops the rest of a run of
+// the engine back to `ask`.
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_full_grant_that_expires_leaves_the_next_write_asking() {
+    let world = World::ready().await;
+    world
+        .grant_directly(AutonomyLevel::Full, AutonomyScope::Default, Some(HOUR))
+        .await;
+    let before = world.upsert("L-510", 1).await;
+    assert!(before.ok, "{before:?}");
+    assert_eq!(world.app.write_count("A-102", "L-510").await.unwrap(), 1);
+    world.clock.advance(std::time::Duration::from_millis(
+        u64::try_from(HOUR).unwrap(),
+    ));
+    assert_eq!(world.level_of_upsert().await.0, "ask");
+    let after = world.upsert("L-511", 1).await;
+    assert_eq!(after.exit, ExitClass::PersonNeeded, "{after:?}");
+    assert_eq!(world.app.write_count("A-102", "L-511").await.unwrap(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_limit_on_writes_per_run_drops_the_rest_back_to_ask() {
+    let settings = a2m_actions::Settings::load(&a2m_actions::Sources {
+        user: Some(a2m_actions::settings::SourceFile::new(
+            "settings.toml",
+            "[autonomy.limits]\nwrites_per_run = 2\n",
+        )),
+        ..a2m_actions::Sources::none()
+    })
+    .unwrap();
+    let world = World::ready_with(super::kernel::Options::with_settings(settings)).await;
+    world
+        .grant_directly(AutonomyLevel::Full, AutonomyScope::Default, Some(24 * HOUR))
+        .await;
+    for item in ["L-520", "L-521"] {
+        let done = world.upsert(item, 1).await;
+        assert!(done.ok, "{item}: {done:?}");
+        assert_eq!(world.app.write_count("A-102", item).await.unwrap(), 1);
+    }
+    let (level, entry) = world.level_of_upsert().await;
+    assert_eq!(level, "full");
+    assert_eq!(entry["call"], "ask", "{entry}");
+    assert_eq!(entry["limit"], "writes_per_run", "{entry}");
+    for item in ["L-522", "L-523"] {
+        let asks = world.upsert(item, 1).await;
+        assert_eq!(asks.exit, ExitClass::PersonNeeded, "{item}: {asks:?}");
+        assert_eq!(world.app.write_count("A-102", item).await.unwrap(), 0);
+    }
+    assert_eq!(world.counted_writes().await, 2);
+}
