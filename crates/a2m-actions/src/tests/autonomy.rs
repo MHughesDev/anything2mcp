@@ -867,3 +867,88 @@ async fn a_limit_on_writes_per_run_drops_the_rest_back_to_ask() {
     }
     assert_eq!(world.counted_writes().await, 2);
 }
+
+// Part 9: a headless run's grants from an administrator's `autonomy.toml`.
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_administrators_ci_headless_file_lets_a_test_write_run_and_is_named_when_run_as_the_administrator()
+ {
+    let settings = a2m_actions::Settings::load(&a2m_actions::Sources {
+        autonomy: Some(a2m_actions::settings::SourceFile::new(
+            "autonomy.toml",
+            "[[grant]]\npreset = \"ci-headless\"\n",
+        )),
+        autonomy_kept_by: a2m_actions::settings::InstallationKeeper::Administrator,
+        ..a2m_actions::Sources::none()
+    })
+    .unwrap();
+    let world = World::ready_with(super::kernel::Options::with_settings(settings)).await;
+    let (level, entry) = world.level_of_upsert().await;
+    assert_eq!(level, "trusted", "{entry}");
+    assert_eq!(entry["source"], "installation_file");
+    // A reversible write in `test` runs without a person; the stand has it.
+    let done = world.upsert("L-530", 1).await;
+    assert!(done.ok, "{done:?}");
+    assert_eq!(world.app.write_count("A-102", "L-530").await.unwrap(), 1);
+    // No action revokes a grant of the file.
+    let grant = entry["grant"].as_str().unwrap().to_owned();
+    let refused = world
+        .as_person("autonomy.revoke", json!({"grant": grant}))
+        .await;
+    assert_eq!(refused.error.unwrap().code, "autonomy_grant_of_file");
+    // Run as the administrator, the status and the doctor say that an
+    // agent running as the administrator can write the file.
+    let status = world.ok("autonomy.status", json!({})).await;
+    let doctor = world.ok("doctor.run", json!({})).await;
+    let check = doctor["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|check| check["check"] == "autonomy")
+        .cloned()
+        .unwrap();
+    if a2m_actions::settings::runs_as_administrator() == Some(true) {
+        assert!(
+            status["file"]["warning"]
+                .as_str()
+                .unwrap()
+                .contains("an agent running as the administrator can write this file"),
+            "{status}"
+        );
+        assert_eq!(check["state"], "config_drift", "{check}");
+    } else {
+        assert_eq!(status["file"].get("warning"), None, "{status}");
+        assert_eq!(check["state"], "healthy", "{check}");
+    }
+}
+
+#[test]
+fn a_file_grant_longer_than_its_levels_default_or_of_an_unknown_key_grants_nothing() {
+    for text in [
+        "[[grant]]\nlevel = \"full\"\nlasts_minutes = 1500\n",
+        "[[grant]]\nlevel = \"full\"\nwhen = \"always\"\n",
+        "[[grant]]\nlevel = \"full\"\ntarget = \"example\"\nenvironment = \"test\"\n",
+        "level = \"full\"\n",
+    ] {
+        let settings = a2m_actions::Settings::load(&a2m_actions::Sources {
+            autonomy: Some(a2m_actions::settings::SourceFile::new(
+                "autonomy.toml",
+                text,
+            )),
+            autonomy_kept_by: a2m_actions::settings::InstallationKeeper::Administrator,
+            ..a2m_actions::Sources::none()
+        })
+        .unwrap();
+        let installed = crate::autonomy::Installed::of(
+            &settings,
+            a2m_core::PrincipalId::from_bytes([1; 16]),
+            Timestamp::from_unix_millis(super::kernel::engine::START),
+        );
+        assert!(installed.grants.is_empty(), "{text}");
+        assert_eq!(
+            installed.refused.unwrap().code().as_str(),
+            "autonomy_file_refused",
+            "{text}"
+        );
+    }
+}

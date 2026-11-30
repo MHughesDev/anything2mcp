@@ -701,6 +701,9 @@ impl Pack for StandPack {
 /// with a page for it does.
 #[derive(Default)]
 struct Present {
+    /// A machine with no desktop and no presence prompt, as a cloud
+    /// agent's container is (decision 0507).
+    no_desktop: Mutex<bool>,
     desk: Mutex<Option<Arc<ApprovalDesk>>>,
     asked: Mutex<Vec<String>>,
     pages: Mutex<bool>,
@@ -759,8 +762,32 @@ impl PersonSurface for Present {
         })
     }
 
+    fn presence(&self) -> BoxFuture<'_, a2m_actions::PresenceReport> {
+        Box::pin(async move {
+            if *self.no_desktop.lock().unwrap() {
+                a2m_actions::PresenceReport {
+                    kind: a2m_actions::PresenceReport::NOT_AVAILABLE,
+                    reason: "no_graphical_session",
+                    message: "No desktop session: no presence prompt can be raised here."
+                        .to_owned(),
+                    fix: "Run the engine on the person's own machine.".to_owned(),
+                }
+            } else {
+                a2m_actions::PresenceReport::unknown()
+            }
+        })
+    }
+
     fn confirm_presence(&self, ask: PresenceAsk) -> BoxFuture<'_, Result<PresenceProof, Failure>> {
         Box::pin(async move {
+            if *self.no_desktop.lock().unwrap() {
+                return Err(Failure::new(
+                    a2m_core::FailureClass::Policy,
+                    a2m_policy::PRESENCE_REQUIRED,
+                    "No desktop session: no presence prompt.",
+                    "Run it on the person's own machine.",
+                ));
+            }
             self.asked.lock().unwrap().push(ask.action.to_string());
             Ok(PresenceProof::new(
                 PresenceCheck::OsPrompt,
@@ -827,14 +854,26 @@ fn example_project() -> Folder {
 
 impl World {
     async fn open() -> Self {
+        Self::open_with(None).await
+    }
+
+    /// The same, with the installation's `autonomy.toml` holding `autonomy`
+    /// and kept by an administrator, as a headless run's installation
+    /// would be.
+    async fn open_with(autonomy: Option<&str>) -> Self {
         let folder = Folder::new("actions-build");
-        let settings = Settings::load(
-            &a2m_actions::Sources::none()
-                .with_pack_manifest(MANIFEST)
-                .unwrap()
-                .with_flag("packs.stand.page_budget", "8"),
-        )
-        .unwrap();
+        let mut sources = a2m_actions::Sources::none()
+            .with_pack_manifest(MANIFEST)
+            .unwrap()
+            .with_flag("packs.stand.page_budget", "8");
+        if let Some(text) = autonomy {
+            sources.autonomy = Some(a2m_actions::settings::SourceFile::new(
+                "autonomy.toml",
+                text,
+            ));
+            sources.autonomy_kept_by = a2m_actions::settings::InstallationKeeper::Administrator;
+        }
+        let settings = Settings::load(&sources).unwrap();
         let clock = Arc::new(ManualClock::starting_at(Timestamp::from_unix_millis(
             1_800_000_000_000,
         )));
@@ -4712,5 +4751,89 @@ async fn an_agent_hands_over_no_secret_and_carries_out_no_persons_act() {
     );
     let found = world.call(&world.person, "tool.search", json!({})).await;
     assert_eq!(found.result.unwrap()["total"], 0);
+    world.kernel.close(CloseReason::Asked).await;
+}
+
+/// Decision 0507, point 5 (roadmap CA2): in a cloud agent's container,
+/// with no desktop, no presence prompt, and no grant, a publish waits for a
+/// person nobody can be, and the doctor says the prompt is missing; with a
+/// grant of `full` for the target from an administrator's `autonomy.toml`
+/// beside the `ci-headless` preset, the agent's publish runs at the granted
+/// level, its gates passing, and its tools are found.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn in_a_container_a_publish_needs_a_person_unless_an_administrators_file_grants_full() {
+    let world = World::open().await;
+    *world.surface.no_desktop.lock().unwrap() = true;
+    let agent = Caller::new(world.person.principal.clone(), FrontDoor::Mcp, true);
+    let asked = world
+        .call(&agent, "publish.request", json!({"target": "example"}))
+        .await;
+    assert_eq!(
+        asked.error.as_ref().unwrap().code,
+        "person_required",
+        "{asked:?}"
+    );
+    let nothing = world.call(&agent, "tool.search", json!({})).await;
+    assert_eq!(nothing.result.unwrap()["total"], 0);
+    // The person at the container's terminal has no prompt either.
+    let by_person = world
+        .call(
+            &world.person,
+            "version.publish",
+            json!({"target": "example"}),
+        )
+        .await;
+    assert_eq!(
+        by_person.error.as_ref().unwrap().code,
+        "presence_required",
+        "{by_person:?}"
+    );
+    let doctor = world.call(&world.person, "doctor.run", json!({})).await;
+    let doctor = doctor.result.unwrap();
+    assert_eq!(doctor["state"], "component_missing", "{doctor}");
+    world.kernel.close(CloseReason::Asked).await;
+
+    let world = World::open_with(Some(
+        "[[grant]]\npreset = \"ci-headless\"\n\n[[grant]]\nlevel = \"full\"\ntarget = \"example\"\nlasts_minutes = 60\n",
+    ))
+    .await;
+    *world.surface.no_desktop.lock().unwrap() = true;
+    let agent = Caller::new(world.person.principal.clone(), FrontDoor::Mcp, true);
+    let status = world.call(&agent, "autonomy.status", json!({})).await;
+    let status = status.result.unwrap();
+    let at = |scope: &str| {
+        status["effective"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["scope"] == scope)
+            .map(|entry| (entry["level"].clone(), entry["source"].clone()))
+    };
+    assert_eq!(
+        at("environment:test"),
+        Some((json!("trusted"), json!("installation_file"))),
+        "{status}"
+    );
+    assert_eq!(
+        at("target:example"),
+        Some((json!("full"), json!("installation_file"))),
+        "{status}"
+    );
+    assert_eq!(at("default").unwrap().0, "ask", "{status}");
+    let published = world
+        .call(&agent, "publish.request", json!({"target": "example"}))
+        .await;
+    assert!(published.ok, "{published:?}");
+    let result = published.result.unwrap();
+    assert_eq!(result["state"], "published", "{result}");
+    assert_eq!(result["autonomy"]["level"], "full", "{result}");
+    assert_eq!(result["version"], "1.0.0", "{result}");
+    assert!(world.surface.acts.lock().unwrap().is_empty());
+    let found = world
+        .call(&agent, "tool.search", json!({"target": "example"}))
+        .await;
+    assert!(found.result.unwrap()["total"].as_u64().unwrap() > 0);
+    let listed = world.call(&agent, "target.list", json!({})).await;
+    assert!(listed.result.unwrap().to_string().contains("\"1.0.0\""));
     world.kernel.close(CloseReason::Asked).await;
 }
