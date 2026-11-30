@@ -442,6 +442,12 @@ pub struct Call {
     pub project: Option<PathBuf>,
     /// Why the stated project folder was refused, when it was.
     pub project_refused: Option<Failure>,
+    /// The project folder as the door stated it, when the dispatcher
+    /// refused it: unchecked, and never a folder to read or write. Only
+    /// `target.wrap` looks at it, to make a folder that holds no project
+    /// file yet a project, after its own check of every other rule
+    /// ([`crate::project::check_unmade`]).
+    pub(crate) stated_project: Option<PathBuf>,
     /// Proof that a person is present, when the action needed it.
     pub presence: Option<PresenceProof>,
     /// What a person gave on the page of a person's act, beside the input,
@@ -826,10 +832,12 @@ impl Kernel {
         // What is handed on is the folder as the check resolved it, with
         // every link followed, never the path as it was stated: a link in
         // the stated path that is changed after the check moves nothing.
+        let stated = request.project.clone();
         let (project, project_refused) = self
             .request_project(request.project)
             .await
             .map_err(|failure| Refused::after(failure, effect_class, decision))?;
+        let stated_project = stated.filter(|_| project_refused.is_some());
         // A project file the engine does not apply is said, never passed
         // over in silence (decision 0241).
         let project_warning = match &project {
@@ -851,6 +859,7 @@ impl Kernel {
             idempotency_key: idempotency_key.clone(),
             project,
             project_refused,
+            stated_project,
             presence,
             given: None,
             decided,
@@ -959,6 +968,63 @@ impl Kernel {
                 codes::PATH_NOT_ALLOWED,
                 format!(
                     "The project folder of this call is not used: {}.",
+                    refused.why
+                ),
+                fix,
+            ),
+            None => refuse(&refused.why),
+        })
+    }
+
+    /// Checks a stated folder that holds no project file yet, for
+    /// `target.wrap` to make a project: on one machine, a full path, and
+    /// every rule of a project folder but the file
+    /// ([`crate::project::check_unmade`]).
+    ///
+    /// # Errors
+    ///
+    /// `input`/`path_not_allowed`, with the reason.
+    pub(crate) async fn unmade_project(
+        &self,
+        stated: &std::path::Path,
+    ) -> Result<PathBuf, Failure> {
+        let refuse = |why: &str| {
+            codes::input(
+                codes::PATH_NOT_ALLOWED,
+                format!("The folder of this call is not made a project: {why}."),
+                "Start the agent's server with `--project` and the full path of a folder of your own, or run `anything2mcp init` in one.",
+            )
+        };
+        if !self.is_local() {
+            return Err(refuse(
+                "a project folder belongs to one machine, and this engine is a server",
+            ));
+        }
+        if !stated.is_absolute() {
+            return Err(refuse("its path is not a full path"));
+        }
+        let stated = stated.to_path_buf();
+        let kernel = self.clone();
+        tokio::task::spawn_blocking(move || {
+            crate::project::check_unmade(
+                &stated,
+                kernel.paths(),
+                kernel.settings(),
+                &kernel.inner.places,
+            )
+        })
+        .await
+        .unwrap_or_else(|_| {
+            Err(crate::project::ProjectRefused {
+                why: "it could not be looked at".to_owned(),
+                fix: None,
+            })
+        })
+        .map_err(|refused| match refused.fix {
+            Some(fix) => codes::input(
+                codes::PATH_NOT_ALLOWED,
+                format!(
+                    "The folder of this call is not made a project: {}.",
                     refused.why
                 ),
                 fix,

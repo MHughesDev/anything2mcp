@@ -15,13 +15,25 @@ Anything2MCP is a toolkit that wraps a system you are already entitled to use (a
 - **Secrets never reach the caller.** Tokens and passwords stay in the engine's vault; the tests plant them and find them in no result, log, trace, or file.
 - **Nothing phones home.** Usage data, crash reports, and update checks are off unless a person switches them on.
 
+## Use it from your agent
+
+Anything2MCP is one MCP server that builds tools and serves them. Your agent does the build-time judgment; the engine is the deterministic runtime that records every write, reads it back, waits for you to approve, and keeps every secret out of what it answers ([decision 0496](docs/decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md)). The quickstart below is a test, `crates/anything2mcp/tests/quickstart.rs`, which drives the same steps through the MCP door.
+
+1. **Install the plugin.** In Claude Code: `/plugin marketplace add MHughesDev/anything2mcp`, then `/plugin install anything2mcp@anything2mcp`. Clients that read the Agent Plugins 1.0 format load `agent/agent-plugin/`. Each carries four skills (wrap a system, add a write, fix drift, use published tools) and the MCP entry `npx -y anything2mcp stdio --toolset build`. Until the packages are published, point the entry at a binary you built, as [agent/README.md](agent/README.md) shows.
+2. **Ask your agent:** "wrap http://127.0.0.1:4010 with anything2mcp", with the test application, `example-app`, running (see [Try it from source](#try-it-from-source)).
+3. **The agent drafts, tries, and asks.** It calls `a2m_target_wrap`, reads `a2m_scout_report`, tries a read with `a2m_draft_try`, lints with `a2m_draft_lint`, and calls `a2m_draft_ready`, which answers `needs_person` with a link.
+4. **You open the link and approve,** past your machine's presence prompt. The agent cannot do this step.
+5. **The agent calls the new tool.**
+
+A client with no plugin gets the same guidance from the server itself: its instructions and four prompts, `wrap_a_system`, `add_a_write`, `fix_drift`, and `use_published_tools`.
+
 ## Status
 
 **Version 0.1.0 is not yet published, and nothing is on PyPI or npm**: those names are not held yet, so `pip install anything2mcp` does not work today. A program built from this repository says `anything2mcp 0.1.0`. You build it from source, or, on Windows, download the tester kit CI builds and follow [trying the program on Windows](docs/plan/trying-the-preview-on-windows.md). The first release waits for its full scope ([decision 0493](docs/decisions/0493-the-first-release-has-its-full-scope-again-and-the-prepared-preview-is-not-tagged.md)): among what is left, the presence prompt and the approval page are to be passed by a person on macOS and Windows as they have been on Linux, the first hour is to be measured with a person or an agent in the loop, and a copy test is to be run from a Windows and a macOS machine.
 
 What exists and is tested in CI on Windows, macOS, and Linux: the kernel, nine packs, the local engine with its command line and stdio proxy, the tool-building flow (scout, drafts, recorded fixtures, gates, promotion, publish on a page by a person), and verified writes with reconciliation, all against the built-in test stands. Separate CI jobs run the data pack against a real PostgreSQL server, the stream pack against a real NATS server, the desktop pack on Linux against its stand, the Linux presence prompt against a real polkit, and the wheel and npm packages on the three systems.
 
-Not built yet: plug-ins, MCP over HTTP for a shared server, remote runners, ten of the twelve publish gates (the schema and lint gate and the offline replay run; `test` lists the rest as not run), and drafting of writes (the scout drafts reads only). The presence prompts of macOS and Windows are written and not yet run by a person. The [roadmap](docs/plan/roadmap.md) has every package and its state.
+The first release is the solo shape on macOS and Linux, its core loop, the web, HTTP, MCP, command, data, and file packs, and the agent front door; the stream, device, and desktop packs, watches, and the thin clients ship as preview; a home server reached from your other devices is the next release ([decision 0495](docs/decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)). Not built yet: plug-ins, MCP over HTTP, remote runners, ten of the twelve publish gates (the schema and lint gate and the offline replay run; `test` lists the rest as not run), and drafting of writes by the scout (it drafts reads only; you or your agent draft writes). The presence prompts of macOS and Windows are written and not yet run by a person. The [roadmap](docs/plan/roadmap.md) has every package and its state.
 
 ## Try it from source
 
@@ -86,7 +98,9 @@ The answer tells an agent to give the person the link and stop. At a terminal, y
 
 ## Connect an agent
 
-An MCP client starts `anything2mcp stdio`, which copies MCP messages over standard input and output to the local engine, and starts the engine if none runs. Most clients take a block of this shape in their configuration file; use full paths:
+`anything2mcp connect claude-code` (or `cursor`, `codex`, `claude-desktop`, `vscode`) shows the change to that client's configuration file and writes it when you say yes; `--print` shows the entry only. These five profiles ship as data, all alike; a profile you keep under the same name wins, and `generic` prints a block for any other client.
+
+By hand: An MCP client starts `anything2mcp stdio`, which copies MCP messages over standard input and output to the local engine, and starts the engine if none runs. Most clients take a block of this shape in their configuration file; use full paths:
 
 ```json
 { "mcpServers": { "anything2mcp": {
@@ -110,7 +124,7 @@ The default toolset, `use`, serves the published tools and the calls around them
 ```
 
 1. **Discover.** The scout identifies each surface, reads what the system publishes about itself, and looks at it live. It writes nothing to the system.
-2. **Model.** Reads that follow by rule are drafted as plain files. You, or your agent, supply the judgment: names, meaning, which reads matter, and every write, which you write yourself.
+2. **Model.** Reads that follow by rule are drafted as plain files. You, or your agent, supply the judgment: names, meaning, which reads matter, and every write, which you or your agent draft as plain files for you to approve.
 3. **Verify.** A read is tried five times; an offline test replays a scrubbed fixture; the gates run. A drafted binding cannot act until it is promoted on that evidence.
 4. **Publish.** A person reads the page, ordered by risk, and passes the machine's presence prompt. An agent cannot do this step.
 5. **Run.** Agents call the tools. By default a write rests at `needs_approval` until a person approves it, and is then recorded, made, and read back. Anything not as described is a named stop. [The scout, and who does what](docs/spec/4-building-tools/402-the-scout-and-who-does-what.md) draws the line between what the toolkit automates and what it leaves to you.
@@ -143,7 +157,7 @@ Each limit carries its kind, as in [SCOPE.md](SCOPE.md): a rule (one of the ten 
 
 ## Installing
 
-Today, only from source, as above, or on Windows from the tester kit. A release will bring one binary by three routes: a pip wheel for eight platforms, an npm launcher with eight platform packages, and a standalone archive per platform on the release page ([RELEASING.md](RELEASING.md)). The product is not published to crates.io ([decision 0242](docs/decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md)). The release workflow builds and checks the wheels and the npm packages, and has never published; nothing is on a registry yet. [Publishing setup](docs/plan/publishing-setup.md) says what remains, and the [changelog](CHANGELOG.md) will say when it changes.
+Three ways, in this order, once a release is published ([decision 0498](docs/decisions/0498-one-binary-and-pip-and-npm-are-launchers-of-it.md)): the agent plugin above; `npx -y anything2mcp` or `uvx anything2mcp`, which deliver the one binary; or a manual download of the binary from a release. Today, only from source, as above, or on Windows from the tester kit. A release will bring one binary by three routes: a pip wheel for eight platforms, an npm launcher with eight platform packages, and a standalone archive per platform on the release page ([RELEASING.md](RELEASING.md)). The product is not published to crates.io ([decision 0242](docs/decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md)). The release workflow builds and checks the wheels and the npm packages, and has never published; nothing is on a registry yet. [Publishing setup](docs/plan/publishing-setup.md) says what remains, and the [changelog](CHANGELOG.md) will say when it changes.
 
 ## Documentation
 

@@ -1,0 +1,16 @@
+# The client profile `claude-desktop`, shipped with the program (decision
+# 0496). A profile of the same name in the `clients` folder of the settings
+# folder wins over this one.
+#
+# Its servers are kept in `claude_desktop_config.json`, under `mcpServers`:
+# in `~/Library/Application Support/Claude/` on macOS and in `%APPDATA%\Claude\`
+# on Windows, which is `~/AppData/Roaming/Claude/` unless the system moves
+# it. The client is not made for Linux, so the profile names no file there.
+# Checked on 2026-11-28 against the protocol's own guide to connecting local
+# servers.
+format = "json"
+key = "mcpServers"
+
+[path]
+macos = "~/Library/Application Support/Claude/claude_desktop_config.json"
+windows = "~/AppData/Roaming/Claude/claude_desktop_config.json"

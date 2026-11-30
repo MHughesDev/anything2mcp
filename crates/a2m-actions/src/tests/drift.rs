@@ -231,6 +231,54 @@ async fn a_canary_that_passes_again_lifts_the_mark_and_a_version_that_kept_the_s
     let watch = world.canary().await;
     assert_eq!(watch["reason"], "drifted", "{watch}");
 
+    // `drift.report` names the mark: the screen, what it stops, when it was
+    // made, and the next step, which is the agent's (decision 0496).
+    let report = world.call("drift.report", json!({})).await;
+    assert!(report.ok, "{report:?}");
+    let shown = report.result.as_ref().unwrap();
+    let marks = shown["marks"].as_array().unwrap();
+    let mark = marks
+        .iter()
+        .find(|mark| mark["knowledge"] == SCREEN)
+        .unwrap_or_else(|| panic!("{shown}"));
+    assert_eq!(mark["kind"], "entry", "{mark}");
+    assert!(mark["marked_at"].is_i64(), "{mark}");
+    // The tools it names as unavailable are those the tool list marks
+    // unavailable for the screen, and the read the canary went through is
+    // among the bindings it stops.
+    let listed = world.listed().await;
+    let mut unavailable: Vec<&str> = listed
+        .iter()
+        .filter(|(_, tool)| tool["unavailable"]["knowledge"] == SCREEN)
+        .map(|(name, _)| name.as_str())
+        .collect();
+    unavailable.sort_unstable();
+    let mut named: Vec<&str> = mark["tools_unavailable"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tool| tool.as_str().unwrap())
+        .collect();
+    named.sort_unstable();
+    assert_eq!(named, unavailable, "{mark}");
+    assert!(
+        mark["stops"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|stop| stop["tool"] == ORDER_GET),
+        "{mark}"
+    );
+    assert_eq!(mark["waiting_on"], "agent", "{mark}");
+    assert_eq!(mark["next"]["action"], "discover.run", "{mark}");
+    assert_eq!(report.next.as_ref().unwrap().action, "discover.run");
+    assert!(shown["repairs_waiting"].as_array().unwrap().is_empty());
+    // Read only: asked again, it says the same.
+    let again = world
+        .call("drift.report", json!({"target": "example"}))
+        .await;
+    assert_eq!(again.result.as_ref().unwrap()["marks"], shown["marks"]);
+
     // A version that changed nothing of the screen is stopped all the same,
     // and listed so.
     world.publish_screens("v1", 1).await;
@@ -260,6 +308,18 @@ async fn a_canary_that_passes_again_lifts_the_mark_and_a_version_that_kept_the_s
     let watch = world.canary().await;
     assert_eq!(watch["state"], "confirmed", "{watch}");
     assert_eq!(world.listed().await[ITEM_UPSERT]["available"], true);
+    // After the pass, the report names no tool as unavailable.
+    let lifted = world.call("drift.report", json!({})).await;
+    let marks = lifted.result.as_ref().unwrap()["marks"]
+        .as_array()
+        .unwrap()
+        .clone();
+    assert!(
+        marks
+            .iter()
+            .all(|mark| mark["tools_unavailable"].as_array().unwrap().is_empty()),
+        "{lifted:?}"
+    );
     let rested = world.call("run.resume", json!({"run_id": run})).await;
     assert_eq!(rested.exit, ExitClass::PersonNeeded, "{rested:?}");
     assert_eq!(status(&rested), "needs_approval");

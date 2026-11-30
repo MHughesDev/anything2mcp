@@ -6,6 +6,8 @@ Every tool is generated from published files, so names, descriptions, and result
 
 **Two built-in toolsets.** `use` holds the control tools for everyday agents; `build` adds the authoring tools. A caller sees only what its role allows. Every built-in tool is an action in the [action catalog](../../reference/action-catalog.md).
 
+**Prompts.** The server offers four MCP prompts on every endpoint ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md)): `wrap_a_system` (`address` required, a URL or a path; `kind` and `name` optional), `add_a_write` (`target` required), `fix_drift` (`target` optional), and `use_published_tools` (none). `prompts/get` answers one user message of text, written for the endpoint's toolset. Each argument is checked first (an address of at most 2,048 characters with no control character; a target's name and a kind of surface in the kernel's grammar) and written into the text only as one quoted value; a required argument left out, an argument the prompt does not take, a refused value, or an unknown name is invalid params (-32602), and the refusal never repeats the caller's text. A prompt holds nothing a system said ([section 502](../5-security/502-defending-against-a-manipulated-agent.md)). So a client with no plugin or skill can still learn how to wrap a system and add a write.
+
 **Toolsets shape the list.** On a shared server each toolset has its own endpoint and its own list, so an agent connected to `/mcp/orders` sees only that toolset's tools. Per-user rights are checked at call time.
 
 **What is listed up front.** Agents choose tools less accurately past roughly 30 to 50 ([Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)), and OpenAI's soft target is under 20 at the start of a turn ([OpenAI](https://developers.openai.com/api/docs/guides/function-calling)). So:
@@ -26,6 +28,22 @@ Every tool is generated from published files, so names, descriptions, and result
 | `a2m_net_standing` | What kind of place each of this machine's addresses is, and which interface carries each address family's preferred default route, read from the operating system; it sends nothing ([decision 0260](../../decisions/0260-the-machines-network-facts-are-served-as-reads-of-the-local-user-one-listed.md)) |
 
 The `use` toolset lists these eight, `a2m_tool_describe`, and the three `a2m_action_*` tools: twelve, which is its cap. Every other action is reached through `a2m_action_run`, and the list's limit `tools.listed_limit` (19 by default) leaves the rest of its places to a target's pipelines ([decision 0280](../../decisions/0280-the-use-toolset-lists-at-most-twelve-tools.md)).
+
+**The `build` toolset lists task-shaped tools first** ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md), point 3; [decision 0500](../../decisions/0500-the-build-toolset-lists-the-task-tools-first-and-a-secret-is-typed-on-the-page.md)). Each is the face of one action, and each new action is a composition of actions that exist; every answer ends with its `next`. In order:
+
+| Tool | What it does | Input | Annotations |
+| --- | --- | --- | --- |
+| `a2m_target_wrap` | Wrap a system in one call: make the folder a project where it is not one yet (only if it passes every other rule of a project folder), register the target at the address, scout it, and answer the report's summary and counts with the next step. Resumable; never writes to the system | `address` (required), `kind`, `name` (derived from the address's host or a path's last part when left out) | Not read-only, not destructive, not idempotent, open-world |
+| `a2m_scout_report` | The scout's report, one list read whole in pages | `target`, `scout`, `part`, `limit`, `offset` | Read-only |
+| `a2m_draft_lint` | Compile the drafts and report every problem | As in the catalog | Read-only |
+| `a2m_draft_try` | A sandboxed trial of a drafted read | As in the catalog | Open-world |
+| `a2m_draft_ready` | Make the tried reads ready and ask a person to publish; answers `needs_person` with the link | As in the catalog | A write |
+| `a2m_target_status` | With a target, its state and next step; with none, every target of the project, what waits, and on whom | `target` (optional) | Read-only |
+| `a2m_session_login` | Ask the person to sign in; a sign-in the person must do answers `needs_person` with the link | As in the catalog | A write |
+| `a2m_secret_request` | Ask the person to type a named secret on the engine's page, where it is sealed for them alone; takes no value | `target`, `name` | Not read-only, not destructive |
+| `a2m_drift_report` | The drift marks of one target or every target, what each stops, and the repairs waiting for a person | `target` (optional) | Read-only |
+
+Then `a2m_action_search`, `a2m_action_describe`, and `a2m_action_run`, then the toolset's other actions in catalog order up to its cap of 15; the rest are reached through `a2m_action_run`. **No tool takes a secret's value from an agent:** `secret.set` refuses a value through the MCP door, `a2m_action_run` included, with `secret_value_not_taken`, and keeps it on the command line, REST, and the SDK, which are the person's own programs.
 
 **Names.** `{target}_{module}_{object}_{verb}` in lowercase with underscores, at most 64 characters (`OperationName` in `a2m-core`); pipelines are named for their outcome. The build fails on duplicates or near-duplicates, and on two names that differ only by a suffix such as `_v2`. A name never carries a version: it stays the tool's name in every version of its target, and a breaking change is shown to the person who publishes it ([decision 0439](../../decisions/0439-a-tools-name-carries-no-version-and-a-breaking-change-is-named-at-publish.md)).
 

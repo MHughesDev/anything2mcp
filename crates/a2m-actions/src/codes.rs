@@ -60,6 +60,9 @@ a2m_core::failure_codes! {
     PERSON_REQUIRED = Policy, "person_required",
         meaning "A person's act was asked for by a caller that cannot give one.",
         next "Ask the person to do it themselves, through a program that acts for them.";
+    SECRET_VALUE_NOT_TAKEN = Policy, "secret_value_not_taken",
+        meaning "A secret's value came through the MCP door, where an agent calls: no tool takes one from an agent (decision 0496, point 4). The value was taken out of the call, overwritten, and stored nowhere.",
+        next "Call `secret.request` with the target and the secret's name, and give the person the link: they type it on the engine's page. Or the person runs `anything2mcp secret set <name> --stdin` at a terminal.";
     CALLER_NOT_VERIFIED = Policy, "caller_not_verified",
         meaning "The caller's credential is not one this engine accepts.",
         next "Call from the account that runs the engine.";
@@ -122,7 +125,7 @@ a2m_core::failure_codes! {
         meaning "The test `fixture.record` made does not pass against its scrubbed fixture, or an observed value would be in a file; nothing was written.",
         next "Write this fixture by hand with synthetic values its field types take.";
     CLIENT_CONFIG_REFUSED = Input, "client_config_refused",
-        meaning "`client.connect` cannot set a client's configuration: its client profile does not read, names no file for this system, or the client's file does not read as a JSON object (decision 0219). Nothing is written.",
+        meaning "`client.connect` cannot set a client's configuration: its client profile does not read, names no file for this system, or the client's file does not read as a JSON object or a TOML document, or would change beyond the entry (decisions 0219 and 0496). Nothing is written.",
         next "Correct the client profile or its file, as the message names, then run the command again.";
     BINDING_NOT_PROMOTABLE = Input, "binding_not_promotable",
         meaning "A binding `binding.promote` may not make verified: not a drafted first binding of its operation, or one whose file cannot be rewritten by rule (decision 0189).",

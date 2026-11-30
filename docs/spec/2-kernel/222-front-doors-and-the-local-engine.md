@@ -6,16 +6,18 @@ The same operations, pipelines, and actions are reachable several ways, all back
 
 | Front door | For | Details |
 | --- | --- | --- |
-| MCP over stdio | An agent on the same machine | Started by the MCP client; a small proxy to the local engine's MCP endpoint; no network, no setup |
-| MCP over Streamable HTTP | Remote and hosted agents, many at once | Stateless, one endpoint per toolset, behind TLS |
-| REST API | Existing software, scripts, schedulers, agent platforms that do not speak MCP | Versioned under `/api/v1`, described by an OpenAPI 3.1 document generated from the registry |
+| MCP over stdio | An agent on the same machine: the front door of the first release ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md)) | Started by the MCP client, usually from an agent plugin's entry or `npx`/`uvx`; a small proxy to the local engine's MCP endpoint; no network, no setup |
+| MCP over Streamable HTTP | Remote and hosted agents, many at once | Stateless, one endpoint per toolset, behind TLS. The next release, for the home server ([decision 0497](../../decisions/0497-the-home-server-shape-is-the-next-release-and-a-person-approves-there-with-a-passkey.md)) |
+| REST API | Existing software, scripts, schedulers, agent platforms that do not speak MCP | The next release ([decision 0495](../../decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)). Versioned under `/api/v1`, described by an OpenAPI 3.1 document generated from the registry |
 | SDKs | Python and TypeScript applications | Thin typed clients generated from the action registry and the OpenAPI document; local through a stdio proxy, remote over HTTPS ([decision 0025](../../decisions/0025-pip-and-npm-packages-ship-the-binary-with-a-thin-sdk-no-in-process-bindings-yet.md), [section 605](../6-running-it/605-packaging-and-release.md)) |
 | Command line | People, scripts, CI | `call`, `run`, and every action as `anything2mcp <noun> <verb>` |
-| Embedded library | Software that wants the engine in-process | The `anything2mcp` Rust crate; Python and Node bindings are deferred |
+| Embedded library | Software that wants the engine in-process | Held, with no target release, and not offered ([decision 0498](../../decisions/0498-one-binary-and-pip-and-npm-are-launchers-of-it.md)); the `anything2mcp` crate's facade serves the workspace's own tests |
 
 The MCP face is `a2m-mcp` and the REST face is `a2m-api` ([crate designs](../../architecture/crates/a2m-mcp.md), [`a2m-api`](../../architecture/crates/a2m-api.md)). Both are pure services. The product crate mounts them on the local channel on one machine and on the network listener on a server. Role crates never use each other; the product crate joins them.
 
 ## MCP
+
+**The server describes itself** ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md), point 2). Each MCP endpoint's answer to `initialize` (revision 2025-11-25) and to `server/discover` (revision 2026-07-28, where `instructions` is a field of the discover result) carries `instructions`, the text of the endpoint's toolset: what the `use` and `build` toolsets are for, the order of building, that an agent never approves, publishes, or handles a secret's value, and the four prompts. Both revisions declare the `prompts` capability and answer `prompts/list` and `prompts/get`, through the stdio proxy and over Streamable HTTP alike. The instructions and the prompts are made from the guides in `a2m-actions` and the action registry: a guide names an action, never a tool, and the text names it as the tool the endpoint's toolset lists, or as reached through `a2m_action_run`, so every tool it names is one the endpoint offers. Proven by `crates/a2m-mcp/src/tests/prompts.rs` and the tests of `crates/a2m-actions/src/prompts.rs`.
 
 **Revisions served.**
 

@@ -1,6 +1,6 @@
 # 602. Identity on a shared server
 
-On a company server, every run must answer one question: who does the target application see? The design gives four answers, set per target and per toolset, and they can be mixed. Not built today: it is the design for a shared server, which comes after the first release.
+On a company server, every run must answer one question: who does the target application see? The design gives four answers, set per target and per toolset, and they can be mixed. Not built today: it is the design for a shared server, held with no target release ([decision 0495](../../decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)). The home server of the next release serves one person and uses only their existing sign-in ([decision 0497](../../decisions/0497-the-home-server-shape-is-the-next-release-and-a-person-approves-there-with-a-passkey.md)).
 
 | Identity kind | The app sees | How it works | Modes it serves | Conditions |
 | --- | --- | --- | --- | --- |

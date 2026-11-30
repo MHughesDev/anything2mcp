@@ -1846,9 +1846,13 @@ fn secrets_html(ask: &PersonActAsk) -> String {
     if ask.secrets.is_empty() {
         return String::new();
     }
-    let mut out = String::from(
-        "<fieldset><legend>Sign-in</legend><p>Type what the system's sign-in needs. It goes with your press to this machine's engine only, is sealed in its vault for you alone, and is never shown to the program that asked. Your browser may show what you type in the clear: type it where nobody can read your screen.</p>",
-    );
+    // A secret asked for by name (decision 0496, point 4) is the one value
+    // the page asks for; a sign-in's are what its provider needs.
+    let mut out = String::from(if ask.action.as_str() == "secret.set" {
+        "<fieldset><legend>Secret</legend><p>Type the secret this page names. It goes with your press to this machine's engine only, is sealed in its vault for you alone, and is never shown to the program that asked. Your browser may show what you type in the clear: type it where nobody can read your screen.</p>"
+    } else {
+        "<fieldset><legend>Sign-in</legend><p>Type what the system's sign-in needs. It goes with your press to this machine's engine only, is sealed in its vault for you alone, and is never shown to the program that asked. Your browser may show what you type in the clear: type it where nobody can read your screen.</p>"
+    });
     for (at, secret) in ask.secrets.iter().enumerate() {
         let _ = write!(
             out,

@@ -708,6 +708,13 @@ impl Kernel {
                 crate::handlers::sessions::pinned(self, caller, input, project).await?;
             return Ok((input, details, PublishShown::default(), secrets));
         }
+        if def.name.as_str() == "secret.set" {
+            // A secret the person types on the page, asked for by
+            // `secret.request` (decision 0496, point 4): the input is its
+            // name alone, and the page asks for the value.
+            let (details, secrets) = self.secret_lines(caller, &input).await?;
+            return Ok((input, details, PublishShown::default(), secrets));
+        }
         if def.name.as_str() == "watch.confirm" {
             // What the person confirms is shown from the watch as the
             // store holds it (decision 0283); the input stays its
@@ -1044,6 +1051,40 @@ impl Kernel {
             })
     }
 
+    /// Every act that waits for `person` on a page, the newest asked
+    /// last: the action, the target its input names, the page's link, and
+    /// when it stops waiting. What `target.status` and `drift.report` name
+    /// as waiting on the person (decision 0496, point 2). Nothing is
+    /// changed but what [`sweep`] ends.
+    pub(crate) fn acts_waiting(&self, person: PrincipalId) -> Vec<Json> {
+        let now = self.inner.clock.now();
+        let mut state = self.inner.acts.state();
+        sweep(&mut state, now);
+        let mut waiting: Vec<&Pending> = state
+            .pending
+            .values()
+            .filter(|pending| pending.ask.person == person && !pending.carrying)
+            .collect();
+        waiting.sort_by_key(|pending| pending.ask.expires_at);
+        waiting
+            .into_iter()
+            .map(|pending| {
+                let mut shown = json!({
+                    "act": pending.ask.act.to_string(),
+                    "action": pending.ask.action.as_str(),
+                    "link": pending.link.as_ref().and_then(|link| link.url.clone()),
+                    "expires_at": pending.ask.expires_at.as_unix_millis(),
+                });
+                for key in ["target", "knowledge", "name"] {
+                    if let Some(value) = pending.input.get(key) {
+                        shown[key] = value.clone();
+                    }
+                }
+                shown
+            })
+            .collect()
+    }
+
     /// Every target a publish waits for `person`'s press for.
     pub(crate) fn publishes_waiting(&self, person: PrincipalId) -> Vec<String> {
         let now = self.inner.clock.now();
@@ -1265,6 +1306,7 @@ impl Kernel {
             idempotency_key: None,
             project,
             project_refused,
+            stated_project: None,
             presence: Some(proof),
             given,
             decided: Some((effect, Hazard::None)),

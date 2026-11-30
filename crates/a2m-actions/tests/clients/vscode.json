@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "other": {
+      "type": "stdio",
+      "command": "other-program",
+      "args": ["-y", "example-server"],
+      "tools": ["*"]
+    },
+    "remote": {
+      "type": "http",
+      "url": "https://example.com/mcp",
+      "tools": ["*"]
+    }
+  }
+}
