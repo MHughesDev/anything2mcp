@@ -45,7 +45,7 @@ One declaration per provider. It is data: the runtime can read it without loadin
 
 | Field | Meaning |
 | --- | --- |
-| Identity | Name, version, publisher, kind (pack or plug-in), the digest of what will run, and a plug-in's signature |
+| Identity | Name, version, publisher, kind (pack or plug-in), the digest of what will run, and a plug-in's signature; a one-line description, and the provider whose pack it is part of, if any, which `setup` reads ([decision 0509](../../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md)) |
 | Contract version | Which version of this contract it was written for, beside the manifest's own format number |
 | Run | For a plug-in: its program, fixed arguments, the environment names passed through, the plug-in protocol versions it speaks, its frame size, and how many requests it serves at once and queues |
 | Extension points | Which it fills |

@@ -89,7 +89,7 @@ async fn open_with(machine: &Machine, settings: &str) -> Result<Engine, a2m_core
 async fn a_setting_that_names_a_pack_this_build_lacks_is_refused_by_the_packs_name() {
     let machine = Machine::new("described", &[]);
     for (key, settings) in [
-        ("providers.disabled", "[providers]\ndisabled = [\"http\"]\n"),
+        ("packs.enabled", "[packs]\nenabled = [\"http\"]\n"),
         (
             "packs.http.max_response_bytes",
             "[packs.http]\nmax_response_bytes = 1000\n",

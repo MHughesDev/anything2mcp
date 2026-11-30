@@ -445,6 +445,15 @@ async fn stdio(globals: &Globals, rest: &[String], host: &Host) -> Result<Finish
     )
     .map_err(failed)?;
     let folder = project_of(globals, host).map_err(|failure| (failure, ExitClass::Malformed))?;
+    // The stdio proxy is the `mcp` door: when the settings switch it, or
+    // the toolset asked for, off, it does not start (decision 0509). Where
+    // the settings do not load, the engine says why on the first request.
+    if let Ok(settings) = crate::engine::settings_of(&paths, folder.as_deref(), &host.environment)
+        && let Some(off) = crate::switches::door_off(&settings, crate::switches::MCP)
+            .or_else(|| crate::switches::toolset_off(&settings, toolset.as_str()))
+    {
+        return Err((off, ExitClass::Failed));
+    }
     // When nothing answers, an engine is started on demand for the request
     // that finds none, and again after one has stopped (decision 0165).
     // Where none may be started, one look now tells a person who starts the

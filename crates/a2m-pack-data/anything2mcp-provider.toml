@@ -8,6 +8,7 @@ name = "data"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "Databases: a database file on this machine, and a store on a server where the build has one."
 
 # One mode, for relational stores. `catalog` is the step the discoverer
 # sends; no lowering emits it. `commit` is the one step that saves, and it

@@ -58,7 +58,8 @@ impl fmt::Debug for HostServices {
 #[derive(Debug, Clone, Default)]
 pub struct ProviderSettings {
     /// The providers switched off. A pack that is compiled in is enabled
-    /// unless it is listed here.
+    /// unless it is listed here. The settings loader fills it from the
+    /// setting `packs.enabled` (decision 0509).
     pub disabled: BTreeSet<ProviderName>,
     /// The provider that drives a mode, where more than one could.
     pub mode_providers: BTreeMap<Mode, ProviderName>,
@@ -242,6 +243,13 @@ fn availability(manifest: &Manifest) -> (Availability, String) {
     (Availability::Ready, String::new())
 }
 
+/// Whether `pending` is a pack a setting switched off: a pack is listed
+/// as not enabled for that reason alone.
+fn switched_off(pending: &Pending) -> bool {
+    pending.manifest.provider.kind == ProviderKind::Pack
+        && pending.availability == Availability::NotEnabled
+}
+
 impl RegistryBuilder {
     /// A builder with no provider yet.
     #[must_use]
@@ -310,7 +318,9 @@ impl RegistryBuilder {
         }
         if self.settings.disabled.contains(&name) {
             pending.availability = Availability::NotEnabled;
-            pending.fix = format!("Enable it with `anything2mcp provider enable {name}`.");
+            pending.fix = format!(
+                "Switch it on: add `{name}` to the setting `packs.enabled`, or remove that setting so that every pack this build has is on; and take it out of `providers.disabled` where that names it."
+            );
             self.pending.push(pending);
             return;
         }
@@ -624,6 +634,21 @@ impl RegistryBuilder {
                         }
                         for folder in folders {
                             builder.not_built_folder(pack, folder);
+                        }
+                    }
+                    // A pack a setting switched off: its surface kinds and
+                    // the folders of its file kinds are refused by its name
+                    // where no enabled pack serves them (decision 0509).
+                    for off in pending.iter().filter(|p| switched_off(p)) {
+                        let name = off.manifest.provider.name.as_str();
+                        for kind in &off.manifest.surface_kinds {
+                            builder.switched_off(name, kind.name.clone());
+                        }
+                        for file_kind in &off.manifest.file_kinds {
+                            builder.switched_off_folder(
+                                name,
+                                file_kind.directory.trim_end_matches('/'),
+                            );
                         }
                     }
                     break builder.build();

@@ -152,7 +152,9 @@ impl Kernel {
 
     /// The current version of every published target, in order of target.
     /// A target whose compiled target cannot be read is left out, and named
-    /// with why: a hash check it failed, `busy`/`store_corrupt`.
+    /// with why: a hash check it failed, `busy`/`store_corrupt`; so is one
+    /// that needs a pack the setting `packs.enabled` switched off,
+    /// `policy`/`pack_disabled`.
     ///
     /// # Errors
     ///
@@ -183,7 +185,17 @@ impl Kernel {
         let mut unreadable = Vec::new();
         for (target, hash) in current {
             match self.compiled_target_by_hash(&target, &hash).await {
-                Ok(compiled_target) => compiled_targets.push((target, hash, compiled_target)),
+                // A compiled target that needs a pack a setting switched
+                // off is left out like one that cannot be read, and named
+                // with the pack (decision 0509).
+                Ok(compiled_target) => match self
+                    .providers()
+                    .compiler_set()
+                    .switched_off_pack(&compiled_target)
+                {
+                    Some(pack) => unreadable.push((target.clone(), pack_disabled(&target, &pack))),
+                    None => compiled_targets.push((target, hash, compiled_target)),
+                },
                 Err(failure) => unreadable.push((target, failure)),
             }
         }
@@ -270,4 +282,18 @@ impl Kernel {
             "Call `tool.search` to list the published tools.",
         ))
     }
+}
+
+/// The refusal of a published target that needs a pack a setting switched
+/// off: its tools are not listed, and a call of one is refused by name.
+fn pack_disabled(target: &TargetName, pack: &str) -> Failure {
+    codes::policy(
+        codes::PACK_DISABLED,
+        format!(
+            "The tools of the target `{target}` need the pack `{pack}`, which is switched off: `packs.enabled` leaves it out, or `providers.disabled` names it."
+        ),
+        format!(
+            "Add `{pack}` to the setting `packs.enabled` (`anything2mcp setup` writes it), or remove that setting so that every pack this build has is on; take it out of `providers.disabled` where that names it; then start the engine again."
+        ),
+    )
 }

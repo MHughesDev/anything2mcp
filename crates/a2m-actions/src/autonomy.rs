@@ -936,6 +936,15 @@ pub(crate) fn grant_lines(
     Ok(lines)
 }
 
+/// The lines the publish page shows first about the installation's
+/// `autonomy.toml`: the sentence of [`administrator_warning`], the same
+/// one `doctor.run` and `autonomy.status` give, when a grant came from the
+/// file and the engine runs as the administrator; none otherwise.
+#[must_use]
+pub(crate) fn publish_lines(installed: &Installed) -> Vec<String> {
+    administrator_warning(installed).into_iter().collect()
+}
+
 /// What `doctor.run`, `autonomy.status`, and the publish page say when the
 /// engine runs as the administrator and a grant came from the
 /// installation's file: such an agent could have written the file itself
@@ -952,4 +961,55 @@ pub fn administrator_warning(installed: &Installed) -> Option<String> {
                 .map_or_else(|| AUTONOMY_FILE_NAME.to_owned(), |path| path.display().to_string())
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        reason = "a test: a helper that cannot do its work stops the test"
+    )]
+
+    use super::{Installed, administrator_warning, publish_lines};
+    use crate::settings::{InstallationKeeper, Settings, SourceFile, Sources};
+
+    /// The publish page says the doctor's sentence when a grant came from
+    /// the installation's file and the engine runs as the administrator,
+    /// and says nothing of it in every other case (package AU13).
+    #[test]
+    fn the_publish_page_names_an_administrators_file_grant_as_the_doctor_does() {
+        let settings = Settings::load(&Sources {
+            autonomy: Some(SourceFile::new(
+                "autonomy.toml",
+                "[[grant]]\npreset = \"ci-headless\"\n",
+            )),
+            autonomy_kept_by: InstallationKeeper::Administrator,
+            ..Sources::none()
+        })
+        .unwrap();
+        let now = a2m_core::Timestamp::from_unix_millis(1_800_000_000_000);
+        let person = a2m_core::PrincipalId::from_bytes([7; 16]);
+        let mut installed = Installed::of(&settings, person, now);
+        assert!(!installed.grants.is_empty());
+
+        installed.as_administrator = Some(true);
+        let lines = publish_lines(&installed);
+        assert_eq!(lines.len(), 1);
+        assert_eq!(Some(&lines[0]), administrator_warning(&installed).as_ref());
+        assert!(
+            lines[0].contains("an agent running as the administrator can write this file"),
+            "{lines:?}"
+        );
+
+        for not_said in [Some(false), None] {
+            installed.as_administrator = not_said;
+            assert!(publish_lines(&installed).is_empty(), "{not_said:?}");
+        }
+        // No grant from the file: nothing to say, as the administrator too.
+        let none = Installed {
+            as_administrator: Some(true),
+            ..Installed::default()
+        };
+        assert!(publish_lines(&none).is_empty());
+    }
 }

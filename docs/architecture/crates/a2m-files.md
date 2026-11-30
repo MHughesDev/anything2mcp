@@ -283,6 +283,12 @@ pub struct SurfaceKindSpec { pub kind: SurfaceKind, pub address_key: String, pub
 // CompilerSet::address_key(&SurfaceKind) -> Option<&str>: the key a surface of the kind states its address under, as its
 // pack registered it, for `target.add` to write a surface from an address with no pack's knowledge; decision 0199.
 // An address of blanks states none: `kernel.missing_field`.
+// CompilerSet::surface_fields(&SurfaceKind) -> Option<&JsonSchema>: the fields a surface of the kind takes, as its pack
+// registered them; the product's test that no pack takes a secret's value reads them (package AF12).
+// CompilerSetBuilder::switched_off(pack, kind) and switched_off_folder(pack, folder): the registry states each pack a setting
+// switched off; a surface of its kind, or a file in its folder, that no enabled pack claims is `kernel.pack_disabled`, with the
+// pack and the setting `packs.enabled` named. CompilerSet::switched_off_pack(&CompiledTarget) names the pack switched off a
+// published compiled target needs, for `a2m-actions` to leave its tools out; decision 0509.
 impl SurfaceKindSpec {
     pub fn new(kind: SurfaceKind, address_key: &str, fields: JsonSchema) -> Self;       // starts no program
     pub fn with_program(self, path_key: &str, digest_key: Option<&str>) -> Self;

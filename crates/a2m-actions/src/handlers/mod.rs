@@ -22,6 +22,7 @@ mod scout;
 pub(crate) mod scout_report;
 mod secrets;
 pub(crate) mod sessions;
+mod setup;
 mod status;
 pub(crate) mod tools;
 mod traces;
@@ -125,6 +126,7 @@ pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
         "binding.promote" => promote::binding_promote,
         "shadow.report" => promote::shadow_report,
         "client.connect" => client::client_connect,
+        "setup.run" => setup::setup_run,
         "test.run" => drafts::test_run,
         "fixture.record" => crate::fixture::fixture_record,
         "draft.ready" => ready::draft_ready,

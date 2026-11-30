@@ -74,6 +74,7 @@ mod signed_in_web_read;
 mod site_tools;
 mod start_on_demand;
 mod stream_write;
+mod switched_off;
 mod target_add;
 mod tool_digest;
 mod trust_roots;

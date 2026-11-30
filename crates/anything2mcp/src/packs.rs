@@ -10,8 +10,10 @@
 //! it, never as a name nobody knows.
 //!
 //! Whether a pack that is compiled in is enabled is the setting
-//! `providers.disabled`, which the registry builder reads: a pack that is
-//! switched off is listed as not enabled and registers nothing.
+//! `packs.enabled`, every pack of the build by default, and
+//! `providers.disabled`, the form of release 0.1.0, from which the
+//! settings give the registry builder the packs switched off: such a pack
+//! is listed as not enabled and registers nothing (decision 0509).
 //!
 //! The desktop pack reads on Linux only so far; on other systems its driver
 //! stops by name. Plug-ins found on the machine are not looked for.
@@ -136,6 +138,36 @@ fn refusal(provider: &str, pack: &KnownPack, place: &str) -> Failure {
     )
 }
 
+/// The setting of the first-party packs switched on (decision 0509).
+const PACKS_ENABLED: &str = "packs.enabled";
+
+/// Whether `name` is the name of a first-party pack, built or not.
+pub(crate) fn is_pack(name: &str) -> bool {
+    PACKS.iter().any(|pack| pack.providers.contains(&name))
+}
+
+/// The refusal of a name in `packs.enabled` that is no first-party pack.
+fn unknown_pack(name: &str, entry: &a2m_actions::settings::Entry) -> Failure {
+    let known: Vec<String> = PACKS
+        .iter()
+        .flat_map(|pack| pack.providers.iter())
+        .map(|name| format!("`{name}`"))
+        .collect();
+    Failure::new(
+        a2m_core::FailureClass::Input,
+        a2m_actions::codes::SETTINGS_INVALID,
+        format!(
+            "{}: `{PACKS_ENABLED}` names `{}`, which is no pack of Anything2MCP.",
+            entry.origin,
+            name.chars().take(64).collect::<String>().escape_default()
+        ),
+        format!(
+            "Name only packs in `{PACKS_ENABLED}`: {}. `anything2mcp setup` writes the setting.",
+            known.join(", ")
+        ),
+    )
+}
+
 /// Refuses settings that name a pack this build was made without: a list
 /// of packs that names it, a mode given to it, or a group of its own
 /// settings. Defaults are not read: only what a person wrote.
@@ -146,7 +178,7 @@ pub(crate) fn check_settings(settings: &Settings) -> Result<(), Failure> {
         }
         let named: Vec<String> = if matches!(
             key,
-            "providers.disabled" | "providers.enabled" | "packs.enabled" | "packs.disabled"
+            PACKS_ENABLED | "providers.disabled" | "providers.enabled"
         ) {
             settings.list(key)
         } else if key.starts_with("providers.mode.") {
@@ -157,6 +189,9 @@ pub(crate) fn check_settings(settings: &Settings) -> Result<(), Failure> {
         for provider in named {
             if let Some(pack) = not_built_provider(&provider) {
                 return Err(refusal(&provider, pack, &format!("`{key}`")));
+            }
+            if key == PACKS_ENABLED && !is_pack(&provider) {
+                return Err(unknown_pack(&provider, entry));
             }
         }
     }
@@ -316,6 +351,127 @@ mod tests {
                 Arc::new(SystemClock::new()),
             ),
         }
+    }
+
+    /// Whether a field's name says it holds a secret's value: one of its
+    /// parts, split at `_` and `-`, is a word for one.
+    fn names_a_secret(name: &str) -> bool {
+        const WORDS: &[&str] = &[
+            "password",
+            "passwd",
+            "passphrase",
+            "token",
+            "secret",
+            "key",
+            "apikey",
+            "credential",
+            "credentials",
+            "cookie",
+        ];
+        name.to_lowercase()
+            .split(['_', '-'])
+            .any(|part| WORDS.contains(&part))
+    }
+
+    /// Every property an object schema names, at any depth, with its
+    /// schema.
+    fn properties(schema: &serde_json::Value, out: &mut Vec<(String, serde_json::Value)>) {
+        if let Some(map) = schema
+            .get("properties")
+            .and_then(serde_json::Value::as_object)
+        {
+            for (name, inner) in map {
+                out.push((name.clone(), inner.clone()));
+                properties(inner, out);
+            }
+        }
+        for nested in ["items", "additionalProperties"] {
+            if let Some(inner) = schema.get(nested).filter(|inner| inner.is_object()) {
+                properties(inner, out);
+            }
+        }
+    }
+
+    /// No pack takes a secret's value as an input (package AF12, decision
+    /// 0496, point 4): no setting of a pack's own group, no free-text field
+    /// of a surface kind that `target.add` takes as `fields`, and no
+    /// free-text input of an action a pack adds is named for a secret, and
+    /// none is typed as one. A secret
+    /// is a vault reference the person fills on the engine's page, never a
+    /// value a caller hands over.
+    #[test]
+    fn no_pack_takes_a_secrets_value_as_a_setting_a_surface_field_or_an_action_input() {
+        let mut builder =
+            a2m_provider::RegistryBuilder::new(a2m_provider::ProviderSettings::default(), host());
+        let mut found = Vec::new();
+        for pack in first_party() {
+            let manifest = a2m_provider::Manifest::parse(pack.manifest).unwrap();
+            for setting in &manifest.settings {
+                if names_a_secret(&setting.key) {
+                    found.push(format!(
+                        "the setting `packs.{}.{}`",
+                        manifest.provider.name, setting.key
+                    ));
+                }
+            }
+            (pack.add)(&mut builder);
+        }
+        let (registry, _) = builder.build();
+        let set = registry.compiler_set();
+        let mut inputs: Vec<(String, serde_json::Value)> = Vec::new();
+        for kind in set.surface_kinds() {
+            let mut named = Vec::new();
+            properties(&set.surface_fields(kind).unwrap().to_json(), &mut named);
+            inputs.extend(named.into_iter().map(|(name, schema)| {
+                (format!("the field `{name}` of `{kind}` surfaces"), schema)
+            }));
+        }
+        for action in registry.actions() {
+            let (handler, _) = registry.action(action).unwrap();
+            let mut named = Vec::new();
+            properties(&handler.input_schema().to_json(), &mut named);
+            inputs.extend(
+                named
+                    .into_iter()
+                    .map(|(name, schema)| (format!("the input `{name}` of `{action}`"), schema)),
+            );
+        }
+        // Every surface kind lists at least its address key; a build with
+        // no pack has none.
+        assert_eq!(
+            inputs.is_empty(),
+            set.surface_kinds().next().is_none(),
+            "a pack's fields were not read"
+        );
+        for (place, schema) in inputs {
+            let name = place.split('`').nth(1).unwrap_or_default();
+            let typed = ["format", "x-secret", "writeOnly"].iter().any(|key| {
+                schema.get(*key).is_some_and(|value| {
+                    value == &serde_json::json!(true)
+                        || value.as_str().is_some_and(|word| {
+                            ["password", "secret", "credential"].contains(&word)
+                        })
+                })
+            });
+            // A field of a closed list of words, a number, or true or false
+            // cannot carry a secret's value, whatever its name; free text
+            // can.
+            let free_text = schema.get("enum").is_none()
+                && schema.get("const").is_none()
+                && schema.get("type").is_none_or(|ty| {
+                    ty == "string"
+                        || ty
+                            .as_array()
+                            .is_some_and(|types| types.contains(&serde_json::json!("string")))
+                });
+            if (names_a_secret(name) && free_text) || typed {
+                found.push(place);
+            }
+        }
+        assert!(
+            found.is_empty(),
+            "these take a secret's value; make each a vault reference the person fills on the engine's page: {found:?}"
+        );
     }
 
     /// The table of packs says what the packs' own manifests say: each

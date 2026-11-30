@@ -756,6 +756,12 @@ pub const SHORTCUTS: &[Shortcut] = &[
         options: &[],
     },
     Shortcut {
+        word: "setup",
+        does: "Choose which kinds of system to work with, and write the setting after showing it.",
+        steps: &[step("setup.run", None)],
+        options: &[],
+    },
+    Shortcut {
         word: "doctor",
         does: "Check this machine and print fixes.",
         steps: &[step("doctor.run", None)],

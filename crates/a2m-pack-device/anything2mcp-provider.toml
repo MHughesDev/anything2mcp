@@ -9,6 +9,7 @@ name = "device"
 version = "0.0.1"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "Devices on a serial link or a network, by their registers."
 
 # One request at a time on one link, and one run at a time on one device.
 # No `commit_steps`: `write_frame` saves only when it sends a write, and the

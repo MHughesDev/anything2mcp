@@ -24,6 +24,8 @@ use crate::paths::Paths;
 
 /// The name of the installation's and the user's settings file.
 pub const SETTINGS_FILE_NAME: &str = "settings.toml";
+/// The setting of the first-party packs switched on (decision 0509).
+const PACKS_ENABLED: &str = "packs.enabled";
 /// The name of the project's file.
 pub const PROJECT_FILE_NAME: &str = "anything2mcp.toml";
 /// The folder of a site's own presets, in the installation's configuration
@@ -618,12 +620,30 @@ impl Settings {
     /// the provider chosen for a mode, and each pack's own group as it was
     /// written. The registry validates each group against its manifest once
     /// more and fills in the defaults.
+    ///
+    /// A pack is switched off when a layer set `packs.enabled` and left it
+    /// out, or `providers.disabled`, the form of release 0.1.0, names it;
+    /// with only the defaults, every pack is on, whichever packs the loader
+    /// was given (decision 0509).
     #[must_use]
     pub fn provider_settings(&self) -> ProviderSettings {
         let mut out = ProviderSettings::default();
         for name in self.list("providers.disabled") {
             if let Ok(name) = ProviderName::new(&name) {
                 out.disabled.insert(name);
+            }
+        }
+        if let Some(entry) = self.entry(PACKS_ENABLED)
+            && entry.layer != Layer::Default
+        {
+            let on = self.list(PACKS_ENABLED);
+            for manifest in &self.packs {
+                if !on
+                    .iter()
+                    .any(|name| name == manifest.provider.name.as_str())
+                {
+                    out.disabled.insert(manifest.provider.name.clone());
+                }
             }
         }
         for (key, entry) in &self.entries {
@@ -786,6 +806,19 @@ impl Loader {
                     built: setting.built,
                 },
             );
+        }
+        // Every pack this build has is on unless a layer says otherwise
+        // (decision 0509): the default of `packs.enabled` is the names of
+        // the packs the loader is given.
+        if let Some(entry) = entries.get_mut(PACKS_ENABLED) {
+            entry.value = Value::List(
+                sources
+                    .packs
+                    .iter()
+                    .map(|manifest| Value::Text(manifest.provider.name.as_str().to_owned()))
+                    .collect(),
+            );
+            entry.origin = "the built-in default: every pack this build has".to_owned();
         }
         for manifest in &sources.packs {
             for decl in &manifest.settings {

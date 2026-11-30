@@ -8,6 +8,7 @@ name = "stream"
 version = "0.1.0"
 publisher = "Anything2MCP"
 kind = "pack"
+description = "Message brokers and the streams they carry."
 
 [[modes]]
 name = "stream"

@@ -338,6 +338,15 @@ use DefaultValue::{Bool as B, Int as N, List as L, Text as T};
 use Effective::NextStart;
 use Scope::{Installation as I, Project as P, User as U};
 
+/// The doors a person may switch off: the stdio proxy and the MCP
+/// endpoints, and the REST routes for any program but this one's command
+/// line. The local channel the command line uses is never off: without
+/// it nothing could switch anything back on.
+pub const DOORS: &[&str] = &["mcp", "rest"];
+/// The built-in toolsets, by name, as `BuiltInToolset` names them; a test
+/// holds the two together.
+pub const TOOLSETS: &[&str] = &["use", "build", "agent"];
+
 /// Every setting of the kernel, in the order of spec section 226.
 pub const SCHEMA: &[SettingDef] = &[
     // Profile and roles.
@@ -1467,7 +1476,33 @@ pub const SCHEMA: &[SettingDef] = &[
         L(&[]),
         I,
         NextStart,
-        "First-party packs switched off.",
+        "First-party packs switched off, by name: the form of release 0.1.0, kept beside `packs.enabled`. A pack either one leaves off is off.",
+    ),
+    def(
+        "packs.enabled",
+        Kind::List,
+        // The loader puts every pack of the build here (decision 0509).
+        L(&[]),
+        P,
+        NextStart,
+        "The first-party packs switched on, by name; every pack this build has unless a layer sets it. A pack left out registers nothing, and its targets and published tools are refused as `pack_disabled`.",
+    ),
+    // What the engine serves (decision 0509).
+    def(
+        "doors.enabled",
+        Kind::Words(DOORS),
+        L(DOORS),
+        P,
+        NextStart,
+        "The doors the engine serves beside the command line's own, which is never off: `mcp`, the stdio proxy and the MCP endpoints, and `rest`, the REST routes for a program that is not this one's command line.",
+    ),
+    def(
+        "toolsets.enabled",
+        Kind::Words(TOOLSETS),
+        L(TOOLSETS),
+        P,
+        NextStart,
+        "The built-in toolsets the MCP door serves.",
     ),
     not_built(
         protected(
@@ -1481,7 +1516,7 @@ pub const SCHEMA: &[SettingDef] = &[
             ),
             Safer::Fewer,
         ),
-        "Every first-party pack is on unless `providers.disabled` names it; no optional provider exists.",
+        "Every first-party pack is on that `packs.enabled` names and `providers.disabled` does not; no optional provider exists.",
         "plug-ins, roadmap package F3",
     ),
     def(

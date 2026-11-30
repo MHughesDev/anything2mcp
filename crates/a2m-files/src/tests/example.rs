@@ -198,6 +198,14 @@ fn cases() -> Vec<(&'static str, Case)> {
             Case::Add("absent_files/one.yaml", "a: 1\n"),
         ),
         (
+            "kernel.pack_disabled",
+            Case::Edit("target.yaml", "kind: stand", "kind: idle_kind"),
+        ),
+        (
+            "kernel.pack_disabled",
+            Case::Add("idle_files/one.yaml", "a: 1\n"),
+        ),
+        (
             "kernel.unknown_control",
             Case::Edit(
                 "calls/orders.yaml",
@@ -3504,4 +3512,37 @@ fn a_read_declares_its_records_by_the_list_outputs_that_make_their_key() {
         .find("kernel.records_invalid")
         .unwrap_or_else(|| panic!("{write}"));
     assert!(problem.message.contains("only a read"), "{problem}");
+}
+
+/// A compiled target needs a pack a setting switched off when a surface's
+/// kind is that pack's and no enabled pack serves it, or a pack section is
+/// that pack's; a set where its packs are on finds none (decision 0509).
+#[test]
+fn a_compiled_target_names_the_switched_off_pack_it_needs() {
+    let compiled_target = compiled().compiled_target;
+    assert_eq!(
+        stand_set().unwrap().switched_off_pack(&compiled_target),
+        None
+    );
+    // The stand's surface kind, served by no enabled pack.
+    let mut builder = CompilerSet::builder();
+    builder.switched_off("stand", surface_kind());
+    assert_eq!(
+        builder
+            .build()
+            .switched_off_pack(&compiled_target)
+            .as_deref(),
+        Some("stand")
+    );
+    // A pack section of the stand, whose pack is switched off.
+    let mut builder = CompilerSet::builder();
+    crate::testing::register_stand(&mut builder).unwrap();
+    builder.switched_off_folder("stand", "calls");
+    assert_eq!(
+        builder
+            .build()
+            .switched_off_pack(&compiled_target)
+            .as_deref(),
+        Some("stand")
+    );
 }

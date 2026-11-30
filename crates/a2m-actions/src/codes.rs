@@ -51,6 +51,9 @@ a2m_core::failure_codes! {
     SETTING_LOCKED = Policy, "setting_locked",
         meaning "A higher layer tried to change a key the installation file locks.",
         next "Remove the key from this layer, or ask whoever installed the engine to change it.";
+    PACK_DISABLED = Policy, "pack_disabled",
+        meaning "A published tool needs a first-party pack this build has and the settings switched off, `packs.enabled` by leaving it out or `providers.disabled` by naming it (decision 0509): the tool is not listed, and a call of it is refused. A target file of such a pack is refused by the compiler as `kernel.pack_disabled`.",
+        next "Add the pack to the setting `packs.enabled` (`anything2mcp setup` writes it), or remove that setting so that every pack this build has is on; take it out of `providers.disabled` where that names it; then start the engine again.";
     REGISTRY_INVALID = Input, "action_registry_invalid",
         meaning "The registry of actions cannot be built: a duplicate name, or a provider's action outside its name space.",
         next "Give each action one name, starting with its provider's own name, then start again.";
