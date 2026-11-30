@@ -618,7 +618,7 @@ fn packs_doors_and_toolsets_are_all_on_by_default_and_a_layer_switches_one_off()
     assert_eq!(all.entry("packs.enabled").unwrap().layer, Layer::Default);
     assert!(all.provider_settings().disabled.is_empty());
     assert_eq!(all.list("doors.enabled"), ["mcp", "rest"]);
-    assert_eq!(all.list("toolsets.enabled"), ["use", "build"]);
+    assert_eq!(all.list("toolsets.enabled"), ["use", "build", "agent"]);
     // A project that names no pack switches the one there is off.
     let none = Settings::load(&with_pack("[packs]\nenabled = []\n")).unwrap();
     assert_eq!(none.entry("packs.enabled").unwrap().layer, Layer::Project);

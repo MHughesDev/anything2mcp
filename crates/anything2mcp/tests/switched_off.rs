@@ -61,7 +61,10 @@ async fn a_pack_switched_off_lists_no_tool_and_its_targets_and_calls_are_refused
     let detail = on["detail"].as_str().unwrap();
     assert!(detail.contains("Packs on: `http`."), "{on}");
     assert!(detail.contains("Doors on: `mcp`, `rest`"), "{on}");
-    assert!(detail.contains("Toolsets on: `use`, `build`."), "{on}");
+    assert!(
+        detail.contains("Toolsets on: `use`, `build`, `agent`."),
+        "{on}"
+    );
     // And a pack a person switched off is no problem of the machine.
     let web = doctor["checks"]
         .as_array()
