@@ -24,6 +24,7 @@ mod breaking_publish;
 mod capture;
 mod capture_use;
 mod channel_command;
+mod client_files;
 mod command;
 mod command_write;
 mod completion;
