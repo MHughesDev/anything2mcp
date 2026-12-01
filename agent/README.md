@@ -43,7 +43,7 @@ Both packages start the server as:
 {"command": "npx", "args": ["-y", "anything2mcp", "stdio", "--toolset", "agent"]}
 ```
 
-The same program is on PyPI; with `uv` the entry is:
+The same program is also packaged for pip; with `uv` the entry is:
 
 ```json
 {"command": "uvx", "args": ["anything2mcp", "stdio", "--toolset", "agent"]}
