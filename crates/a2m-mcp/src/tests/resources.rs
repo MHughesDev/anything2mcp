@@ -5,6 +5,7 @@
 
 use serde_json::{Value as Json, json};
 
+use super::engine;
 use super::wire::{Http, h, m};
 use super::world::World;
 use crate::McpSettings;
@@ -105,7 +106,7 @@ async fn a_subscription_honours_only_watches_of_the_callers_person() {
                     "a2m://watches/watch_01a213bb3e4170feb32df88a89d5a283/changes",
                     "file:///etc/passwd",
                 ],
-                "toolsListChanged": true,
+                "promptsListChanged": true,
             }}),
         ))
         .await;
@@ -132,7 +133,18 @@ async fn a_subscription_honours_only_watches_of_the_callers_person() {
         9
     );
 
-    // A filter that is not an object is refused.
+    // A filter that is not an object is refused, and so is a request for
+    // tool lists that is not true or false.
+    let refused = http
+        .post(&m(
+            13,
+            "subscriptions/listen",
+            json!({"notifications": {"toolsListChanged": "yes"}}),
+        ))
+        .await
+        .only()
+        .clone();
+    assert_eq!(code(&refused), -32602);
     let refused = http
         .post(&m(10, "subscriptions/listen", json!({"notifications": []})))
         .await
@@ -156,5 +168,63 @@ async fn a_subscription_honours_only_watches_of_the_callers_person() {
         .only()
         .clone();
     assert_eq!(code(&old), -32601);
+    drop(world);
+}
+
+/// Decision 0524: a client listening for tool lists, connected before a
+/// publish, is told that its list changed, tagged with its subscription,
+/// and then lists the new version.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_listener_connected_before_a_publish_is_told_that_its_tool_list_changed() {
+    let world = World::ready().await;
+    let http = Http::new(world.service("use", McpSettings::local()));
+    let version = |listed: &Json| {
+        listed["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find_map(|tool| tool["_meta"]["anything2mcp/version"].as_str())
+            .map(str::to_owned)
+    };
+    let before = version(http.post(&m(1, "tools/list", json!({}))).await.only());
+    assert_eq!(before.as_deref(), Some("1.0.0"));
+
+    let mut told = http
+        .open(&m(
+            20,
+            "subscriptions/listen",
+            json!({"notifications": {"toolsListChanged": true}}),
+        ))
+        .await;
+    let acknowledged = told.next().await.unwrap();
+    assert_eq!(
+        acknowledged["method"], "notifications/subscriptions/acknowledged",
+        "{acknowledged}"
+    );
+    assert_eq!(
+        acknowledged["params"]["notifications"],
+        json!({"toolsListChanged": true})
+    );
+
+    // The next version is published, and the listener is told.
+    let mut compiled_target = engine::compiled_target(&world.app.url(""));
+    compiled_target.header.version = a2m_core::Version::new(1, 1, 0);
+    world
+        .kernel
+        .publish_compiled_target(&compiled_target)
+        .await
+        .unwrap();
+    let changed = told.next().await.unwrap();
+    assert_eq!(
+        changed["method"], "notifications/tools/list_changed",
+        "{changed}"
+    );
+    assert_eq!(
+        changed["params"]["_meta"]["io.modelcontextprotocol/subscriptionId"],
+        20
+    );
+    let after = version(http.post(&m(2, "tools/list", json!({}))).await.only());
+    assert_eq!(after.as_deref(), Some("1.1.0"));
+    drop(told);
     drop(world);
 }

@@ -1237,7 +1237,14 @@ async fn a_listed_tool_says_its_target_and_version_in_its_meta_and_no_client_cha
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))),
         "{published}"
     );
-    assert_eq!(meta.len(), 4, "{published}");
+    // The effect class and the hazard, which the protocol's hints only
+    // approach (decision 0523).
+    assert!(
+        ["read", "write", "irreversible"].contains(&meta["anything2mcp/effect"].as_str().unwrap()),
+        "{published}"
+    );
+    assert_eq!(meta["anything2mcp/hazard"], "none", "{published}");
+    assert_eq!(meta.len(), 6, "{published}");
     // The description is the compiled target's own words, as published.
     assert!(!published["description"].as_str().unwrap().is_empty());
     // A control tool belongs to no target and carries no `_meta`.

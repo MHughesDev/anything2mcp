@@ -311,6 +311,23 @@ fn json_schema_of(ty: &ValueType, codes: &[a2m_core::CodeLabel]) -> serde_json::
     }
 }
 
+/// A published tool's annotations, in the protocol's sense (decision 0523).
+/// Read-only for a read. Destructive for every write and every
+/// irreversible operation: a write may overwrite a value, and no operation
+/// declares that it only creates. Idempotent as the operation's key makes
+/// it. Open-world always: every published tool reaches a system outside the
+/// engine. The hazard and the effect class themselves travel in the tool's
+/// listing, beside these hints.
+fn annotations(effect: EffectClass, idempotent: bool) -> ToolAnnotations {
+    let read_only = effect == EffectClass::Read;
+    ToolAnnotations {
+        read_only,
+        destructive: !read_only,
+        idempotent,
+        open_world: true,
+    }
+}
+
 /// The key that marks, in a tool's output schema, a field that holds the
 /// system's own words (spec section 221, decision 0325). Its value is
 /// always `true`; a field that is not marked carries no such key.
@@ -4049,14 +4066,7 @@ impl<'a> Compiler<'a> {
                 description,
                 &compiled.inputs,
                 serde_json::json!({"type": "object", "properties": output, "required": required}),
-                ToolAnnotations {
-                    read_only: compiled.effect == EffectClass::Read,
-                    destructive: compiled.effect == EffectClass::Irreversible
-                        || compiled.hazard != Hazard::None,
-                    idempotent,
-                    open_world: compiled.hazard == Hazard::SendsOutside
-                        || !compiled.manifest.destinations.is_empty(),
-                },
+                annotations(compiled.effect, idempotent),
                 &at,
             );
             tools.extend(tool);
@@ -4084,13 +4094,7 @@ impl<'a> Compiler<'a> {
                 description,
                 &compiled.inputs,
                 serde_json::json!({"type": "object"}),
-                ToolAnnotations {
-                    read_only: compiled.effect == EffectClass::Read,
-                    destructive: compiled.effect == EffectClass::Irreversible
-                        || compiled.hazard != Hazard::None,
-                    idempotent: compiled.effect == EffectClass::Read,
-                    open_world: compiled.hazard == Hazard::SendsOutside,
-                },
+                annotations(compiled.effect, compiled.effect == EffectClass::Read),
                 &at,
             );
             tools.extend(tool);

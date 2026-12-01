@@ -209,7 +209,7 @@ These are ordinary actions, with all four faces.
 
 - Inputs are strict: no unknown fields, the target named explicitly. Flat, with about ten properties or fewer.
 - What is advertised in a tool list may be a compact form of the schema, provided every difference is exact or wider. The full schema is what the server validates against, always.
-- Output schemas are published and are not sent in a tool list by default. REA measured that complete output schemas were about 92% of its tool list by size. They are returned by `tool.describe`, and in the list for a client that asks.
+- Output schemas are published and sent in a tool list, in the same compact form, so that a client can check the structured content of a result against them; a published tool's is the run `tool.call` returns, with `result` held to the tool's own output schema. REA measured complete output schemas at about 92% of its tool list by size; here, in the compact form, they are about 45% of a list. `tool.describe` returns each in full ([decision 0523](../../decisions/0523-a-tool-list-carries-each-tools-output-schema-and-hints-true-in-mcps-sense.md)).
 - One to three example inputs, taken from recorded tests.
 
 ### Results

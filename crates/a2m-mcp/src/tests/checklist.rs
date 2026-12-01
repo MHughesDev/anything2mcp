@@ -11,9 +11,39 @@ use super::world::World;
 use crate::McpSettings;
 
 /// Whether `value` fits `schema`, for the parts of JSON Schema the
-/// registry's output schemas use: objects with required and no unknown
-/// keys, lists, and the scalar types.
+/// registry's and the compiler's output schemas use: objects with required
+/// and no unknown keys, lists, the scalar types and a list of them, `anyOf`,
+/// `const`, and `enum`.
 pub fn fits(schema: &Json, value: &Json) -> Result<(), String> {
+    if let Some(choices) = schema["anyOf"].as_array() {
+        return if choices.iter().any(|choice| fits(choice, value).is_ok()) {
+            Ok(())
+        } else {
+            Err(format!("{value} fits no choice of {schema}"))
+        };
+    }
+    if let Some(fixed) = schema.get("const") {
+        return (fixed == value)
+            .then_some(())
+            .ok_or(format!("{value} is not {fixed}"));
+    }
+    if let Some(words) = schema["enum"].as_array() {
+        return words
+            .contains(value)
+            .then_some(())
+            .ok_or(format!("{value} is not one of {schema}"));
+    }
+    if let Some(types) = schema["type"].as_array() {
+        return if types.iter().any(|ty| {
+            let mut one = schema.clone();
+            one["type"] = ty.clone();
+            fits(&one, value).is_ok()
+        }) {
+            Ok(())
+        } else {
+            Err(format!("{value} is of none of the types of {schema}"))
+        };
+    }
     match schema["type"].as_str() {
         Some("object") => {
             let object = value
@@ -55,7 +85,12 @@ pub fn fits(schema: &Json, value: &Json) -> Result<(), String> {
             .is_boolean()
             .then_some(())
             .ok_or(format!("{value} is not true or false")),
-        _ => Ok(()),
+        Some("null") => value
+            .is_null()
+            .then_some(())
+            .ok_or(format!("{value} is not null")),
+        Some(other) => Err(format!("this check does not know the type `{other}`")),
+        None => Ok(()),
     }
 }
 
@@ -73,6 +108,8 @@ fn check_list(result: &Json, modern: bool) {
         assert!(tool["name"].is_string(), "{tool}");
         assert!(!tool["description"].as_str().unwrap().is_empty(), "{tool}");
         assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
+        // Every tool states what a success of it carries (decision 0523).
+        assert_eq!(tool["outputSchema"]["type"], "object", "{tool}");
         for hint in ["readOnlyHint", "destructiveHint", "idempotentHint"] {
             assert!(tool["annotations"][hint].is_boolean(), "{tool}");
         }
@@ -200,6 +237,8 @@ async fn checklist(world: &World, wire: &mut Wire) {
         );
         let served: Vec<&String> = result["capabilities"].as_object().unwrap().keys().collect();
         assert_eq!(served, ["prompts", "resources", "tools"], "{answer}");
+        // The handshake revision has no stream a changed list could be told
+        // on (decision 0524).
         assert!(result["capabilities"]["tools"].get("listChanged").is_none());
         // A stateless server holds no stream for the handshake revision to
         // be told on: its resources are read, never subscribed to.
@@ -228,7 +267,9 @@ async fn checklist(world: &World, wire: &mut Wire) {
         json!([M, H]),
         "{via}: {answer}"
     );
-    assert!(result["capabilities"]["tools"].is_object());
+    // The stateless revision tells a listener of a changed tool list
+    // (decision 0524).
+    assert_eq!(result["capabilities"]["tools"]["listChanged"], true);
     assert_eq!(result["capabilities"]["resources"]["subscribe"], true);
     assert!(!result["instructions"].as_str().unwrap().is_empty());
     assert!(result["ttlMs"].is_u64());
@@ -516,14 +557,18 @@ async fn a_list_holds_the_control_tools_and_the_pipelines_and_a_setting_widens_o
     assert_eq!(of("a2m_tool_call")["readOnlyHint"], false);
     assert_eq!(of("a2m_tool_call")["destructiveHint"], true);
     assert_eq!(of(ORDER_FILL)["readOnlyHint"], false);
-    // No output schema is sent in a list; `a2m_tool_describe` returns it.
-    assert!(
-        tools
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|tool| tool.get("outputSchema").is_none())
-    );
+    // Every tool's output schema is sent in the list (decision 0523): a
+    // built-in tool's is its action's, as the registry publishes it, in its
+    // compact form and said to be of an object at its top, as the protocol
+    // asks.
+    for tool in tools.as_array().unwrap() {
+        let name = tool["name"].as_str().unwrap();
+        if let Some(def) = world.kernel.actions().by_tool_name(name) {
+            let mut published = crate::tools::compact(mcp_tool(def).output_schema);
+            published["type"] = json!("object");
+            assert_eq!(tool["outputSchema"], published, "{name}");
+        }
+    }
 
     // With no room past the control tools, the pipelines move to search;
     // with room for one, the first is listed.
@@ -640,4 +685,66 @@ async fn a_page_the_result_cap_cut_is_read_again_in_smaller_pages() {
     let (cut, dispatches) = names(&world).await;
     assert_eq!(cut, whole);
     assert!(dispatches > 1, "{dispatches}");
+}
+
+/// Decision 0523: what a call of a listed tool carries as structured
+/// content fits the output schema the list gave for it, for a built-in tool
+/// and for a published one by its own name; and a published tool's schema
+/// holds its `result` to the output schema `tool.describe` gives.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_calls_structured_content_fits_the_output_schema_its_list_gave() {
+    let world = World::ready().await;
+    let full = McpSettings {
+        listing: crate::Listing::Full,
+        ..McpSettings::local()
+    };
+    let mut wire = Wire::Http(Http::new(world.service("use", full)));
+    for (modern, list) in [
+        (false, h(1, "tools/list", json!({}))),
+        (true, m(2, "tools/list", json!({}))),
+    ] {
+        let listed = wire.answer(&list).await;
+        let schema_of = |name: &str| {
+            listed["result"]["tools"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|tool| tool["name"] == name)
+                .unwrap_or_else(|| panic!("{name} is not listed: {listed}"))["outputSchema"]
+                .clone()
+        };
+        let described = wire
+            .answer(&h(
+                3,
+                "tools/call",
+                json!({"name": "a2m_tool_describe", "arguments": {"tool": ORDER_GET}}),
+            ))
+            .await;
+        let own = described["result"]["structuredContent"]["output_schema"].clone();
+        assert_eq!(
+            schema_of(ORDER_GET)["properties"]["result"],
+            crate::tools::exact(own)
+        );
+
+        for (name, arguments) in [
+            (ORDER_GET, json!({"order_id": "A-100"})),
+            ("a2m_tool_search", json!({"query": "order"})),
+            (
+                "a2m_tool_call",
+                json!({"tool": ORDER_GET, "input": {"order_id": "A-100"}}),
+            ),
+        ] {
+            let call = json!({"name": name, "arguments": arguments});
+            let asked = if modern {
+                m(4, "tools/call", call)
+            } else {
+                h(4, "tools/call", call)
+            };
+            let answer = wire.answer(&asked).await;
+            let result = &answer["result"];
+            assert_eq!(result["isError"], false, "{name}: {answer}");
+            fits(&schema_of(name), &result["structuredContent"])
+                .unwrap_or_else(|why| panic!("{name}: {why}: {answer}"));
+        }
+    }
 }

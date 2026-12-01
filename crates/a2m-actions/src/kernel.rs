@@ -253,6 +253,11 @@ pub(crate) struct Inner {
     /// look at the key to binding its run.
     pub(crate) key_locks: crate::signals::KeyLocks,
     pub(crate) wake: Arc<Notify>,
+    /// A count that rises each time what a tool list holds may have
+    /// changed: a version made current, or a drift mark kept or lifted
+    /// (decision 0524). An endpoint that tells a client of a changed list
+    /// lists again when it rises.
+    tool_lists: tokio::sync::watch::Sender<u64>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
 }
 
@@ -272,6 +277,22 @@ impl std::fmt::Debug for Kernel {
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Kernel {
+    /// Follows the changes of what a tool list may hold: the value rises
+    /// each time a version of a target is made current, or a drift mark is
+    /// kept or lifted (decision 0524). A rise says only that a list may
+    /// have changed; a follower lists again to see whether it did.
+    #[must_use]
+    pub fn tool_list_changes(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.inner.tool_lists.subscribe()
+    }
+
+    /// Says that what a tool list holds may have changed.
+    pub(crate) fn tool_lists_changed(&self) {
+        self.inner.tool_lists.send_modify(|count| *count += 1);
+    }
 }
 
 impl Kernel {
@@ -588,6 +609,7 @@ impl Kernel {
                 random: Arc::clone(&prepared.random),
                 key_locks: crate::signals::KeyLocks::default(),
                 wake: Arc::new(Notify::new()),
+                tool_lists: tokio::sync::watch::Sender::new(0),
                 tasks: Mutex::new(Vec::new()),
             }),
         };

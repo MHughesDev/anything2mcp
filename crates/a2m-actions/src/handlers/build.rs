@@ -1020,6 +1020,7 @@ impl Kernel {
                     .map(|_| ())
             })
             .await?;
+        self.tool_lists_changed();
         Ok(hash)
     }
 

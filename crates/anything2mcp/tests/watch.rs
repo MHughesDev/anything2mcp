@@ -726,8 +726,8 @@ async fn a_line_the_stand_removes_is_reported_once_and_reaches_an_agent_through_
     );
     assert_eq!(
         acknowledged["params"]["notifications"],
-        json!({"resourceSubscriptions": [uri]}),
-        "only the resource is honoured: {acknowledged}"
+        json!({"resourceSubscriptions": [uri], "toolsListChanged": true}),
+        "the resource and the tool list are honoured: {acknowledged}"
     );
     assert_eq!(
         acknowledged["params"]["_meta"]["io.modelcontextprotocol/subscriptionId"],

@@ -87,6 +87,9 @@ handler!(
                 })
             })
             .await?;
+        if moved.changed {
+            kernel.tool_lists_changed();
+        }
         // Proven after: the store is read again, and the version is called
         // current only when the store holds it as current.
         let named = target.clone();

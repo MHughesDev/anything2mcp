@@ -539,6 +539,11 @@ pub struct ActionDef {
     pub shape: Shape,
     /// Its effect.
     pub effect: Effect,
+    /// Whether a change it makes only adds: it never overwrites or removes
+    /// what was there. Its MCP tool is then not destructive (decision
+    /// 0523). `false` for a read, which changes nothing, and for every
+    /// action not declared so.
+    pub additive: bool,
     /// Who may use it.
     pub who: Who,
     /// Whether its MCP tool is listed.
@@ -619,6 +624,7 @@ pub(crate) fn act(
             examples: Vec::new(),
             shape,
             effect: Effect::Fixed(EffectClass::Read),
+            additive: false,
             who,
             listed,
             long_running: false,
@@ -752,6 +758,12 @@ impl Def {
 
     pub(crate) fn effect(mut self, effect: Effect) -> Self {
         self.0.effect = effect;
+        self
+    }
+
+    /// Declares that what the action changes, it only adds to.
+    pub(crate) const fn additive(mut self) -> Self {
+        self.0.additive = true;
         self
     }
 
