@@ -20,6 +20,10 @@ The prompt guards against a mistaken, runaway, or manipulated agent. It does not
 
 Where a system offers no way to read a value back, the operation must be declared irreversible, you approve it as that, it is never sent twice, and its result is never called verified.
 
+## Why you can trust the result
+
+These are not promises in prose alone. The steps above rest on the nine rules of the ledger, and each rule is a test that must pass on Windows, macOS, and Linux before any change merges. Tests prove a write by asking the test system what it stored. They also cut the connection after a write was sent, end the session before the write, make an approval stale, and kill the program at a random point during an approved write; in every case the write lands once or not at all, and never twice. Approved writes have also been made against widely used open-source software the project runs itself, each confirmed in that software's own store. The [README](../../README.md#why-you-can-trust-it) gives the evidence, with links, and the [security model](../spec/5-security/501-security-model.md) lists the threats the design answers.
+
 ## Secrets stay with you
 
 Passwords, tokens, and cookies are kept in an encrypted vault on your machine, in your operating system's key store where it has one. They never appear in a tool's input or result, in logs, traces, or recordings, or in anything your agent sees. When a sign-in or a secret is needed, you type it on the engine's own page.
