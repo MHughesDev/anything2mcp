@@ -507,6 +507,26 @@ async fn the_proxy_copies_what_the_endpoint_answers_byte_for_byte() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_line_that_starts_with_a_byte_order_mark_is_read_as_the_json_after_it() {
+    // Windows PowerShell 5.1 puts a UTF-8 byte order mark before what it
+    // pipes into a program; the line after it is the message.
+    let world = World::ready().await;
+    let service = world.service("use", McpSettings::local());
+    let http = Http::new(service.clone());
+    let mut stdio = Stdio::start(service);
+    let message = h(1, "ping", json!({}));
+    let direct = http.post(&message).await;
+    let mut line = b"\xEF\xBB\xBF".to_vec();
+    line.extend_from_slice(message.to_string().as_bytes());
+    stdio.write(&line).await;
+    let answer = stdio.line().await.unwrap();
+    assert_eq!(answer, direct.body);
+    let (rest, ended) = stdio.close().await;
+    assert!(rest.is_empty());
+    ended.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cancelled_line_closes_that_requests_stream_and_other_requests_are_still_answered() {
     // The driver never gets ready, so the run stays in hand and the call
     // stays open.
