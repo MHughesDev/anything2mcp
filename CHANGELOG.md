@@ -6,6 +6,10 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ## [Unreleased]
 
+### Fixed
+
+- A capture of a page's own requests no longer comes back empty when the browser reports the page's requests after it reports the page parsed: the take waits until the page is idle on the network ([decision 0520](docs/decisions/0520-a-capture-is-taken-once-the-page-is-idle-on-the-network.md)).
+
 ## [0.1.0] - 2026-12-01
 
 The first release: the solo shape on one machine, its core loop from a system's address to verified tools an agent calls, the web, HTTP, MCP, command, data, and file packs, and the agent front door; the stream, device, and desktop packs, watches, and the thin Python and Node clients ship as preview ([decision 0495](docs/decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)). It is released from the commit that holds the owner's Windows check, not from the commit prepared on 2026-11-25 ([decision 0518](docs/decisions/0518-the-first-release-is-the-build-the-owner-checked-on-windows.md)). Built and tested against the built-in test stands on Windows, macOS, and Linux. Where it stands on each system:

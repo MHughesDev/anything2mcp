@@ -3265,6 +3265,23 @@ impl Page {
         self.forget(number);
     }
 
+    /// Waits until the browser says the document last parsed in the tab's
+    /// frame is idle on the network (its `networkIdle` lifecycle event), or
+    /// the deadline passes; at once when no document was parsed. A `goto`
+    /// returns once the document is parsed, and the browser can report a
+    /// request its script made while parsing only after that, so a take
+    /// that waited only for the requests already heard could end before
+    /// the page's own were heard at all. The page is idle only once every
+    /// request it made has ended, and each was heard before it was let go.
+    async fn network_idle(&self, deadline: Deadline) {
+        let mut nav = self.nav.subscribe();
+        let _ = tokio::time::timeout_at(
+            deadline.at(),
+            nav.wait_for(|nav| nav.loaded.is_none() || nav.idle == nav.loaded),
+        )
+        .await;
+    }
+
     /// The page's own requests answered whole, oldest first, taken out,
     /// once none is awaiting its answer or the deadline has passed, with
     /// how many were left out and how many were still awaited.
@@ -4566,12 +4583,14 @@ impl ObserveTab {
 
     /// The requests its page made by itself since the last call, with GET,
     /// from a script, to one of the tab's origins, and their answers, by
-    /// structure alone: oldest first, once no such request is awaiting its
-    /// answer, or when the deadline passes with what was answered by then.
+    /// structure alone: oldest first, once the page's document is idle on
+    /// the network and no such request is awaiting its answer, or when the
+    /// deadline passes with what was answered by then (decision 0520).
     /// A request of any other method is refused, and is in [`Self::blocked`].
     ///
     /// Nothing is recorded until [`Self::record_exchanges`] is called.
     pub async fn exchanges(&self, deadline: Deadline) -> PageExchanges {
+        self.page.network_idle(deadline).await;
         self.page.take_exchanges(deadline, None).await
     }
 

@@ -509,3 +509,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0517 | [Windows builds link the C runtime statically](0517-windows-builds-link-the-c-runtime-statically.md) | Accepted |
 | 0518 | [The first release is the build the owner checked on Windows](0518-the-first-release-is-the-build-the-owner-checked-on-windows.md) | Accepted (owner decision) |
 | 0519 | [The North Star: an MCP server that gives the agent the tools to create MCP servers over the software a person already uses](0519-the-north-star-an-mcp-server-that-gives-the-agent-the-tools-to-create-mcp-servers.md) | Accepted (owner decision) |
+| 0520 | [A capture is taken once the page is idle on the network](0520-a-capture-is-taken-once-the-page-is-idle-on-the-network.md) | Accepted |
