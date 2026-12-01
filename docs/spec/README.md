@@ -83,6 +83,7 @@ How an existing system comes to have verified tools laid over it.
 | 402 | [The scout, and who does what](4-building-tools/402-the-scout-and-who-does-what.md) |
 | 403 | [Testing and publish gates](4-building-tools/403-testing-and-publish-gates.md) |
 | 404 | [Setup and ease of use](4-building-tools/404-setup-and-ease-of-use.md) |
+| 405 | [Discovery by observation and reverse engineering](4-building-tools/405-discovery-by-observation-and-reverse-engineering.md) |
 
 ## Chapter 5: Security
 

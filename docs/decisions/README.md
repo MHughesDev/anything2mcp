@@ -509,3 +509,10 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0517 | [Windows builds link the C runtime statically](0517-windows-builds-link-the-c-runtime-statically.md) | Accepted |
 | 0518 | [The first release is the build the owner checked on Windows](0518-the-first-release-is-the-build-the-owner-checked-on-windows.md) | Accepted (owner decision) |
 | 0519 | [The North Star: an MCP server that gives the agent the tools to create MCP servers over the software a person already uses](0519-the-north-star-an-mcp-server-that-gives-the-agent-the-tools-to-create-mcp-servers.md) | Accepted (owner decision) |
+| 0520 | [A capture is taken once the page is idle on the network](0520-a-capture-is-taken-once-the-page-is-idle-on-the-network.md) | Accepted |
+| 0521 | [Agent-driven reverse engineering for interoperability is in scope at build time](0521-agent-driven-reverse-engineering-for-interoperability-is-in-scope-at-build-time.md) | Accepted |
+| 0522 | [Process-scoped observation at build time](0522-process-scoped-observation-at-build-time.md) | Accepted |
+| 0523 | [A tool list carries each tool's output schema, and hints that are true in MCP's sense](0523-a-tool-list-carries-each-tools-output-schema-and-hints-true-in-mcps-sense.md) | Accepted |
+| 0524 | [A listener is told that its tool list changed, and only the stateless revision declares it](0524-a-listener-is-told-that-its-tool-list-changed-and-only-the-stateless-revision-declares-it.md) | Accepted |
+| 0525 | [`endpoints.infer` drafts again from stored recordings, and a saved traffic file is one](0525-endpoints-infer-drafts-again-from-stored-recordings-and-a-saved-traffic-file-is-one.md) | Accepted |
+| 0526 | [Supply-chain and project hygiene: Scorecard, SBOM, MSRV, OWASP mapping](0526-supply-chain-and-project-hygiene-scorecard-sbom-msrv-owasp-mapping.md) | Accepted |

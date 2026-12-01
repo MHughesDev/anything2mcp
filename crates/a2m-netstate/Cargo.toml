@@ -3,6 +3,7 @@ name = "a2m-netstate"
 description = "Reads what this machine already knows about its own place on its networks, from the operating system, and sends nothing to any other machine."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

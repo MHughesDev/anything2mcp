@@ -3,6 +3,7 @@ name = "a2m-pack-web-ui"
 description = "The web pack's drivers: the ui, page_http, and site_tools modes, widget drivers, and sign-in in a browser."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

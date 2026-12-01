@@ -1042,7 +1042,11 @@ impl ControlPort for InProcessControl {
                                 ),
                             }
                         })
-                        .await
+                        .await?;
+                    // Whether a listed tool is marked unavailable may have
+                    // changed with the marks.
+                    self.kernel.tool_lists_changed();
+                    Ok(())
                 }
                 EngineEvent::VerifiedDiffers { evidence, .. } => {
                     store

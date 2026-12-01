@@ -3,6 +3,7 @@ name = "a2m-actions"
 description = "The action registry, the dispatcher, the settings loader, and the kernel handle."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

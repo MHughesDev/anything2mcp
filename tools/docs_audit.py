@@ -449,6 +449,28 @@ def main():
         elif not notices_copy.is_file() or notices_copy.read_bytes() != notices.read_bytes():
             note("release", "bindings/python/THIRD-PARTY-NOTICES.txt must be an exact copy of THIRD-PARTY-NOTICES.txt")
 
+    # 14a. The oldest Rust the workspace says it builds with is the one rust-toolchain.toml pins, and
+    # every package of the workspace takes it from there (decision 0526).
+    toolchain_file = repo / "rust-toolchain.toml"
+    if workspace_file.is_file() and toolchain_file.is_file():
+        try:
+            workspace = tomllib.loads(workspace_file.read_text(encoding="utf-8"))
+            channel = tomllib.loads(toolchain_file.read_text(encoding="utf-8"))["toolchain"]["channel"]
+            msrv = workspace["workspace"]["package"].get("rust-version")
+            if msrv != channel:
+                note("release", f"the workspace's rust-version is {msrv} and rust-toolchain.toml pins {channel}; "
+                                "the two move together")
+            members = []
+            for pattern in workspace["workspace"].get("members", []):
+                members += sorted(p for p in repo.glob(pattern) if (p / "Cargo.toml").is_file())
+            for member in members:
+                package = tomllib.loads((member / "Cargo.toml").read_text(encoding="utf-8")).get("package", {})
+                if package.get("rust-version") != {"workspace": True}:
+                    note("release", f"{member.relative_to(repo).as_posix()}/Cargo.toml must take "
+                                    "`rust-version.workspace = true`")
+        except (tomllib.TOMLDecodeError, KeyError) as e:
+            note("release", f"cannot read the rust-version or the pinned toolchain: {e!r}")
+
     # 15. The product's earlier names appear only in history (decision 0056).
     earlier = re.compile(r"Web2MCP|web2mcp|w2mcp|\bw2m[-_]|\bW2M_")
     history = ("docs/decisions/", "docs/journal/", "docs/archive/", "docs/plan/publishing-setup.md",

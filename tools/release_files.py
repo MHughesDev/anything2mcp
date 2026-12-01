@@ -370,10 +370,28 @@ def changelog_problems(root, version):
     return problems
 
 
+# GitHub refuses a release whose notes are longer than 125,000 characters.
+NOTES_LIMIT = 120_000
+REPOSITORY_URL = "https://github.com/MHughesDev/anything2mcp"
+
+
 def notes(root, version):
+    """The release page's notes: the version's section of the changelog.
+
+    Its links to the repository's own files are made absolute at the version's
+    tag, since a release page does not resolve them. A section too long for a
+    release page is cut to its opening, before its first heading, with a link
+    to the whole section in the changelog."""
     for head, body in changelog_sections(root).items():
         if head.startswith(f"[{version}]"):
-            return re.split(r"(?m)^\[[^\]]+\]: ", body)[0].strip() + "\n"
+            text = re.split(r"(?m)^\[[^\]]+\]: ", body)[0].strip()
+            text = re.sub(r"\]\((?!https?:|#)([^)]+)\)",
+                          lambda m: f"]({REPOSITORY_URL}/blob/v{version}/{m.group(1)})", text)
+            if len(text) > NOTES_LIMIT:
+                opening = re.split(r"(?m)^### ", text)[0].strip()
+                text = (f"{opening}\n\nThe full list of changes is in "
+                        f"[CHANGELOG.md]({REPOSITORY_URL}/blob/v{version}/CHANGELOG.md).")
+            return text + "\n"
     return None
 
 

@@ -3,6 +3,7 @@ name = "a2m-expr"
 description = "CEL evaluation and the host functions for units, numbers, and dates."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

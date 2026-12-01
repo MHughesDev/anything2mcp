@@ -3,6 +3,7 @@ name = "a2m-pack-stream"
 description = "The stream pack: the `stream` driver over queues, topics, and logs, with bounded reads and keyed publishes, over NATS with JetStream or the test broker."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

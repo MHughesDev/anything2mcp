@@ -647,7 +647,7 @@ jobs:
               exit 1
             fi
             echo "Publishing $name@$version."
-            npm publish "$file" --access public --provenance
+            npm publish "./$file" --access public --provenance
           }
           # Platform packages first, so the launcher never names one that is not there.
           for file in npm-dist/anything2mcp-*-*.tgz; do

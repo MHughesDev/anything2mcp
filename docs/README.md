@@ -26,18 +26,18 @@ Anything2MCP is an MCP server that gives your AI agent the tools to create MCP t
 
 ## Design and project records
 
-For contributors, and for anyone who wants the reasons behind the product. The [specification](spec/README.md) is the design; the decision records, journal, research, and reviews are the project's memory and are never rewritten, only added to.
+For contributors, and for anyone who wants the reasons behind the product. The README's [evidence section](../README.md#why-you-can-trust-it) summarises what these records show, with counts and links. The [specification](spec/README.md) is the design; the decision records, journal, research, and reviews are the project's memory and are never rewritten, only added to.
 
 | Folder | What it holds | Files |
 | --- | --- | --- |
-| [spec/](spec/README.md) | The specification: what the system does and why, in seven chapters | 60 sections |
+| [spec/](spec/README.md) | The specification: what the system does and why, in seven chapters | 61 sections |
 | [architecture/](architecture/README.md) | How the code is put together: who defines, implements, and joins every interface, and one design per crate | 31 designs and 3 pages |
 | [reference/](reference/technical-reference.md) | Interfaces, data model, protocols, failure codes; the [action catalog](reference/action-catalog.md), [file formats](reference/file-formats.md), [steps, snapshots, and diffs](reference/steps-snapshots-and-diffs.md), [ledger schema](reference/ledger-schema.md), [glossary](reference/glossary.md), a [walkthrough](reference/walkthrough.md), and the generated list of every [source URL](reference/sources.md) cited, by document | 8 |
 | [plan/](plan/README.md) | The [roadmap](plan/roadmap.md) of every work package, the [working method](plan/working-method.md), the [design review lenses](plan/design-review-lenses.md), the [test application plan](plan/test-application.md), the [publishing setup](plan/publishing-setup.md), the [guide to trying the preview on Windows](plan/trying-the-preview-on-windows.md), the [page for continuing in a new cloud session](plan/continuing-in-a-cloud-session.md), the [adoption plan](plan/adoption.md) for being found, tried, and trusted, the [network awareness proposal](plan/network-awareness.md), and the [open questions for the owner](plan/open-questions-for-the-owner.md); the folder's [index](plan/README.md) sorts them by kind | 12 |
 | [reviews/](reviews/README.md) | The results of design review rounds: what each looked at, what it found, and where each finding went; the [coverage map](reviews/coverage-map.md) of every way a computer's software can be reached is kept here too; the folder's [index](reviews/README.md) lists them | 15 |
-| [decisions/](decisions/README.md) | Decision records: context, choice, consequences, alternatives | 497 |
+| [decisions/](decisions/README.md) | Decision records: context, choice, consequences, alternatives | 504 |
 | [hypotheses/](hypotheses/README.md) | The design's bets, each with an alternative and a test; results as they come in | 42 open |
-| [journal/](journal/README.md) | One entry per working session; the newest says where things stand | 19 entries |
+| [journal/](journal/README.md) | One entry per working session; the newest says where things stand | 21 entries |
 | [research/](research/README.md) | Research notes, code reviews, and briefs still to run | 39 |
 | assets/ | Diagrams | 2 |
 

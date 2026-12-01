@@ -142,7 +142,8 @@ pub fn command_faces(registry: &ActionRegistry) -> Vec<CommandFace> {
 pub struct ToolAnnotationsFace {
     /// The tool changes nothing.
     pub read_only: bool,
-    /// The tool may do what cannot be undone.
+    /// The tool may overwrite or remove what was there: `false` only for a
+    /// read and for a change that only adds (decision 0523).
     pub destructive: bool,
     /// Calling it again with the same input changes nothing more.
     pub idempotent: bool,
@@ -164,8 +165,9 @@ pub struct McpToolFace {
     pub description: String,
     /// The input schema, as a JSON Schema document.
     pub input_schema: Json,
-    /// The output schema, as a JSON Schema document. Published; not sent in
-    /// a tool list unless the client asks.
+    /// The output schema, as a JSON Schema document: sent in a tool list,
+    /// and what the structured content of every success fits (decision
+    /// 0523).
     pub output_schema: Json,
     /// The annotations.
     pub annotations: ToolAnnotationsFace,
@@ -183,7 +185,6 @@ pub fn tool_name(def: &ActionDef) -> String {
 /// The MCP face of one action.
 #[must_use]
 pub fn mcp_tool(def: &ActionDef) -> McpToolFace {
-    let effect = def.fixed_effect();
     McpToolFace {
         name: tool_name(def),
         action: def.name.to_string(),
@@ -191,12 +192,24 @@ pub fn mcp_tool(def: &ActionDef) -> McpToolFace {
         description: format!("{} {RESULT_NOTE}", def.summary),
         input_schema: def.input.schema.to_json(),
         output_schema: def.output.to_json(),
-        annotations: ToolAnnotationsFace {
-            read_only: effect == Some(EffectClass::Read),
-            destructive: effect == Some(EffectClass::Irreversible) || def.effect == Effect::OfTool,
-            idempotent: effect == Some(EffectClass::Read),
-            open_world: def.effect == Effect::OfTool || def.shape == crate::def::Shape::Observe,
-        },
+        annotations: annotations_of(def),
+    }
+}
+
+/// The annotations of an action's tool, in the protocol's sense (decision
+/// 0523): read-only for a read; destructive for anything else, since a
+/// change may overwrite or remove, unless the action is declared to only
+/// add; idempotent for a read; open-world for an action that reaches a
+/// system outside the engine, which calls a published tool or observes a
+/// system. Every other action works on the engine's own records and the
+/// project's files.
+fn annotations_of(def: &ActionDef) -> ToolAnnotationsFace {
+    let read_only = def.fixed_effect() == Some(EffectClass::Read);
+    ToolAnnotationsFace {
+        read_only,
+        destructive: !read_only && !(def.additive && def.effect != Effect::OfTool),
+        idempotent: read_only,
+        open_world: def.effect == Effect::OfTool || def.shape == crate::def::Shape::Observe,
     }
 }
 
@@ -796,4 +809,50 @@ pub fn said_line(said: &str) -> String {
         "The system said: \"{}\"",
         a2m_core::said_quoted(said, a2m_core::SAID_LONGEST)
     )
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "tests")]
+mod tests {
+    use crate::registry::ActionRegistry;
+
+    use super::mcp_tool;
+
+    /// Decision 0523: a built-in tool's hints are true in the protocol's
+    /// sense. A read changes nothing; a change is destructive unless its
+    /// action is declared to only add; and only a tool that calls a
+    /// published tool or observes a system is open-world.
+    #[test]
+    fn a_built_in_tools_hints_are_true_in_the_protocols_sense() {
+        let registry = ActionRegistry::kernel_only();
+        let hints = |action: &str| mcp_tool(registry.find(action).unwrap()).annotations;
+
+        let search = hints("tool.search");
+        assert!(search.read_only && search.idempotent);
+        assert!(!search.destructive && !search.open_world);
+
+        // A change that may remove or overwrite what was there.
+        for action in ["draft.delete", "draft.write", "grant.remove", "config.set"] {
+            let change = hints(action);
+            assert!(!change.read_only && change.destructive, "{action}");
+            assert!(!change.open_world, "{action}");
+        }
+        // A change declared to only add.
+        for action in ["target.wrap", "secret.request"] {
+            assert!(!hints(action).destructive, "{action}");
+            assert!(!hints(action).read_only, "{action}");
+        }
+        // Wrapping observes the system; calling a published tool reaches it.
+        assert!(hints("target.wrap").open_world);
+        let call = hints("tool.call");
+        assert!(call.destructive && call.open_world && !call.read_only);
+        // Every additive action changes something: a read is never marked.
+        for def in registry.iter() {
+            assert!(
+                !def.additive || def.fixed_effect() != Some(a2m_core::EffectClass::Read),
+                "{}",
+                def.name
+            );
+        }
+    }
 }

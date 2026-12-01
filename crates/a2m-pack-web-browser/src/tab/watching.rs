@@ -20,7 +20,7 @@ use std::sync::Weak;
 use a2m_core::{Failure, FailureClass};
 use serde_json::Value as Json;
 
-use super::{Page, PageExchanges, Status, fields_of, without_fragment, without_query};
+use super::{Page, PageExchanges, Status, without_fragment, without_query};
 use crate::browsers::{Address, Browser};
 use crate::error::{BrowserError, RequestShape, codes};
 use crate::origin::Origins;
@@ -426,36 +426,8 @@ impl Page {
         let Some(bytes) = bytes else {
             return (media_type, None, false);
         };
-        let named = |fields: BTreeMap<String, String>| -> BTreeMap<String, String> {
-            fields
-                .into_iter()
-                .map(|(name, kind)| (self.redact.redact(&name), kind))
-                .collect()
-        };
-        if media_type == "application/json" || media_type.ends_with("+json") {
-            return match serde_json::from_slice::<Json>(&bytes) {
-                Ok(json) => {
-                    let (fields, withheld) = fields_of(&json);
-                    (media_type, Some(named(fields)), withheld)
-                }
-                Err(_) => (media_type, None, false),
-            };
-        }
-        if media_type == "application/x-www-form-urlencoded" {
-            let Ok(text) = std::str::from_utf8(&bytes) else {
-                return (media_type, None, false);
-            };
-            let (names, left_out) = crate::query_names(text);
-            if !crate::names_are_structure(names.iter()) {
-                return (media_type, Some(BTreeMap::new()), true);
-            }
-            let fields = names
-                .into_iter()
-                .map(|name| (name, "string".to_owned()))
-                .collect();
-            return (media_type, Some(named(fields)), left_out);
-        }
-        (media_type, None, false)
+        let (fields, withheld) = super::body_fields(&media_type, &bytes, self.redact.as_ref());
+        (media_type, fields, withheld)
     }
 
     /// Takes a snapshot of the screen the page is on, when its document or

@@ -3,6 +3,7 @@ name = "example-cli"
 description = "Test stand: a command-line program with typed arguments, several output forms, a prompt, and slow output."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

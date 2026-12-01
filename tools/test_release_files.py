@@ -192,6 +192,17 @@ class Changelog(unittest.TestCase):
         self.assertEqual(rf.changelog_problems(root, "0.1.0"), [])
         self.assertEqual(rf.notes(root, "0.1.0"), "### Added\n\n- A thing.\n")
 
+    def test_notes_link_files_at_the_tag_and_a_long_section_is_cut_to_its_opening(self):
+        long = "- A change.\n" * 12_000
+        root = self.changelog("## [Unreleased]\n\n## [0.1.0] - 2026-12-01\n\nThe first release ([a](docs/a.md), [b](https://x.org/b)).\n\n"
+                              f"### Added\n\n{long}\n[0.1.0]: https://example.com/b\n")
+        text = rf.notes(root, "0.1.0")
+        self.assertLess(len(text), rf.NOTES_LIMIT)
+        self.assertIn(f"]({rf.REPOSITORY_URL}/blob/v0.1.0/docs/a.md)", text)
+        self.assertIn("](https://x.org/b)", text)
+        self.assertNotIn("### Added", text)
+        self.assertTrue(text.endswith(f"[CHANGELOG.md]({rf.REPOSITORY_URL}/blob/v0.1.0/CHANGELOG.md).\n"))
+
     def test_an_unreleased_section_that_is_not_empty_fails(self):
         root = self.changelog("## [Unreleased]\n\n### Added\n\n- Left behind.\n\n## [0.1.0] - 2026-12-01\n\n- A thing.\n\n"
                               "[0.1.0]: https://example.com/b\n")

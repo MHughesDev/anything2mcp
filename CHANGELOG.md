@@ -6,6 +6,19 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ## [Unreleased]
 
+### Added
+
+- MCP tool lists carry each tool's `outputSchema`, and a call's structured content fits it; tool annotations follow MCP's meaning: a published write is destructive and every published tool is open-world, and a published tool's `_meta` carries its effect class and hazard ([decision 0523](docs/decisions/0523-a-tool-list-carries-each-tools-output-schema-and-hints-true-in-mcps-sense.md)).
+- Over MCP 2026-07-28, a client listening with `toolsListChanged` is told when its tool list changes ([decision 0524](docs/decisions/0524-a-listener-is-told-that-its-tool-list-changed-and-only-the-stateless-revision-declares-it.md)).
+- `endpoints infer` lists the endpoints a capture recorded and drafts them again, held; `--file inputs/<x>.har` scouts a saved HAR 1.2 traffic file by structure only, without contacting the system ([decision 0525](docs/decisions/0525-endpoints-infer-drafts-again-from-stored-recordings-and-a-saved-traffic-file-is-one.md)).
+- The README cites the standards the project follows, and the design states that an agent may use reverse engineering for interoperability at build time, within the ten rules ([section 405](docs/spec/4-building-tools/405-discovery-by-observation-and-reverse-engineering.md), [decision 0521](docs/decisions/0521-agent-driven-reverse-engineering-for-interoperability-is-in-scope-at-build-time.md)).
+- The project is scored by OpenSSF Scorecard, declares its minimum Rust version, and maps its defences to the OWASP lists for LLM and agentic applications ([decision 0526](docs/decisions/0526-supply-chain-and-project-hygiene-scorecard-sbom-msrv-owasp-mapping.md)).
+
+### Fixed
+
+- A release's notes fit GitHub's limit: a changelog section too long for a release page is cut to its opening with a link to the whole section, and its links to the repository's files point at the release's tag. The npm publish names each package file by a path, so npm no longer reads it as a git address.
+- A capture of a page's own requests no longer comes back empty when the browser reports the page's requests after it reports the page parsed: the take waits until the page is idle on the network ([decision 0520](docs/decisions/0520-a-capture-is-taken-once-the-page-is-idle-on-the-network.md)).
+
 ## [0.1.0] - 2026-12-01
 
 The first release: the solo shape on one machine, its core loop from a system's address to verified tools an agent calls, the web, HTTP, MCP, command, data, and file packs, and the agent front door; the stream, device, and desktop packs, watches, and the thin Python and Node clients ship as preview ([decision 0495](docs/decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)). It is released from the commit that holds the owner's Windows check, not from the commit prepared on 2026-11-25 ([decision 0518](docs/decisions/0518-the-first-release-is-the-build-the-owner-checked-on-windows.md)). Built and tested against the built-in test stands on Windows, macOS, and Linux. Where it stands on each system:

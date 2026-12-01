@@ -30,6 +30,8 @@ A **target** is one system you have wrapped, such as an order system, kept as a 
 
 When your agent wraps a system, the **scout** identifies what kind of system it is, reads what the system publishes about itself (an OpenAPI description, for example), and looks at it live. It drafts the reads that follow a clear pattern and tries each one. The scout never writes to the system.
 
+Where a system says little about itself, your agent may also learn by watching its traffic or decompiling it, with software you are entitled to use; what it learns is only a draft, tried and approved like any other. The method owes much to [REA (Reverse Engineer Anything)](https://github.com/morluto/rea), which the project studied from source; [discovery by observation and reverse engineering](../spec/4-building-tools/405-discovery-by-observation-and-reverse-engineering.md) says what is allowed.
+
 ## Model: drafts
 
 Everything the scout drafts, and everything your agent adds, is a plain file. Your agent supplies the judgment: names, meanings, which reads matter, and any writes. The scout drafts reads only; writes are drafted by your agent.
@@ -61,3 +63,7 @@ A run that is interrupted is reconciled before anything is sent again, so a writ
 ## Autonomy
 
 By default every write and every publish waits for you. You can grant your agent more, from `read-only` through `ask` (the default) and `trusted` to `full`, for a scope and until an expiry: `anything2mcp autonomy grant` gives you a page to do it. Your agent can ask for a level, and can never grant one itself. At every level, writes are still recorded and read back, secrets stay in the vault, and the audit log and the kill switch stay on.
+
+## Why you can trust the result
+
+Each guarantee on this page is held by tests that run on Windows, macOS, and Linux before any change is merged. A write is proven by asking the test system what it stored, never by Anything2MCP's own read path; the ledger's rules are each a test; and faults such as a connection lost after a write was sent, or the program killed part way through a write, are injected on purpose. The product has also been run against widely used open-source software the project runs itself, and checked by hand on a clean Windows machine. The [README](../../README.md#why-you-can-trust-it) gives the evidence, with links.

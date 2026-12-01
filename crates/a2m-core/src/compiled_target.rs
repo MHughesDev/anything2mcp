@@ -1115,7 +1115,8 @@ pub struct ToolAnnotations {
     pub destructive: bool,
     /// Calling it twice with the same input does what calling it once does.
     pub idempotent: bool,
-    /// It reaches beyond the target's own records.
+    /// It reaches a system outside the engine: true of every published
+    /// tool (decision 0523).
     pub open_world: bool,
 }
 

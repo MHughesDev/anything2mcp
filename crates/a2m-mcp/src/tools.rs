@@ -56,6 +56,12 @@ pub(crate) const TOOL_DESCRIPTION_BY_KEY: &str = "anything2mcp/description_by";
 /// JSON, which a client pins to see that the tool changed (decision 0439).
 pub(crate) const TOOL_DIGEST_KEY: &str = "anything2mcp/digest";
 
+/// The `_meta` key of a published tool's effect class: `read`, `write`, or
+/// `irreversible` (decision 0523).
+pub(crate) const TOOL_EFFECT_KEY: &str = "anything2mcp/effect";
+/// The `_meta` key of a published tool's hazard (decision 0523).
+pub(crate) const TOOL_HAZARD_KEY: &str = "anything2mcp/hazard";
+
 /// The `_meta` key of why a published tool cannot be called now.
 pub(crate) const TOOL_UNAVAILABLE_KEY: &str = "anything2mcp/unavailable";
 /// The sentence a published tool a drift stopped begins its description
@@ -96,10 +102,16 @@ pub(crate) struct ToolEntry {
     pub(crate) title: String,
     pub(crate) description: String,
     pub(crate) input_schema: Map<String, Json>,
+    /// The schema the structured content of every success of a call fits
+    /// (decision 0523): a built-in tool's is its action's output; a
+    /// published tool's is the run `tool.call` returns, with `result` held
+    /// to the tool's own output schema.
+    pub(crate) output_schema: Option<Map<String, Json>>,
     pub(crate) annotations: ToolAnnotationsFace,
     /// What the tool's `_meta` carries: for a published tool, its target,
-    /// version, who wrote its description, and its digest, under this
-    /// product's own prefix; empty for a control tool.
+    /// version, who wrote its description, its digest, its effect class,
+    /// and its hazard, under this product's own prefix; empty for a
+    /// control tool.
     pub(crate) meta: Map<String, Json>,
 }
 
@@ -310,10 +322,18 @@ impl Core {
                 title: face.title,
                 description: face.description,
                 input_schema: object(face.input_schema),
+                output_schema: Some(object(compact(face.output_schema))),
                 annotations: face.annotations,
                 meta: Map::new(),
             })
             .collect();
+        // A published tool is called through `tool.call`, so what a call of
+        // it carries is that action's run.
+        let run = self
+            .kernel
+            .actions()
+            .find("tool.call")
+            .map(|def| object(compact(def.output.to_json())));
         // The `agent` toolset lists every kind of published tool, up to a
         // count of its own after its built-in tools (decision 0508, point
         // 5); the others list pipelines up to a limit that counts both.
@@ -362,7 +382,7 @@ impl Core {
                     continue;
                 };
                 if tools.len() < limit {
-                    tools.push(entry(name, tool));
+                    tools.push(entry(name, tool, run.as_ref()));
                 } else {
                     past_limit += 1;
                 }
@@ -648,14 +668,16 @@ fn without_wait(input: &Json) -> Json {
     input
 }
 
-/// One published tool of a list, from what `tool.search` gives in full.
-fn entry(name: &str, tool: &Json) -> ToolEntry {
+/// One published tool of a list, from what `tool.search` gives in full,
+/// and the schema of the run a call of it returns.
+fn entry(name: &str, tool: &Json, run: Option<&Map<String, Json>>) -> ToolEntry {
     let hint = |key: &str| tool["annotations"][key].as_bool().unwrap_or(false);
     let title = tool["title"].as_str().unwrap_or(name).to_owned();
     // The target and the version, as the compiled target the tool was
     // published in states them, who wrote the description, `rule` or
-    // `builder` (decision 0307, point 6), and the tool's digest (decision
-    // 0439, point 1). The digest is of the tool as published: the sentence
+    // `builder` (decision 0307, point 6), the tool's digest (decision
+    // 0439, point 1), and its effect class and hazard, which the protocol's
+    // hints only approach (decision 0523). The digest is of the tool as published: the sentence
     // a drift puts first below is the product's, of the moment, and not in
     // it.
     let mut meta = Map::new();
@@ -664,6 +686,8 @@ fn entry(name: &str, tool: &Json) -> ToolEntry {
         (TOOL_VERSION_KEY, "version"),
         (TOOL_DESCRIPTION_BY_KEY, "description_by"),
         (TOOL_DIGEST_KEY, "digest"),
+        (TOOL_EFFECT_KEY, "effect"),
+        (TOOL_HAZARD_KEY, "hazard"),
     ] {
         if let Some(text) = tool[field].as_str() {
             meta.insert(key.to_owned(), json!(text));
@@ -692,6 +716,7 @@ fn entry(name: &str, tool: &Json) -> ToolEntry {
         description,
         title,
         input_schema: object(tool["input_schema"].clone()),
+        output_schema: run.map(|run| called_schema(run, &tool["output_schema"])),
         annotations: ToolAnnotationsFace {
             read_only: hint("read_only"),
             // A tool whose description does not say is treated as one that
@@ -700,6 +725,78 @@ fn entry(name: &str, tool: &Json) -> ToolEntry {
             idempotent: hint("idempotent"),
             open_world: tool["annotations"]["open_world"].as_bool().unwrap_or(true),
         },
+    }
+}
+
+/// The output schema of a published tool as a list carries it: the run
+/// `tool.call` returns, whose `result`, when there is one, is the tool's
+/// own output, as `tool.describe` gives it (decision 0523). A tool whose
+/// definition gives no schema leaves `result` as the run's schema has it.
+fn called_schema(run: &Map<String, Json>, output: &Json) -> Map<String, Json> {
+    let mut schema = run.clone();
+    if let (Json::Object(output), Some(Json::Object(properties))) =
+        (output, schema.get_mut("properties"))
+    {
+        properties.insert("result".to_owned(), exact(Json::Object(output.clone())));
+    }
+    schema
+}
+
+/// An output schema in the compact form a tool list carries (spec section
+/// 220): every difference from the full schema is exact or wider. `next`,
+/// which every output of an action admits, is said to be an object; its
+/// shape is written once in `tool.describe` and `action.describe`.
+pub(crate) fn compact(schema: Json) -> Json {
+    let mut schema = exact(schema);
+    let mut tops = vec![&mut schema];
+    while let Some(top) = tops.pop() {
+        if let Some(next) = top.pointer_mut("/properties/next") {
+            *next = json!({"type": "object"});
+        }
+        if let Some(Json::Array(choices)) = top.get_mut("anyOf") {
+            tops.extend(choices.iter_mut());
+        }
+    }
+    schema
+}
+
+/// The same schema without what says nothing: `$schema`, whose draft is the
+/// protocol's default, an empty `required` or `properties`, and an
+/// `additionalProperties` of `{}`. A key of `properties` is a field's name,
+/// and is kept whatever it is.
+pub(crate) fn exact(schema: Json) -> Json {
+    match schema {
+        Json::Object(map) => Json::Object(
+            map.into_iter()
+                .filter(|(key, value)| {
+                    let empty = match value {
+                        Json::Array(items) => items.is_empty(),
+                        Json::Object(inner) => inner.is_empty(),
+                        _ => false,
+                    };
+                    !(key == "$schema"
+                        || (empty
+                            && matches!(
+                                key.as_str(),
+                                "required" | "properties" | "additionalProperties"
+                            )))
+                })
+                .map(|(key, value)| {
+                    let value = match (key.as_str(), value) {
+                        ("properties", Json::Object(fields)) => Json::Object(
+                            fields
+                                .into_iter()
+                                .map(|(name, field)| (name, exact(field)))
+                                .collect(),
+                        ),
+                        (_, value) => exact(value),
+                    };
+                    (key, value)
+                })
+                .collect(),
+        ),
+        Json::Array(items) => Json::Array(items.into_iter().map(exact).collect()),
+        other => other,
     }
 }
 
@@ -741,14 +838,14 @@ mod tests {
             "input_schema": schema,
             "available": true,
         });
-        let open = super::entry("example_line_item_update", &tool);
+        let open = super::entry("example_line_item_update", &tool, None);
         assert_eq!(open.description, "Changes one line item.");
         assert!(!open.meta.contains_key(super::TOOL_UNAVAILABLE_KEY));
 
         let why = json!({"reason": "drift", "knowledge": "line_item", "marked_at": 7});
         tool["available"] = json!(false);
         tool["unavailable"] = why.clone();
-        let stopped = super::entry("example_line_item_update", &tool);
+        let stopped = super::entry("example_line_item_update", &tool, None);
         assert_eq!(
             stopped.description,
             format!("{} Changes one line item.", super::UNAVAILABLE_SENTENCE)

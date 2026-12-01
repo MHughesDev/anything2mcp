@@ -505,6 +505,20 @@ impl Core {
         found: &Json,
         claim: &Claim<'_>,
     ) -> Result<Finding, Failure> {
+        self.finding_from(scope, subject, kind, found, claim, Source::LiveSystem)
+    }
+
+    /// A finding of `source`: as [`Self::finding`] makes one of the live
+    /// system.
+    pub(crate) fn finding_from(
+        &self,
+        scope: &DiscoveryScope<'_>,
+        subject: Subject,
+        kind: &FindingKind,
+        found: &Json,
+        claim: &Claim<'_>,
+        source: Source,
+    ) -> Result<Finding, Failure> {
         let Claim {
             level,
             limitations,
@@ -514,7 +528,7 @@ impl Core {
             subject,
             kind.clone(),
             scope.redact.redact(&found.to_string()),
-            Source::LiveSystem,
+            source,
             ProducedBy {
                 provider: self.provider.to_string(),
                 version: env!("CARGO_PKG_VERSION").to_owned(),
