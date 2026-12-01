@@ -16,6 +16,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Fixed
 
+- A release's notes fit GitHub's limit: a changelog section too long for a release page is cut to its opening with a link to the whole section, and its links to the repository's files point at the release's tag. The npm publish names each package file by a path, so npm no longer reads it as a git address.
 - A capture of a page's own requests no longer comes back empty when the browser reports the page's requests after it reports the page parsed: the take waits until the page is idle on the network ([decision 0520](docs/decisions/0520-a-capture-is-taken-once-the-page-is-idle-on-the-network.md)).
 
 ## [0.1.0] - 2026-12-01
