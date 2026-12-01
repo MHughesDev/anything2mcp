@@ -171,7 +171,7 @@ An approval is a person's decision to allow one exact diff. It is stored server-
 
 | Channel | How it works | Fits |
 | --- | --- | --- |
-| MCP URL-mode elicitation | The server sends the client a link to Anything2MCP's approval page; the person approves in their browser, signed in as themselves. The MCP specification reserves URL mode for sensitive interactions that must not pass through the client ([MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation)) | Clients that support elicitation |
+| MCP URL-mode elicitation | The server sends the client a link to Anything2MCP's approval page; the person approves in their browser, signed in as themselves. The MCP specification reserves URL mode for sensitive interactions that must not pass through the client ([MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation)) | Clients that support elicitation. Designed, not built ([roadmap, MT2](../../plan/roadmap.md#modern-mcp-and-reverse-engineering-decisions-0521-to-0526)) |
 | Approval page link in the result | The result carries `needs_approval` and a link; the person opens it | Every client, including ones without elicitation |
 | Chat approval | An approval card sent to the approver in the organization's chat system | Company deployments |
 | Local prompt | A prompt raised by the engine itself, with an operating-system user-presence check where one exists; there is no approve command or tool ([section 222](222-front-doors-and-the-local-engine.md)) | Solo use |
