@@ -15,7 +15,7 @@ The system has five layers of responsibility between the callers and the system 
 Everything above the drivers is the kernel. A pack sits beside the kernel, not inside it: it registers its file kinds, lowerings, lint rules, driver, discoverers, and drafting rules through the provider contract, and the kernel calls it back ([section 202](../2-kernel/202-kernel-and-packs.md)).
 
 ```text
-  Callers      agents over MCP · programs over REST and the SDKs · people at the command line and the console
+  Callers      the person's agent over MCP · people at the command line · later: programs over REST and the SDKs, the console
                   │
   ┌───────────────▼─────────────────────── kernel ──────────────────────────────────────┐
   │ Front doors     MCP, REST, the local channel, the sign-in and approval pages        │
