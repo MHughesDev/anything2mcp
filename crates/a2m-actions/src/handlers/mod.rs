@@ -11,6 +11,7 @@ pub(crate) mod captures;
 mod client;
 mod drafts;
 mod drift_report;
+mod endpoints;
 mod machine;
 mod meta;
 mod promote;
@@ -117,6 +118,7 @@ pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
         "auth.detect" => scout::auth_detect,
         "scout.run" => scout::scout_run,
         "spec.import" => scout::spec_import,
+        "endpoints.infer" => endpoints::endpoints_infer,
         "scout.report" => scout::scout_report,
         "finding.list" => tools::finding_list,
         "finding.describe" => tools::finding_describe,

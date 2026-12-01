@@ -74,7 +74,7 @@ pub(crate) fn discovery_report_json(report: &Result<DiscoveryReport, Failure>) -
 
 /// Text that came from the system: kept apart and marked, never mixed into
 /// what the engine says.
-fn untrusted(value: Json) -> Json {
+pub(super) fn untrusted(value: Json) -> Json {
     json!({"untrusted": value})
 }
 
@@ -608,10 +608,10 @@ handler!(
 
 /// One scout, as `actions_scouts` holds it.
 #[derive(Debug, Clone)]
-struct Scout {
-    id: RunId,
+pub(super) struct Scout {
+    pub(super) id: RunId,
     /// When it finished, by the store's clock; `None` while it goes on.
-    finished_at: Option<i64>,
+    pub(super) finished_at: Option<i64>,
 }
 
 /// The key a scout is kept under beside its person and target: the
@@ -631,7 +631,7 @@ pub(crate) fn project_key(call: &Call) -> String {
 /// The project a scout was made in is stored in its row, with the row
 /// (migration 0018); a scout with none stored is of no project, and is
 /// never resumed.
-fn newest_scout(
+pub(super) fn newest_scout(
     tx: &mut Tx<'_>,
     workspace: &a2m_core::WorkspaceId,
     principal: &a2m_core::PrincipalId,
@@ -669,7 +669,7 @@ fn newest_scout(
 
 /// The scout `id` of a target by the caller's person in one project, when
 /// there is one.
-fn named_scout(
+pub(super) fn named_scout(
     tx: &mut Tx<'_>,
     workspace: &a2m_core::WorkspaceId,
     principal: &a2m_core::PrincipalId,
@@ -698,7 +698,7 @@ fn named_scout(
     }
 }
 
-fn no_such_scout(target: &TargetName) -> Failure {
+pub(super) fn no_such_scout(target: &TargetName) -> Failure {
     codes::input(
         codes::NOT_FOUND,
         format!("No such scout of `{target}` has finished."),
@@ -782,7 +782,7 @@ pub(crate) async fn scout_tried(
     }))
 }
 
-fn stored_stages(tx: &mut Tx<'_>, scout: RunId) -> Result<BTreeMap<u8, Json>, Failure> {
+pub(super) fn stored_stages(tx: &mut Tx<'_>, scout: RunId) -> Result<BTreeMap<u8, Json>, Failure> {
     let rows = tx.tables(Owner::Actions).query(
         "SELECT stage, result FROM actions_scout_stages WHERE run_id = ?1 ORDER BY stage",
         &[SqlValue::from(scout.to_string())],
@@ -866,7 +866,7 @@ impl Kernel {
 
 /// Opens each question in the unknowns ledger that is not open there
 /// already, so that a scout run again, or resumed, asks it once.
-fn open_questions(
+pub(super) fn open_questions(
     tx: &mut Tx<'_>,
     workspace: a2m_core::WorkspaceId,
     target: &TargetName,
@@ -898,7 +898,7 @@ fn open_questions(
 /// The findings an identify stage's runs made, in a fixed order. A run
 /// here is a discovery run, or the capture a scout from a capture began
 /// with.
-async fn findings_of(
+pub(super) async fn findings_of(
     kernel: &Kernel,
     workspace: a2m_core::WorkspaceId,
     target: &TargetName,
@@ -936,7 +936,10 @@ async fn findings_of(
 }
 
 /// The target's folder in the call's project, when there is one.
-async fn folder_of(call: &Call, target: &TargetName) -> Result<Option<PathBuf>, Failure> {
+pub(super) async fn folder_of(
+    call: &Call,
+    target: &TargetName,
+) -> Result<Option<PathBuf>, Failure> {
     let Ok(project) = call.project_folder() else {
         return Ok(None);
     };
@@ -1192,7 +1195,7 @@ fn described_against_observed(
 /// The draft stage: the drafter in the target's folder. It writes only new
 /// files and its own unchanged drafts, never a file a person wrote, and
 /// never a write.
-async fn draft(
+pub(super) async fn draft(
     kernel: &Kernel,
     folder: PathBuf,
     findings: Vec<Finding>,

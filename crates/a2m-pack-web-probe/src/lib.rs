@@ -39,6 +39,7 @@ mod look;
 mod repair;
 mod screen;
 mod shape;
+mod traffic_file;
 mod watch;
 
 #[cfg(test)]
@@ -62,6 +63,7 @@ pub use look::{
 pub use look::{WATCHING_ACCOUNT, WATCHING_NOTICE};
 pub use screen::{FIELD_ROLES, NAMED_ROLES, RECORD_ROLES};
 pub use shape::{Shape, type_of_text};
+pub use traffic_file::TRAFFIC_FILE;
 pub use watch::SEEN_BY;
 
 /// The pack's name as a provider.
@@ -80,6 +82,9 @@ pub const WEB_AUTH: &str = "web_auth";
 /// The discoverer a person drives: what their own use of the surface
 /// shows, in a watching tab (decision 0392).
 pub const WEB_USE: &str = "web_use";
+/// The discoverer that reads a saved traffic file a person hands the scout
+/// (decision 0525).
+pub const WEB_TRAFFIC_FILE: &str = "web_traffic_file";
 /// The finding kind of a snapshot of a screen, whose repair proposer the
 /// pack registers.
 pub const SCREEN_FINDING: &str = "screen";
@@ -167,6 +172,13 @@ impl Pack for WebProbePack {
             Arc::new(discover::WebAuth(
                 Arc::clone(&parts),
                 DiscovererName::new(WEB_AUTH)?,
+            )),
+            Arc::new(describe::WebDescriber),
+        )?;
+        to.discoverer(
+            Arc::new(traffic_file::WebTrafficFile(
+                Arc::clone(&parts),
+                DiscovererName::new(WEB_TRAFFIC_FILE)?,
             )),
             Arc::new(describe::WebDescriber),
         )?;

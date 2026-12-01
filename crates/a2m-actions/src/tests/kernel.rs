@@ -842,7 +842,7 @@ async fn every_dispatch_records_one_decision_and_a_refusal_carries_its_four_part
     // An action in the catalog that is not built answers with one named
     // failure, after its decision was recorded.
     let not_built = world
-        .call("endpoints.infer", json!({"target": "example"}))
+        .call("screen.snapshot", json!({"target": "example"}))
         .await;
     let error = not_built.error.clone().unwrap();
     assert_eq!(
@@ -850,6 +850,17 @@ async fn every_dispatch_records_one_decision_and_a_refusal_carries_its_four_part
         (FailureClass::Input, "action_not_built")
     );
     assert!(not_built.decision.is_some());
+
+    // `endpoints.infer` with no finished scout of the target has no
+    // recording to infer from, and says so; nothing is drafted.
+    let nothing = world
+        .call("endpoints.infer", json!({"target": "example"}))
+        .await;
+    let error = nothing.error.clone().unwrap();
+    assert_eq!(
+        (error.class, error.code.as_str()),
+        (FailureClass::Input, "not_found")
+    );
 
     // An action the client end carries out says so.
     let client = world.call("engine.stop", json!({})).await;

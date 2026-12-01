@@ -44,7 +44,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
-use a2m_core::{EvidenceLevel, Failure, Finding, LimitationCode};
+use a2m_core::{EvidenceLevel, Failure, Finding, LimitationCode, Source};
 use a2m_pack_web_browser::{
     Deadline, DocumentMark, SCREENS_KEPT, Snapshot, WatchTab, WatchedScreen, captured,
 };
@@ -79,7 +79,7 @@ const TAKE_WAIT: Duration = Duration::from_secs(2);
 /// well inside the time the contract gives a discoverer to return.
 const LAST_WAIT: Duration = Duration::from_millis(1500);
 
-type Noted = Vec<(LimitationCode, String)>;
+pub(crate) type Noted = Vec<(LimitationCode, String)>;
 
 /// What the capture has taken so far.
 struct Taken {
@@ -110,15 +110,64 @@ fn attributed() -> (LimitationCode, String) {
     )
 }
 
+/// Where the requests a finding is made of were recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Recorded {
+    /// In a watching tab, while a person used the application.
+    Use,
+    /// In a saved traffic file another program made, which a person handed
+    /// the scout (decision 0525).
+    File,
+}
+
+impl Recorded {
+    /// The source of what it gives.
+    fn source(self) -> Source {
+        match self {
+            Self::Use => Source::LiveSystem,
+            Self::File => Source::ThirdParty,
+        }
+    }
+
+    /// The words a finding says it was recorded in.
+    fn words(self) -> &'static str {
+        match self {
+            Self::Use => "one capture of a person's use",
+            Self::File => "a saved traffic file",
+        }
+    }
+}
+
+/// The note on where a request of a saved file was put.
+fn attributed_in_file() -> (LimitationCode, String) {
+    (
+        LimitationCode::Sampled,
+        "The page that sent it is the page the file names for it, or the page of its own origin its Referer header named; another program recorded it, and the engine did not see it sent.".to_owned(),
+    )
+}
+
 /// A request of the capture as an exchange, put to the page `page`.
-fn exchange(own: CapturedRequest, page: &str) -> (Exchange, Noted) {
-    let mut noted = vec![
-        (
-            LimitationCode::SingleVariant,
-            "A request sent while a person used the application in the watching window, recorded by structure: its query, its body, and its answer are kept as names and kinds to one level inside an object, never a value.".to_owned(),
-        ),
-        attributed(),
-    ];
+pub(crate) fn exchange(
+    own: CapturedRequest,
+    page: Option<&str>,
+    recorded: Recorded,
+) -> (Exchange, Noted) {
+    let mut noted = match recorded {
+        Recorded::Use => vec![
+            (
+                LimitationCode::SingleVariant,
+                "A request sent while a person used the application in the watching window, recorded by structure: its query, its body, and its answer are kept as names and kinds to one level inside an object, never a value.".to_owned(),
+            ),
+            attributed(),
+        ],
+        Recorded::File => vec![
+            (
+                LimitationCode::SingleVariant,
+                "A request in a saved traffic file a person handed the scout, read by structure: its query, its headers, its cookies, its body, and its answer are kept as names and kinds to one level inside an object, never a value.".to_owned(),
+            ),
+            attributed_in_file(),
+        ],
+    };
     if !own.credential_headers.is_empty() {
         noted.push((
             LimitationCode::NotExercised,
@@ -177,7 +226,7 @@ fn exchange(own: CapturedRequest, page: &str) -> (Exchange, Noted) {
                 .collect(),
             status: Some(own.status),
             answer,
-            made_by: Some(page.to_owned()),
+            made_by: page.map(str::to_owned),
             credential_headers: own.credential_headers,
             set_headers: own.set_headers,
             query_left_out: own.query_left_out,
@@ -295,7 +344,7 @@ impl Taken {
                 self.report.dropped += 1;
                 continue;
             }
-            let (one, noted) = exchange(own, &self.current);
+            let (one, noted) = exchange(own, Some(&self.current), Recorded::Use);
             self.requests.push((one, noted, self.screens.len()));
         }
     }
@@ -328,193 +377,216 @@ impl Taken {
         }
         WebSnapshot::give(core, kinds, scope, &screens, &mut out)?;
 
-        let only: Vec<Exchange> = requests.iter().map(|(one, _, _)| one.clone()).collect();
-        let visits: Vec<usize> = requests.iter().map(|(_, _, visit)| *visit).collect();
-        // The groups: first the reads by key, then the requests of one
-        // method to one path from one page.
-        let mut groups: Vec<Group> = matched_requests(&only)
-            .into_iter()
-            .map(|matched| Group {
-                matched: Some((matched.pattern, matched.page)),
-                members: matched.members,
-            })
-            .collect();
-        let grouped: BTreeSet<usize> = groups
-            .iter()
-            .flat_map(|group| group.members.iter().copied())
-            .collect();
-        for (at, one) in only.iter().enumerate() {
-            if grouped.contains(&at) {
-                continue;
-            }
-            let same = groups.iter_mut().find(|group| {
-                group.matched.is_none()
-                    && group.members.first().is_some_and(|first| {
-                        let first = &only[*first];
-                        (&first.method, &first.origin, &first.path, &first.made_by)
-                            == (&one.method, &one.origin, &one.path, &one.made_by)
-                    })
-            });
-            match same {
-                Some(group) => group.members.push(at),
-                None => groups.push(Group {
-                    matched: None,
-                    members: vec![at],
-                }),
-            }
-        }
-        groups.sort_by_key(|group| group.members.first().copied());
+        give_requests(core, kinds, scope, &requests, &mut out, Recorded::Use)?;
+        Ok(report)
+    }
+}
 
-        let mut given: Vec<Option<Finding>> = vec![None; only.len()];
-        for group in &groups {
-            let Some(&first) = group.members.first() else {
-                continue;
-            };
-            let exchange = &only[first];
-            let seen = group.members.len();
-            let shapes: BTreeSet<String> = group
+/// The `exchange` findings of `requests`, grouped as a capture groups them,
+/// and the `endpoint` findings their inference gives, through `out`: the
+/// one way a capture of a person's use and a saved traffic file are given
+/// (decision 0525).
+pub(crate) fn give_requests(
+    core: &Core,
+    kinds: &Kinds,
+    scope: &DiscoveryScope<'_>,
+    requests: &[(Exchange, Noted, usize)],
+    out: &mut Once<'_>,
+    recorded: Recorded,
+) -> Result<(), Failure> {
+    let only: Vec<Exchange> = requests.iter().map(|(one, _, _)| one.clone()).collect();
+    let visits: Vec<usize> = requests.iter().map(|(_, _, visit)| *visit).collect();
+    // The groups: first the reads by key, then the requests of one
+    // method to one path from one page.
+    let mut groups: Vec<Group> = matched_requests(&only)
+        .into_iter()
+        .map(|matched| Group {
+            matched: Some((matched.pattern, matched.page)),
+            members: matched.members,
+        })
+        .collect();
+    let grouped: BTreeSet<usize> = groups
+        .iter()
+        .flat_map(|group| group.members.iter().copied())
+        .collect();
+    for (at, one) in only.iter().enumerate() {
+        if grouped.contains(&at) {
+            continue;
+        }
+        let same = groups.iter_mut().find(|group| {
+            group.matched.is_none()
+                && group.members.first().is_some_and(|first| {
+                    let first = &only[*first];
+                    (&first.method, &first.origin, &first.path, &first.made_by)
+                        == (&one.method, &one.origin, &one.path, &one.made_by)
+                })
+        });
+        match same {
+            Some(group) => group.members.push(at),
+            None => groups.push(Group {
+                matched: None,
+                members: vec![at],
+            }),
+        }
+    }
+    groups.sort_by_key(|group| group.members.first().copied());
+
+    let mut given: Vec<Option<Finding>> = vec![None; only.len()];
+    for group in &groups {
+        let Some(&first) = group.members.first() else {
+            continue;
+        };
+        let exchange = &only[first];
+        let seen = group.members.len();
+        let shapes: BTreeSet<String> = group
+            .members
+            .iter()
+            .map(|member| only[*member].found().to_string())
+            .collect();
+        // A page that keeps its state in the browser may ask, on every
+        // visit after its first, in a shape that only adds to the first
+        // one's: counted as one shape (decision 0474, point 3).
+        let kept = (group.matched.is_none() && shapes.len() == 2)
+            .then(|| kept_by_the_browser(&group.members, &only, &visits))
+            .flatten();
+        let shapes = if group.matched.is_some() || kept.is_some() {
+            1
+        } else {
+            shapes.len()
+        };
+        let mut found = kept.clone().unwrap_or_else(|| exchange.found());
+        let mut noted = union(
+            group
                 .members
                 .iter()
-                .map(|member| only[*member].found().to_string())
-                .collect();
-            // A page that keeps its state in the browser may ask, on every
-            // visit after its first, in a shape that only adds to the first
-            // one's: counted as one shape (decision 0474, point 3).
-            let kept = (group.matched.is_none() && shapes.len() == 2)
-                .then(|| kept_by_the_browser(&group.members, &only, &visits))
-                .flatten();
-            let shapes = if group.matched.is_some() || kept.is_some() {
-                1
-            } else {
-                shapes.len()
-            };
-            let mut found = kept.clone().unwrap_or_else(|| exchange.found());
-            let mut noted = union(
-                group
-                    .members
-                    .iter()
-                    .map(|member| requests[*member].1.as_slice()),
-            );
-            if kept.is_some() {
-                noted.push((
+                .map(|member| requests[*member].1.as_slice()),
+        );
+        if kept.is_some() {
+            noted.push((
                     LimitationCode::Sampled,
                     "The requests of the first visit to the page came in one shape, and those of every later visit in one that only adds fields to it, as a page does that keeps its state in the browser: they are counted as one shape, the later one, and a field only the later ones held is optional in the answer.".to_owned(),
                 ));
-            }
-            let mut path = exchange.path.clone();
-            if let Json::Object(fields) = &mut found {
-                if let Some((pattern, page)) = &group.matched {
-                    fields.insert("path".to_owned(), Json::from(pattern.as_str()));
-                    fields.insert("made_by".to_owned(), Json::from(page.as_str()));
-                    fields.insert(
-                        "paths".to_owned(),
-                        Json::Array(
-                            group
-                                .members
-                                .iter()
-                                .map(|member| Json::from(only[*member].path.as_str()))
-                                .collect(),
-                        ),
-                    );
-                    path.clone_from(pattern);
-                    noted.push((
+        }
+        let mut path = exchange.path.clone();
+        if let Json::Object(fields) = &mut found {
+            if let Some((pattern, page)) = &group.matched {
+                fields.insert("path".to_owned(), Json::from(pattern.as_str()));
+                fields.insert("made_by".to_owned(), Json::from(page.as_str()));
+                fields.insert(
+                    "paths".to_owned(),
+                    Json::Array(
+                        group
+                            .members
+                            .iter()
+                            .map(|member| Json::from(only[*member].path.as_str()))
+                            .collect(),
+                    ),
+                );
+                path.clone_from(pattern);
+                noted.push((
                         LimitationCode::Sampled,
                         format!(
                             "Matched from {seen} requests whose paths differ in one segment, made by pages whose paths differ in the same value, with one answer's shape; the names are of the first."
                         ),
                     ));
-                }
-                fields.insert("seen".to_owned(), Json::from(seen));
-                fields.insert("shapes".to_owned(), Json::from(shapes));
-                found = Json::Object(crate::shape::sorted(std::mem::take(fields)));
             }
-            noted.push((
+            fields.insert("seen".to_owned(), Json::from(seen));
+            fields.insert("shapes".to_owned(), Json::from(shapes));
+            found = Json::Object(crate::shape::sorted(std::mem::take(fields)));
+        }
+        noted.push((
                 LimitationCode::Sampled,
                 format!(
-                    "Seen {seen} time(s) in one capture of a person's use, in {shapes} shape(s) of body and answer: a sample of what the application does, not what it promises."
+                    "Seen {seen} time(s) in {}, in {shapes} shape(s) of body and answer: a sample of what the application does, not what it promises.",
+                    recorded.words()
                 ),
             ));
-            let place = Place {
-                origin: exchange.origin.clone(),
-                path,
-                query: BTreeMap::new(),
-                query_left_out: false,
-            };
-            let finding = core.finding(
-                scope,
-                place.subject(scope.redact)?,
-                &kinds.exchange,
-                &found,
-                &Claim {
-                    level: if exchange.answered() {
-                        EvidenceLevel::Discovered
-                    } else {
-                        EvidenceLevel::Inferred
-                    },
-                    limitations: noted,
-                    parents: Vec::new(),
+        let place = Place {
+            origin: exchange.origin.clone(),
+            path,
+            query: BTreeMap::new(),
+            query_left_out: false,
+        };
+        let finding = core.finding_from(
+            scope,
+            place.subject(scope.redact)?,
+            &kinds.exchange,
+            &found,
+            &Claim {
+                level: if exchange.answered() && recorded == Recorded::Use {
+                    EvidenceLevel::Discovered
+                } else {
+                    EvidenceLevel::Inferred
                 },
-            )?;
-            out.found(&finding)?;
-            for member in &group.members {
-                given[*member] = Some(finding.clone());
-            }
+                limitations: noted,
+                parents: Vec::new(),
+            },
+            recorded.source(),
+        )?;
+        out.found(&finding)?;
+        for member in &group.members {
+            given[*member] = Some(finding.clone());
         }
-
-        for endpoint in infer_endpoints(&only, false) {
-            let mut noted = vec![(
-                LimitationCode::Sampled,
-                format!(
-                    "Made from {} request(s) seen in one capture of a person's use.",
-                    endpoint.seen
-                ),
-            )];
-            if endpoint.response.as_ref().is_some_and(Shape::has_optional)
-                || endpoint.request.as_ref().is_some_and(Shape::has_optional)
-            {
-                noted.push((
-                    LimitationCode::Sampled,
-                    "A field was in some bodies or answers and not in others; it is marked optional.".to_owned(),
-                ));
-            }
-            if endpoint.response.as_ref().is_some_and(Shape::withheld) {
-                noted.push(dictionary());
-            }
-            let mut parents: Vec<&Finding> = Vec::new();
-            for source in &endpoint.sources {
-                if let Some(parent) = given.get(*source).and_then(Option::as_ref)
-                    && !parents.iter().any(|known| known.id() == parent.id())
-                {
-                    parents.push(parent);
-                }
-            }
-            // A path with a placeholder, and anything drafted from a
-            // capture, is `inferred` (decision 0392, point 3).
-            let level = if endpoint.has_parameter() {
-                EvidenceLevel::Inferred
-            } else {
-                endpoint.level()
-            };
-            let place = Place {
-                origin: endpoint.origin.clone(),
-                path: endpoint.template(),
-                query: BTreeMap::new(),
-                query_left_out: false,
-            };
-            out.found(&core.finding(
-                scope,
-                place.subject(scope.redact)?,
-                &kinds.endpoint,
-                &endpoint.found(),
-                &Claim {
-                    level,
-                    limitations: noted,
-                    parents,
-                },
-            )?)?;
-        }
-        Ok(report)
     }
+
+    for endpoint in infer_endpoints(&only, false) {
+        let mut noted = vec![(
+            LimitationCode::Sampled,
+            format!(
+                "Made from {} request(s) seen in {}.",
+                endpoint.seen,
+                recorded.words()
+            ),
+        )];
+        if endpoint.response.as_ref().is_some_and(Shape::has_optional)
+            || endpoint.request.as_ref().is_some_and(Shape::has_optional)
+        {
+            noted.push((
+                LimitationCode::Sampled,
+                "A field was in some bodies or answers and not in others; it is marked optional."
+                    .to_owned(),
+            ));
+        }
+        if endpoint.response.as_ref().is_some_and(Shape::withheld) {
+            noted.push(dictionary());
+        }
+        let mut parents: Vec<&Finding> = Vec::new();
+        for source in &endpoint.sources {
+            if let Some(parent) = given.get(*source).and_then(Option::as_ref)
+                && !parents.iter().any(|known| known.id() == parent.id())
+            {
+                parents.push(parent);
+            }
+        }
+        // A path with a placeholder, and anything drafted from a
+        // capture, is `inferred` (decision 0392, point 3).
+        // A saved file is another program's account: nothing of it is
+        // more than `inferred` (decision 0525).
+        let level = if endpoint.has_parameter() || recorded == Recorded::File {
+            EvidenceLevel::Inferred
+        } else {
+            endpoint.level()
+        };
+        let place = Place {
+            origin: endpoint.origin.clone(),
+            path: endpoint.template(),
+            query: BTreeMap::new(),
+            query_left_out: false,
+        };
+        out.found(&core.finding_from(
+            scope,
+            place.subject(scope.redact)?,
+            &kinds.endpoint,
+            &endpoint.found(),
+            &Claim {
+                level,
+                limitations: noted,
+                parents,
+            },
+            recorded.source(),
+        )?)?;
+    }
+    Ok(())
 }
 
 /// The one shape of a group of requests in two, when the change is the one

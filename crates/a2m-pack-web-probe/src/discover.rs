@@ -387,6 +387,10 @@ impl Discoverer for WebProbe {
         scope: &'a DiscoveryScope<'a>,
         out: &'a mut dyn FindingSink,
     ) -> BoxFuture<'a, Result<DiscoveryReport, Failure>> {
+        if crate::traffic_file::handed_a_file(scope) {
+            // A scout of a saved traffic file sends nothing (decision 0525).
+            return Box::pin(async { Ok(DiscoveryReport::default()) });
+        }
         Box::pin(self.look(scope, out))
     }
 }
@@ -530,6 +534,10 @@ impl Discoverer for WebAuth {
         scope: &'a DiscoveryScope<'a>,
         out: &'a mut dyn FindingSink,
     ) -> BoxFuture<'a, Result<DiscoveryReport, Failure>> {
+        if crate::traffic_file::handed_a_file(scope) {
+            // A scout of a saved traffic file sends nothing (decision 0525).
+            return Box::pin(async { Ok(DiscoveryReport::default()) });
+        }
         Box::pin(self.look(scope, out))
     }
 }
@@ -875,6 +883,10 @@ impl Discoverer for WebSnapshot {
         scope: &'a DiscoveryScope<'a>,
         out: &'a mut dyn FindingSink,
     ) -> BoxFuture<'a, Result<DiscoveryReport, Failure>> {
+        if crate::traffic_file::handed_a_file(scope) {
+            // A scout of a saved traffic file sends nothing (decision 0525).
+            return Box::pin(async { Ok(DiscoveryReport::default()) });
+        }
         Box::pin(self.look(scope, out))
     }
 }
@@ -1247,6 +1259,10 @@ impl Discoverer for WebCapture {
         scope: &'a DiscoveryScope<'a>,
         out: &'a mut dyn FindingSink,
     ) -> BoxFuture<'a, Result<DiscoveryReport, Failure>> {
+        if crate::traffic_file::handed_a_file(scope) {
+            // A scout of a saved traffic file sends nothing (decision 0525).
+            return Box::pin(async { Ok(DiscoveryReport::default()) });
+        }
         Box::pin(self.look(scope, out))
     }
 }

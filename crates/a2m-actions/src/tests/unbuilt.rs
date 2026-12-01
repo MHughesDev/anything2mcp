@@ -20,10 +20,6 @@ const UNBUILT: &[(&str, &str)] = &[
         "decision 0456, point 6, and decision 0468: a snapshot operation each pack would supply, which the provider contract does not have",
     ),
     (
-        "endpoints.infer",
-        "decision 0456, point 6, and decision 0468: running the inference again over stored findings, after the release (decision 0456, point 2)",
-    ),
-    (
         "provider.enable",
         "decision 0456, point 6, and decision 0468: it changes `providers.enabled` through the record `config.set` keeps, and the registry is built again while the engine runs",
     ),

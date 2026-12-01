@@ -34,7 +34,13 @@ fn a_registry_with_only_this_pack_builds_and_its_digest_is_stable() {
         .collect();
     assert_eq!(
         names,
-        ["web_auth", "web_capture", "web_probe", "web_snapshot"]
+        [
+            "web_auth",
+            "web_capture",
+            "web_probe",
+            "web_snapshot",
+            "web_traffic_file"
+        ]
     );
     // The discoverer a person drives is given to a capture job alone
     // (decision 0392, point 2).
