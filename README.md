@@ -71,6 +71,8 @@ Still to come: the scout drafts reads only, so writes are drafted by your agent 
 4. **Publish.** You see exactly what will go live, ordered by risk, and approve it.
 5. **Run.** Agents call the tools. A write waits for your approval by default, then is recorded, made, and read back. Anything unexpected is a clear, named stop.
 
+**Reverse engineering, openly.** Coding agents now drive decompilers, binary analysers, and traffic recorders as easily as any other tool, and that is welcome here. While building, your agent may learn how a system behaves by watching its traffic, reading its files, or decompiling it, using software you are entitled to use. What it learns is only a draft: it is tried against the system and approved by you before it becomes a tool, and nothing it learns is used to get past a sign-in or a protection. [Discovery by observation and reverse engineering](docs/spec/4-building-tools/405-discovery-by-observation-and-reverse-engineering.md) says what is allowed and why.
+
 ## Try it from source
 
 You need the Rust toolchain (`rustup` installs the pinned one) and a Unix shell. This builds the program and the test application, an imaginary order system, and turns one of its reads into a tool. On Linux without a desktop key store, the vault takes its key from a passphrase you set in the shell; type it at a prompt that keeps no history, as below.
@@ -156,6 +158,23 @@ The web tests need Chrome, Edge, or Chromium; `A2M_TEST_BROWSER` names one by it
 ## Use it responsibly
 
 Anything2MCP works through access you already have. Wrapping a system you do not own may be restricted by its terms, by law, or by your organization's policy; get the owner's agreement before using it on real work. It will not help you get past a protection.
+
+## Standards and prior work
+
+Anything2MCP builds on open standards and established practice rather than inventing its own; these are the ones it follows or extends today.
+
+- [Model Context Protocol](https://modelcontextprotocol.io/specification/2025-11-25): the protocol the engine serves its tools over, revisions [2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25) and [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+- [JSON-RPC 2.0](https://www.jsonrpc.org/specification): the message format MCP carries.
+- [JSON Schema 2020-12](https://json-schema.org/draft/2020-12): tool input and output schemas, and the agent package schemas.
+- [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0): the description of the generated REST routes, from which the thin clients are generated; also read from a system's own description by the scout.
+- [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/): versions and the changelog.
+- [Architecture Decision Records](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions): every design choice is a numbered record in docs/decisions, superseded rather than rewritten.
+- [SLSA build provenance](https://slsa.dev/spec/v1.0/provenance) through [GitHub artifact attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds), signed with [Sigstore](https://www.sigstore.dev/): every release file is attested.
+- [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/) and [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) with [provenance](https://docs.npmjs.com/generating-provenance-statements): releases use short-lived OIDC credentials and no stored tokens.
+- [cargo-deny](https://embarkstudios.github.io/cargo-deny/) with the [RustSec Advisory Database](https://rustsec.org/): a closed licence allow-list and advisory checks in CI.
+- [PEP 621](https://peps.python.org/pep-0621/) and [PEP 517](https://peps.python.org/pep-0517/) with [maturin](https://www.maturin.rs/): the pip package.
+- [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/), [EditorConfig](https://editorconfig.org/), [AGENTS.md](https://agents.md/), [Agent Skills](https://agentskills.io/specification), [Agent Plugins 1.0](https://github.com/agentplugins/agent-plugins-spec), and the [Claude Code plugin format](https://code.claude.com/docs/en/plugins-reference).
+- Reverse engineering for interoperability, as framed by [EU Directive 2009/24/EC, Article 6](https://eur-lex.europa.eu/eli/dir/2009/24) and [17 U.S.C. §1201(f)](https://www.law.cornell.edu/uscode/text/17/1201); see [discovery by observation](docs/spec/4-building-tools/405-discovery-by-observation-and-reverse-engineering.md).
 
 ## Contributing
 
