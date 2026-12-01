@@ -35,6 +35,6 @@ Developers ask, repeatedly, for somewhere to share targets.
 
 ## Spec sections
 
-- [01-summary.md](../archive/spec-2026-11/01-summary.md)
-- [53-the-universal-runtime.md](../archive/spec-2026-11/53-the-universal-runtime.md)
+- [01-summary.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/01-summary.md)
+- [53-the-universal-runtime.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/53-the-universal-runtime.md)
 - [67-the-scout-and-who-does-what.md](../spec/4-building-tools/402-the-scout-and-who-does-what.md)

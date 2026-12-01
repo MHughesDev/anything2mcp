@@ -41,5 +41,5 @@ Drafted reads fail their first try so often that fixing them costs more than wri
 ## Spec sections
 
 - [58-discovery-and-findings.md](../spec/2-kernel/218-discovery-and-findings.md)
-- [60-overlaying-tools-on-an-existing-system.md](../archive/spec-2026-11/60-overlaying-tools-on-an-existing-system.md)
+- [60-overlaying-tools-on-an-existing-system.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/60-overlaying-tools-on-an-existing-system.md)
 - [67-the-scout-and-who-does-what.md](../spec/4-building-tools/402-the-scout-and-who-does-what.md)

@@ -1,6 +1,8 @@
 # Adoption: being found, tried, and trusted
 
-The plan for getting Anything2MCP into the hands of software engineers, written on 2026-11-18 for the owner and for later agents to act on. It rests on the survey in [research note 27](../research/27-the-public-landscape-of-agent-tools.md), on what the repository holds today, and on a first run of the README's try-it commands by hand. It changes no rule and no spec section. Each work package below says what proves it and whose act it is; packages that need the code follow the [working method](working-method.md) and enter the [roadmap](roadmap.md) when an agent takes one up.
+**A dated plan.** Its tables of what exists describe the repository on 2026-11-18. Since then the agent front door ([decision 0496](../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md)), client profiles for `connect`, the first release, and the North Star of [decision 0519](../decisions/0519-the-north-star-an-mcp-server-that-gives-the-agent-the-tools-to-create-mcp-servers.md) have landed: a person's first result is now reached through their agent over MCP, not at a terminal. The [README](../../README.md) and the [roadmap](roadmap.md) say where things stand; the packages below keep their numbers.
+
+The plan for getting Anything2MCP into the hands of people and the agents they use, written on 2026-11-18 for the owner and for later agents to act on. It rests on the survey in [research note 27](../research/27-the-public-landscape-of-agent-tools.md), on what the repository holds today, and on a first run of the README's try-it commands by hand. It changes no rule and no spec section. Each work package below says what proves it and whose act it is; packages that need the code follow the [working method](working-method.md) and enter the [roadmap](roadmap.md) when an agent takes one up.
 
 ## 1. What the survey shows
 

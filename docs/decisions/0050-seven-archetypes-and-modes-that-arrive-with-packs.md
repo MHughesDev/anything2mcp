@@ -35,5 +35,5 @@ A system of real interest fits none of the seven. That is hypothesis H-29.
 
 ## Spec sections
 
-- [54-interaction-archetypes.md](../archive/spec-2026-11/54-interaction-archetypes.md)
-- [62-catalog-of-surface-kinds.md](../archive/spec-2026-11/62-catalog-of-surface-kinds.md)
+- [54-interaction-archetypes.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/54-interaction-archetypes.md)
+- [62-catalog-of-surface-kinds.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/62-catalog-of-surface-kinds.md)

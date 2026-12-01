@@ -1,6 +1,6 @@
 # Research: the Rust port of the decompiler against the engine
 
-**Status:** completed on 2026-11-23, by package X7. The spike is in [`spikes/decompiler-port/`](../../spikes/decompiler-port/README.md) and is thrown away; this note and [H-48](../hypotheses/H-48-result.md) keep the result. It answers the last point of [decision 0276](../decisions/0276-what-the-scout-may-learn-from-a-program-itself-and-by-which-means.md) (point 5) and the open question at the end of [note 30](30-what-can-tell-what-a-compiled-program-does.md).
+**Status:** completed on 2026-11-23, by package X7. The spike is in [`spikes/decompiler-port/`](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/spikes/decompiler-port/README.md) and is thrown away; this note and [H-48](../hypotheses/H-48-result.md) keep the result. It answers the last point of [decision 0276](../decisions/0276-what-the-scout-may-learn-from-a-program-itself-and-by-which-means.md) (point 5) and the open question at the end of [note 30](30-what-can-tell-what-a-compiled-program-does.md).
 
 ## The question
 

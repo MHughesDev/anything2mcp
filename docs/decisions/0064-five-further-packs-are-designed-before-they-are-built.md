@@ -50,4 +50,4 @@ The command pack, built first, shows that the designs of the other four rest on 
 - [69-the-data-pack.md](../spec/3-packs/307-the-data-pack.md)
 - [70-the-file-pack.md](../spec/3-packs/308-the-file-pack.md)
 - [71-the-stream-pack.md](../spec/3-packs/309-the-stream-pack.md)
-- [72-the-device-pack.md](../archive/spec-2026-11/72-the-device-pack.md)
+- [72-the-device-pack.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/72-the-device-pack.md)

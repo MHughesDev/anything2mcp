@@ -35,5 +35,5 @@ A real device of interest can be reached in no allowed way, or a maker documents
 
 ## Spec sections
 
-- [63-devices-and-firmware.md](../archive/spec-2026-11/63-devices-and-firmware.md)
+- [63-devices-and-firmware.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/63-devices-and-firmware.md)
 - [61-effects-hazards-and-consent.md](../spec/2-kernel/213-effects-hazards-and-consent.md)

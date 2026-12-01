@@ -30,4 +30,4 @@ A common class of application defeats all four strategies.
 ## Spec sections
 
 - [50-record-identity-and-dependent-records.md](../spec/2-kernel/209-record-identity-and-dependent-records.md)
-- [42-run-ledger-design.md](../archive/spec-2026-11/42-run-ledger-design.md)
+- [42-run-ledger-design.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/42-run-ledger-design.md)

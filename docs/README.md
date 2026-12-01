@@ -1,10 +1,32 @@
 # Anything2MCP documentation
 
-Everything known about Anything2MCP: the design, the reasons, the evidence, and the plan. The design came first and the code is built to it, in small proven steps. Much of it is now built and tested against the test stands; the [roadmap](plan/roadmap.md) and each crate design say what is built, [readiness](spec/7-project/704-readiness.md) gives the state of each section in one table, and [SCOPE.md](../SCOPE.md) says what the product does not do today.
+Anything2MCP is an MCP server that gives your AI agent the tools to create MCP tools over the software and systems you already use. For your agent, it overlays what you can already see and do in that software: your agent explores and drafts, and Anything2MCP tests what it drafts, asks for your approval, and serves the tools, running each one the same way every time.
 
-The scope, both sides, is one page at the root: [SCOPE.md](../SCOPE.md) says what the product does and answers for, and what it does not, with each limit marked as a rule, a design choice, or not built yet.
+## Using Anything2MCP
 
-## Contents
+| Start here | |
+| --- | --- |
+| [Getting started](guide/getting-started.md) | Install, connect your agent, and publish a first tool in about ten minutes |
+| [How it works](guide/how-it-works.md) | Targets, drafts, verification, publishing, and runs |
+| [Connecting agents](guide/connecting-agents.md) | Claude Code, Cursor, Codex, Claude Desktop, VS Code, or any MCP client |
+| [Safety and approvals](guide/safety-and-approvals.md) | What you approve, how writes are checked, where secrets live |
+| [Troubleshooting](guide/troubleshooting.md) | The common first-run problems, by error code |
+| [Scope](../SCOPE.md) | What the product does and does not do, and why |
+| [Configuration](spec/2-kernel/226-configuration.md) | Every setting, its layers, and what no setting can do |
+| [Walkthrough](reference/walkthrough.md) | A full session, from wrapping a system to a verified write |
+
+## Reference
+
+| | |
+| --- | --- |
+| [Action catalog](reference/action-catalog.md) | Every action, with its command, MCP tool, and inputs |
+| [File formats](reference/file-formats.md) | The plain files a target is made of |
+| [Technical reference](reference/technical-reference.md) | Interfaces, data model, protocols, and every failure code |
+| [Glossary](reference/glossary.md) | The terms, each with one meaning |
+
+## Design and project records
+
+For contributors, and for anyone who wants the reasons behind the product. The [specification](spec/README.md) is the design; the decision records, journal, research, and reviews are the project's memory and are never rewritten, only added to.
 
 | Folder | What it holds | Files |
 | --- | --- | --- |
@@ -13,43 +35,26 @@ The scope, both sides, is one page at the root: [SCOPE.md](../SCOPE.md) says wha
 | [reference/](reference/technical-reference.md) | Interfaces, data model, protocols, failure codes; the [action catalog](reference/action-catalog.md), [file formats](reference/file-formats.md), [steps, snapshots, and diffs](reference/steps-snapshots-and-diffs.md), [ledger schema](reference/ledger-schema.md), [glossary](reference/glossary.md), a [walkthrough](reference/walkthrough.md), and the generated list of every [source URL](reference/sources.md) cited, by document | 8 |
 | [plan/](plan/README.md) | The [roadmap](plan/roadmap.md) of every work package, the [working method](plan/working-method.md), the [design review lenses](plan/design-review-lenses.md), the [test application plan](plan/test-application.md), the [publishing setup](plan/publishing-setup.md), the [guide to trying the preview on Windows](plan/trying-the-preview-on-windows.md), the [page for continuing in a new cloud session](plan/continuing-in-a-cloud-session.md), the [adoption plan](plan/adoption.md) for being found, tried, and trusted, the [network awareness proposal](plan/network-awareness.md), and the [open questions for the owner](plan/open-questions-for-the-owner.md); the folder's [index](plan/README.md) sorts them by kind | 12 |
 | [reviews/](reviews/README.md) | The results of design review rounds: what each looked at, what it found, and where each finding went; the [coverage map](reviews/coverage-map.md) of every way a computer's software can be reached is kept here too; the folder's [index](reviews/README.md) lists them | 15 |
-| [decisions/](decisions/README.md) | Decision records: context, choice, consequences, alternatives | 496 |
+| [decisions/](decisions/README.md) | Decision records: context, choice, consequences, alternatives | 497 |
 | [hypotheses/](hypotheses/README.md) | The design's bets, each with an alternative and a test; results as they come in | 42 open |
 | [journal/](journal/README.md) | One entry per working session; the newest says where things stand | 19 entries |
 | [research/](research/README.md) | Research notes, code reviews, and briefs still to run | 39 |
-| [archive/](archive/README.md) | The first design's consolidated sections and its plans, kept as history; the key from old section numbers to new | 44 documents and 1 image |
 | assets/ | Diagrams | 2 |
 
-## Reading paths
+The first design's consolidated sections, and the throwaway experiments of 2026-11, were removed from the tree on 2026-12-01 and are kept in the repository's history ([decision 0519](decisions/0519-the-north-star-an-mcp-server-that-gives-the-agent-the-tools-to-create-mcp-servers.md)); older records link to them there. Decision records and journal entries written before 2026-11-17 cite spec sections by older numbers; the key is in that history.
 
-**Thirty minutes, to understand the system.** Spec sections [101](spec/1-product/101-summary.md), [104](spec/1-product/104-system-overview.md), [105](spec/1-product/105-core-concepts.md), [106](spec/1-product/106-what-it-latches-onto.md), [202](spec/2-kernel/202-kernel-and-packs.md), and [402](spec/4-building-tools/402-the-scout-and-who-does-what.md).
+## Reading paths for contributors
 
-**To build.** [AGENTS.md](../AGENTS.md), the newest [journal](journal/README.md) entry, the [working method](plan/working-method.md), the [roadmap](plan/roadmap.md), the [architecture](architecture/README.md) and the design of the crate in hand, then the spec sections that design names.
+**To understand the system.** Spec sections [101](spec/1-product/101-summary.md), [104](spec/1-product/104-system-overview.md), [105](spec/1-product/105-core-concepts.md), [106](spec/1-product/106-what-it-latches-onto.md), [202](spec/2-kernel/202-kernel-and-packs.md), and [402](spec/4-building-tools/402-the-scout-and-who-does-what.md).
 
-**To configure it.** [Configuration](spec/2-kernel/226-configuration.md): the layers, the scopes, the presets, every group of settings, and what no setting can do.
+**To build.** [AGENTS.md](../AGENTS.md), the newest [journal](journal/README.md) entry, the [working method](plan/working-method.md), the [roadmap](plan/roadmap.md), the [architecture](architecture/README.md) and the design of the crate in hand.
 
-**To judge the design.** [The bar](spec/1-product/107-the-bar.md), the [requirements audit](spec/7-project/702-requirements-audit.md), the [security model](spec/5-security/501-security-model.md), [prior art](spec/7-project/701-prior-art.md), [readiness](spec/7-project/704-readiness.md), [open questions](spec/7-project/703-open-questions.md), and the status table in [research](research/README.md).
-
-## How much to trust each part
-
-| Part | Basis |
-| --- | --- |
-| Interface flavors, tool design, product landscape, browser runtime, data normalization | Research passes that opened primary sources |
-| MCP protocol, Copilot Studio, Entra identity, Rust crates, packaging, agent interfaces, ledger and leases, sessions, the policy engine, traces, key stores | Search-result summaries; direction is sound, details need re-checking |
-| Approvals, security model, access control, testing gates, vault, gap-review components, the local engine | Design judgment; no dedicated research yet |
-| Speed budgets and the ten-minute setup target | Targets, not measurements |
-| Example field names, URLs, and commands | Placeholders |
-
-Where a part is built, its tests against a test stand are firmer evidence than any row of this table.
-
-The notes on [what remains unresearched](research/11-open-research.md) and the [open questions](spec/7-project/703-open-questions.md) are part of the design, not an afterthought. Close them before the phase that depends on them.
+**To judge the design.** [The bar](spec/1-product/107-the-bar.md), the [security model](spec/5-security/501-security-model.md), [prior art](spec/7-project/701-prior-art.md), and [readiness](spec/7-project/704-readiness.md).
 
 ## Keeping these documents true
 
-- The spec in this folder is the master copy. It was rebuilt in seven chapters on 2026-11-17; the [archive](archive/README.md) keeps what it was consolidated from.
-- A change in behavior means a change here, in the same commit as the code.
+- A change in behaviour means a change here, in the same commit as the code.
 - A change of mind means a new decision record, never an edit to an old one.
-- New research gets its own file in `research/`, and the brief it answers is removed from the open list.
-- A tested hypothesis gets a result file in `hypotheses/` and its status updated in the register.
-- Every session ends with a journal entry.
-- Examples, tests, and fixtures name no real application; they use the imaginary `example` target (rule 9 of AGENTS.md, [decision 0021](decisions/0021-no-real-application-is-named-in-the-repository.md)).
+- New research gets its own file in `research/`; a tested hypothesis gets a result file in `hypotheses/`.
+- Every working session ends with a journal entry.
+- Examples, tests, and fixtures in this repository use the imaginary `example` target.

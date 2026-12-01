@@ -30,4 +30,4 @@ A platform offers a better native way to show a large confirmation.
 ## Spec sections
 
 - [49-approval-and-sign-in-surfaces.md](../spec/5-security/503-approval-and-sign-in-surfaces.md)
-- [39-local-engine-and-clients.md](../archive/spec-2026-11/39-local-engine-and-clients.md)
+- [39-local-engine-and-clients.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/39-local-engine-and-clients.md)

@@ -132,7 +132,9 @@ The [scope](SCOPE.md) lists what it does and does not do, and why.
 
 | You want to | Read |
 | --- | --- |
-| Understand the product | [Summary](docs/spec/1-product/101-summary.md) and [what it works with](docs/spec/1-product/106-what-it-latches-onto.md) |
+| Get started, connect your agent, and stay safe | [The guide](docs/guide/README.md) |
+| See a full session | [The walkthrough](docs/reference/walkthrough.md) |
+| Understand the design | [Summary](docs/spec/1-product/101-summary.md) and [what it works with](docs/spec/1-product/106-what-it-latches-onto.md) |
 | See the scope, both sides | [SCOPE.md](SCOPE.md) |
 | Configure it | [Configuration](docs/spec/2-kernel/226-configuration.md) |
 | Read the whole design | [The specification](docs/spec/README.md), [decision records](docs/decisions/README.md), and [the architecture](docs/architecture/README.md) |

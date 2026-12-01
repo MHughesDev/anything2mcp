@@ -2,7 +2,7 @@
 
 Every work package from where the repository stands to version 1.0, in one list: what each package is, which crates it touches, what it needs first, and what proves it. An agent picks the first package marked ready whose crates nobody else holds, builds it, proves it, merges it, and marks it done here.
 
-This document is the order of the build. Plans for work outside the build, such as the [adoption plan](adoption.md), are listed in the [index of this folder](README.md); a package of theirs enters this list when an agent takes it up. The [architecture](../architecture/README.md) says how the crates fit together, and each crate's design gives its own build order; where they differ on order, this document wins and the other is corrected. The plans it replaced are in the [archive](../archive/README.md).
+This document is the order of the build. Plans for work outside the build, such as the [adoption plan](adoption.md), are listed in the [index of this folder](README.md); a package of theirs enters this list when an agent takes it up. The [architecture](../architecture/README.md) says how the crates fit together, and each crate's design gives its own build order; where they differ on order, this document wins and the other is corrected. The plans it replaced are in the [archive](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/README.md).
 
 The order after milestone 3 is a proposal. It is reviewed at the end of every milestone and changed by a line in the journal.
 
@@ -471,6 +471,17 @@ Designed on 2026-11-28 by [decision 0497](../decisions/0497-the-home-server-shap
 | HS3 | Callers on the network: OAuth for a remote connector, and pairing tokens for a home-built agent, each revocable and listed | `a2m-mcp`, `a2m-api`, `a2m-auth` | 6.2 | A revoked token is refused at its next call; the list shows each with its last use | held |
 | HS4 | The home-server configuration: the `use` toolset on the network over TLS, the `build` toolset on loopback unless a protected setting allows more | `a2m-mcp`, `anything2mcp` | HS1, HS2, HS3 | From a second machine, a published tool is called and a build tool is refused; with the setting changed by a person, it is served | held |
 
+## Each wrapped system as its own MCP server
+
+Added on 2026-12-01 by [decision 0519](../decisions/0519-the-north-star-an-mcp-server-that-gives-the-agent-the-tools-to-create-mcp-servers.md): the agent creates MCP servers over the software a person uses, so each wrapped system can be connected as a server of its own, served by the same engine, policy, and approvals. The next build after the first release.
+
+| # | Package | Crates | Needs | Proof | State |
+| --- | --- | --- | --- | --- | --- |
+| PS1 | `anything2mcp stdio --target <name>` serves one target's published tools as an MCP server of their own: its server name and instructions name the system, its tools are listed by name, and no other target's tool is listed or callable through it | `a2m-mcp`, `a2m-actions`, `anything2mcp` | AF1 | Over stdio, a client of `--target example` lists and calls `example`'s tools, and a call of another target's tool is refused by name | ready |
+| PS2 | `anything2mcp connect <client> --target <name>` writes one entry per wrapped system, and the publish page offers to connect it | `a2m-actions`, `a2m-local` | PS1 | After a publish, the client's file holds an entry named after the system, written only with the person's yes | ready |
+| PS3 | A server per system hears of its new tools: `tools.listChanged` when a version of its target is published | `a2m-mcp` | PS1 | A connected client is told of a new tool without reconnecting | ready |
+| PS4 | A drafted write can be tried before it is published, against a test record the target declares, and the `write_round_trip` gate is built, so a write is proven like a read ([positioning review](../reviews/positioning-review-2026-12-01.md), finding 5) | `a2m-actions`, the packs | None | A drafted write tried in the sandbox writes once to a declared test record, reads it back, and passes the gate; on any other record it is refused | ready |
+
 ## Autonomy, where tools live, and modules
 
 Added on 2026-11-28 by decisions 0505 to 0509. The AU rows are [decision 0505](../decisions/0505-a-person-sets-the-agents-autonomy-level-and-the-agent-can-never-raise-it.md) and [section 227](../spec/2-kernel/227-autonomy-levels-and-the-permission-settings.md); the TL rows [decision 0506](../decisions/0506-tools-live-in-the-engine-and-the-product-adds-nothing-to-a-client-but-its-own-entry.md); the CA rows [decision 0507](../decisions/0507-in-a-cloud-agents-container-the-engine-builds-and-tries-and-writes-only-at-a-granted-level.md); the EV rows [decision 0508](../decisions/0508-every-door-gets-every-change-and-the-agent-plugin-serves-one-combined-toolset.md); the MD rows [decision 0509](../decisions/0509-packs-and-doors-are-modules-a-person-switches-on-and-the-agent-plugin-is-the-full-package.md). Every row here is a condition of the first release but those marked held.
@@ -521,7 +532,7 @@ Lanes that do not share a crate. Within a lane, packages run in order.
 | Packs | One agent per pack, once the package it needs is done | Each pack is its own crates |
 | Design | Design review rounds; a pack's section before its crates | Documents only; indexes are edited last and in small edits |
 
-<!-- progress:begin ready -->Right now, no package is marked `ready`.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
+<!-- progress:begin ready -->Right now, the packages marked `ready` are PS1, PS2, PS3, and PS4: four.<!-- progress:end --> Two that hold one crate are taken one after another; the line in the Build Order names each row's crates. Whether a worker can take a row from the row alone is a different question, answered in one place, [the line](build-order.md#the-line-every-package-left-and-whether-a-worker-can-take-it) in the Build Order. Of the work added after the plan, N0, N0b, N1, N2a, W1, W2a, W2b, W2c, X4a, X4b, X6, P1, P3, FC1, and FC2 are done. E6 is withdrawn. Several held rows carry a note of what is built so far: the crate exists, and the row's proof waits on crates above it. Package 1.5 no longer waits on 0.5.
 
 ## Rules for changing this document
 

@@ -29,4 +29,4 @@ A mode proves unworkable under common Entra configurations.
 ## Spec sections
 
 - [16-identity-on-a-shared-server.md](../spec/6-running-it/602-identity-on-a-shared-server.md)
-- [15-identity-sign-in-and-sessions.md](../archive/spec-2026-11/15-identity-sign-in-and-sessions.md)
+- [15-identity-sign-in-and-sessions.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/15-identity-sign-in-and-sessions.md)

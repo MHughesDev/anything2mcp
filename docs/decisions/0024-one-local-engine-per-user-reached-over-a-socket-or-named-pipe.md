@@ -30,5 +30,5 @@ The on-demand engine proves unreliable on an operating system.
 
 ## Spec sections
 
-- [39-local-engine-and-clients.md](../archive/spec-2026-11/39-local-engine-and-clients.md)
+- [39-local-engine-and-clients.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/39-local-engine-and-clients.md)
 - [23-deployment-configurations.md](../spec/6-running-it/601-deployment-configurations.md)

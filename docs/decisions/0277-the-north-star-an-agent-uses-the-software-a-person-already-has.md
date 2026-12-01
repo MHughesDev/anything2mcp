@@ -1,6 +1,6 @@
 # 0277. The North Star: an agent uses the software a person already has, without waiting for its maker
 
-**Status:** Accepted. Owner decision of 2026-11-18. The direction is the owner's; the wording is the lead agent's ([decision 0231](0231-the-owners-direction-is-written-in-exact-words-of-the-agents-own.md)). Only the owner changes it.
+**Status:** Accepted, restated by [decision 0519](0519-the-north-star-an-mcp-server-that-gives-the-agent-the-tools-to-create-mcp-servers.md). Owner decision of 2026-11-18. The direction is the owner's; the wording is the lead agent's ([decision 0231](0231-the-owners-direction-is-written-in-exact-words-of-the-agents-own.md)). Only the owner changes it.
 
 **Date:** 2026-11-18
 

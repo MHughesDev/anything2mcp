@@ -29,5 +29,5 @@ A host application needs in-process calls and the Rust crate does not serve it.
 
 ## Spec sections
 
-- [41-packaging-and-release.md](../archive/spec-2026-11/41-packaging-and-release.md)
-- [22-front-doors.md](../archive/spec-2026-11/22-front-doors.md)
+- [41-packaging-and-release.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/41-packaging-and-release.md)
+- [22-front-doors.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/22-front-doors.md)
