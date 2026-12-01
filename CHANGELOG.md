@@ -397,6 +397,7 @@ Not built, and not part of this release: a shared server, plug-ins, MCP over HTT
 
 ### Fixed
 
+- A `ui` step that waits for a screen no longer takes the screen as shown when the page met the wait while it was being replaced and then showed neither the screen's `ready` nor a declared variant: the wait is taken again until one holds or the step's deadline passes. On a slow machine this stopped a read-back after a write as `unexpected_page`.
 - `anything2mcp stdio` no longer refuses a line that begins with a UTF-8 byte order mark as not JSON; Windows PowerShell 5.1 writes one before what it pipes into a program.
 - A sign-in in the engine's browser no longer stops as `unexpected_page` when the page after the credential is still being replaced as it is looked at: the wait for a declared sign is taken again until a sign holds or its deadline passes. A slow machine met this.
 - On Windows the program no longer needs the Visual C++ runtime: it links the C runtime statically, so it starts on a clean machine instead of exiting at once with no output ([decision 0517](docs/decisions/0517-windows-builds-link-the-c-runtime-statically.md)).
