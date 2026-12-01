@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-01 | [0.1.0 published, and five packages merged behind it](2026-12-01-zero-one-zero-published-and-five-packages-merged.md) | 0.1.0 on PyPI and its release page; the release notes' length and the npm path fixed; decisions 0521 to 0526 merged into pull request 42 |
 | 2026-12-01 | [The Windows check, the North Star, and the release commit](2026-12-01-the-windows-check-the-north-star-and-the-release-commit.md) | The owner's Windows check passed and its fixes landed; the North Star restated (0519) with a user guide; 0.1.0 prepared on main and waiting on a green run |
 | 2026-11-30 | [Agents as the front door, autonomy, and modules](2026-11-30-agents-as-the-front-door-autonomy-and-modules.md) | Decisions 0495 to 0514: the first release cut down, agents as the front door, autonomy levels set by a person, packs as modules; pull requests 30 and 31 |
 | 2026-11-26 | [The whole design for the first release](2026-11-26-the-whole-design-for-the-first-release.md) | Pull request 28 merged; the owner puts the whole design, the shared server with it, into the first release (0494) |

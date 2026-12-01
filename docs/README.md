@@ -37,7 +37,7 @@ For contributors, and for anyone who wants the reasons behind the product. The R
 | [reviews/](reviews/README.md) | The results of design review rounds: what each looked at, what it found, and where each finding went; the [coverage map](reviews/coverage-map.md) of every way a computer's software can be reached is kept here too; the folder's [index](reviews/README.md) lists them | 15 |
 | [decisions/](decisions/README.md) | Decision records: context, choice, consequences, alternatives | 504 |
 | [hypotheses/](hypotheses/README.md) | The design's bets, each with an alternative and a test; results as they come in | 42 open |
-| [journal/](journal/README.md) | One entry per working session; the newest says where things stand | 20 entries |
+| [journal/](journal/README.md) | One entry per working session; the newest says where things stand | 21 entries |
 | [research/](research/README.md) | Research notes, code reviews, and briefs still to run | 39 |
 | assets/ | Diagrams | 2 |
 
