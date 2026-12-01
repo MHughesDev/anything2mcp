@@ -11297,8 +11297,19 @@
        "schema": {
         "additionalProperties": false,
         "properties": {
+         "file": {
+          "type": "string"
+         },
+         "scout": {
+          "type": "string"
+         },
          "target": {
           "type": "string"
+         },
+         "wait_seconds": {
+          "maximum": 600,
+          "minimum": 0,
+          "type": "integer"
          }
         },
         "required": [
@@ -11466,9 +11477,9 @@
       "description": "A failure: its class, code, message, and fix."
      }
     },
-    "summary": "Endpoint templates, schemas, and dependencies worked out from stored recordings.",
+    "summary": "The endpoints a finished scout's stored recordings show, by structure alone: each path template, query names, and the shapes of body and answer, with its evidence level; drafted again by rule into the target's folder, held for review. With `file`, a fresh scout handed a saved traffic file (HAR) of the project's `inputs` folder. Never writes to the system.",
     "x-action": "endpoints.infer",
-    "x-sdk": false
+    "x-sdk": true
    }
   },
   "/api/v1/actions/engine.logs": {
