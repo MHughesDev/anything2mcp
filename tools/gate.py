@@ -178,11 +178,12 @@ def shard_tests(k, n, env, verbose=False):
     cargo = env.get("CARGO") or shutil.which("cargo") or "cargo"
     for _, label, executable, folder, package in mine:
         run_env = {**env, "CARGO": cargo, "CARGO_MANIFEST_DIR": folder, "CARGO_PKG_NAME": package}
-        # On macOS's hosted runners, three cores, a program's tests run
-        # two at a time: each browser test starts Chrome, often in an engine
-        # of its own, and three at once overran their deadlines on slow runs.
-        # Every test still runs, with the same assertions.
-        if sys.platform == "darwin" and "RUST_TEST_THREADS" not in run_env:
+        # On macOS's and Windows's hosted runners, three and four cores, a
+        # program's tests run two at a time: each browser test starts
+        # Chrome, often in an engine of its own, and more at once overran
+        # their deadlines on slow runs (on Windows, the sign-in tests on
+        # 2026-12-01). Every test still runs, with the same assertions.
+        if sys.platform in ("darwin", "win32") and "RUST_TEST_THREADS" not in run_env:
             run_env["RUST_TEST_THREADS"] = "2"
         listed = subprocess.run([executable, "--list", "--format", "terse"], cwd=folder, env=run_env, capture_output=True, text=True)
         if listed.returncode != 0:
