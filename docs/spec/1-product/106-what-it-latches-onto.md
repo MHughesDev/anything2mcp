@@ -110,7 +110,7 @@ An application built on a browser runtime is a web surface.
 | Kind | Why |
 | --- | --- |
 | Clicking by pixel or image | Nothing improvises, and nothing can be verified against a picture |
-| Changing a running program's memory or code; attaching to a program already running to read its memory | It is not an interface the system offers; nothing can be verified against it |
+| Changing a running program's memory or code; attaching to a program already running to read its memory | It is not an interface the system offers; nothing can be verified against it. Learning how a program behaves by watching its traffic or tracing it without injecting is build-time discovery, not an operation ([section 405](../4-building-tools/405-discovery-by-observation-and-reverse-engineering.md)) |
 | Writing through a debug probe or an exploit | The worst outcome is permanent ([section 310](../3-packs/310-the-device-pack.md)) |
 | Anything that defeats a protection: sign-in, bot defences, copy or licence checks, secure start-up, read-out protection | Rule five. A block is a named stop |
 | A general shell, a command interpreter, or a statement built from an agent's text | Being able to run a command is not permission to run it ([section 213](../2-kernel/213-effects-hazards-and-consent.md)) |
@@ -122,7 +122,7 @@ An application built on a browser runtime is a web surface.
 | Anything unverified | A kind of system is supported only when a write to it can be read back, or is honestly classed `irreversible`. A pack that cannot read back its writes can still be accepted for reads |
 | A model deciding at run time | Rule one. Discovery and drafting may use any help; a run uses none |
 | A shell | Commands are declared, with typed arguments |
-| Getting in where it is not let in | Rule five. Nothing learned by inspection is used to defeat a protection |
+| Getting in where it is not let in | Rule five. Reverse engineering for interoperability is in scope at build time, and nothing it learns is used to defeat a protection ([section 405](../4-building-tools/405-discovery-by-observation-and-reverse-engineering.md)) |
 | Everything at once | One pack is proven before the next begins. The first usable product is reads and writes on one machine through the web pack |
 
 ## What the catalog shows
