@@ -20,6 +20,7 @@ A project is a folder that holds the tools you build, as plain files you can rea
 
 ```sh
 mkdir my-tools && cd my-tools
+anything2mcp init                                  # makes the folder a project
 anything2mcp connect claude-code --toolset agent
 ```
 

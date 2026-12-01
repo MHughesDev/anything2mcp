@@ -18,12 +18,16 @@ right for the version it runs.
 
 ## Before you start
 
-- Work in a project folder. If there is none, ask the person to run
-  `anything2mcp init` in a folder of their own.
+- Work in the folder the server was started for, named by `--project` in
+  its entry. `a2m_target_wrap` makes that folder a project if it is not one
+  yet. If the server names no folder, its answer says so: ask the person to
+  add `--project` with the full path of a folder of their own to the
+  server's entry, then restart the server.
 - Ask the person which system, at which address, and that they may use it.
   Never probe an address nobody declared.
-- Use the imaginary target name `example` in anything you write for
-  examples or tests.
+- Name the target after the person's system: lowercase letters, digits,
+  and underscores, starting with a letter. Or leave the name out, and
+  `a2m_target_wrap` derives one from the address.
 
 ## The steps
 

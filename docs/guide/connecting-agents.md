@@ -4,7 +4,7 @@ Any agent that speaks MCP over standard input and output can use Anything2MCP. N
 
 ## With `connect`
 
-From your project folder:
+From your project folder (`anything2mcp init` makes one):
 
 ```sh
 anything2mcp connect claude-code --toolset agent

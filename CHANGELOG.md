@@ -19,6 +19,7 @@ Not built, and not part of this release: a shared server, plug-ins, MCP over HTT
 
 ### Added
 
+- A user guide in `docs/guide/`: getting started, how it works, connecting agents, safety and approvals, and troubleshooting.
 - `packs.enabled`, `doors.enabled`, and `toolsets.enabled` switch packs, doors, and toolsets off at run time, refused by name (`pack_disabled`, `door_disabled`, `toolset_disabled`); `anything2mcp setup` writes `packs.enabled` after showing it; `doctor` lists what is on; the publish page warns when a grant came from the installation's `autonomy.toml` and the engine runs as the administrator.
 - `anything2mcp guide [topic]` shows the server's instructions and its four prompts at a terminal, in the words MCP serves.
 - A combined toolset, `agent`: the building tools, the calls around published tools, and up to 50 published tools (`tools.agent_published_max`); the agent plugins now start `stdio --toolset agent`.

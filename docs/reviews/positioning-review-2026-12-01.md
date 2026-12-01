@@ -24,3 +24,4 @@ One local MCP server (`anything2mcp stdio --toolset use|build|agent`, a proxy to
 | 12 | The served `agent` instructions did not mention autonomy levels; `use` named only `build` as where tools are made | Weakens | Closed |
 | 13 | The design summary (section 101) still called the product a toolkit a developer points at a system, without the agent front door | Weakens | Closed: 101 now says it is an MCP server that serves the building tools to the agent |
 | 14 | SCOPE.md is written for contributors | Cosmetic | Closed: it opens with a plain summary |
+| 15 | `connect` refuses outside a project, and `a2m_target_wrap` makes a project only when the server was started with `--project`, so a person runs `init` before connecting | Weakens | Open: the README and the guide say to run `init` first; PS2 is to let `connect` make the project |
