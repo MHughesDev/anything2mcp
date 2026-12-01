@@ -1,6 +1,6 @@
 # Scope: what Anything2MCP does, and what it does not
 
-**In short.** Anything2MCP is an MCP server that lets your agent build tools over software you already have access to, and then serves them. It runs on your machine, tools behave the same on every call, every write is checked, and nothing is published or written without your approval. It does not improvise at run time, use your everyday browser profile, read screenshots, or get past a sign-in or other protection. The rest of this page is the detailed record, kept for contributors.
+**In short.** Anything2MCP is an MCP server that gives your agent the tools to build tools over software you already have access to, and then serves them. What you can see and do in that software, your agent can then do through tools. It runs on your machine; tools behave the same on every call; every write is recorded before it is sent and read back after; nothing is published without your approval, and nothing is written without it unless you have granted your agent more. It does not improvise at run time, use your everyday browser profile, read screenshots, or get past a sign-in or other protection. The rest of this page is the detailed record, line by line, kept for contributors.
 
 This page shows both sides: what the product does and answers for, and what it does not. It was last checked as a whole against the code and the decisions on 2026-11-18; the lines on web pages, drift, and what waits until after the first release were added on 2026-11-24, and the first release's groups and the agent front door on 2026-11-28.
 
@@ -14,7 +14,7 @@ Every "does not" carries its kind:
 | **Choice** | A design choice in force today | Any agent, with evidence and a decision record |
 | **Not yet** | Nothing stands against it. It is not built, or not proven | Whoever builds it |
 
-"Built" below means proven by tests against a test stand. One copy test has been run, on 2026-11-23: reads of one HTTP service of existing software that the project ran itself, which worked in part and made seven findings ([copy test results](docs/reviews/field-tests.md)). No write has been tried against existing software, nothing has been tried against a system the project does not run, and nothing is published to a package registry.
+"Built" below means proven by tests against a test stand. Beyond the stands, twelve field tests have been run ([field test results](docs/reviews/field-tests.md)): eleven on Linux, through the field harness, ten of them against existing software the project runs itself, five with an approved write confirmed in the software's own store, and one against the built-in test application in a browser; and one by hand on a clean Windows laptop, against the built-in test application. Nothing has been tried against a system the project does not run.
 
 ## The first release
 
