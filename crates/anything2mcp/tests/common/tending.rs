@@ -21,17 +21,18 @@ pub const PASS_STEP: Duration = Duration::from_millis(100);
 
 /// The first due time of the watch `before`, as `watch get` gave it while
 /// the watch waited, that is later than `now`: the due time after the one
-/// the clock has reached. A test that waits for a check moves the clock no
-/// further than just before it.
+/// the clock has reached, or the watch's own due time when the clock has not
+/// reached it. The second happens when an engine opened again made the check
+/// it found due before the test read the watch. A test that waits for a
+/// check moves the clock no further than just before it.
 pub fn next_due_after(before: &Json, now: i64) -> i64 {
     let due = before["next_due_at"]
         .as_i64()
         .unwrap_or_else(|| panic!("the watch waits for no due time: {before}"));
     let interval = before["interval_seconds"].as_i64().unwrap() * 1_000;
-    assert!(
-        now >= due,
-        "the clock has not reached the due time: {before}"
-    );
+    if now < due {
+        return due;
+    }
     due + interval * ((now - due) / interval + 1)
 }
 
