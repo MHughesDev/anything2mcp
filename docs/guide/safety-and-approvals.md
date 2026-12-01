@@ -4,7 +4,7 @@ Anything2MCP lets your agent act in software on your behalf, so it is built to k
 
 ## You approve what matters
 
-- **Publishing** a tool needs you. The page shows exactly what will go live, which checks ran, and what each tool may do, ordered by risk.
+- **Publishing** a tool needs you, unless you have granted your agent full autonomy. The page shows exactly what will go live, which checks ran, and what each tool may do, ordered by risk.
 - **Every write** waits for your approval by default. The page shows the change, record by record, before anything is sent.
 - **Approval is confirmed by your operating system**: Windows Hello, Touch ID or your account password on macOS, or polkit on a Linux desktop. Your agent can ask; it cannot approve, and no command or tool does it for you.
 - **You choose how much your agent may do without asking**, per scope and until an expiry, with `anything2mcp autonomy grant`. Your agent can never raise its own level.
