@@ -149,10 +149,11 @@ impl Desk {
     }
 
     /// The state of the person's one session, once it no longer signs in,
-    /// as `session status` shows it. It waits for that, for a minute at
-    /// most.
+    /// as `session status` shows it. It waits for that for three minutes at
+    /// most: the sign-in itself may take its `wait_ms` and a browser's start.
     async fn state_once_signed_in(&self) -> String {
-        for _ in 0..120 {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(180);
+        while std::time::Instant::now() < deadline {
             let (_, status) = self.run(&["session", "status"]).await;
             let state = status["result"]["sessions"][0]["state"]
                 .as_str()

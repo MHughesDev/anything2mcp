@@ -696,8 +696,12 @@ jobs:
       # on Linux, and a capture of the product's missed one exchange on
       # macOS. The probe's tests run in a step of their own, with the same
       # tests and the same deadlines.
+      # On macOS the tests run two at a time, as the shards' do (tools/gate.py).
       - name: Test with TLS off
-        run: cargo test -p a2m-auth -p a2m-pack-http -p a2m-pack-mcp -p example-app -p anything2mcp -p example-mcp --locked --no-fail-fast --no-default-features --features anything2mcp/full
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then export RUST_TEST_THREADS=2; fi
+          cargo test -p a2m-auth -p a2m-pack-http -p a2m-pack-mcp -p example-app -p anything2mcp -p example-mcp --locked --no-fail-fast --no-default-features --features anything2mcp/full
       - name: Test the probe with TLS off
         run: cargo test -p a2m-pack-web-probe --locked --no-fail-fast --no-default-features
 

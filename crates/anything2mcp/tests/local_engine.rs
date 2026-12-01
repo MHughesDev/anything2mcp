@@ -1097,7 +1097,17 @@ async fn two_commands_at_once_read_through_one_browser() {
     let input = |item: &str| format!(r#"{{"order_id": "A-100", "item_code": "{item}"}}"#);
     let (left, right) = (input("L-101"), input("L-102"));
     let read = |input: &str| {
-        let args = ["tool", "call", "example_line_item_get", "--input", input];
+        // The call waits as long as the engine allows a browser to start, so
+        // two reads on a loaded runner answer `completed`, not `running`.
+        let args = [
+            "tool",
+            "call",
+            "example_line_item_get",
+            "--input",
+            input,
+            "--wait-seconds",
+            "170",
+        ];
         let args: Vec<String> = args.iter().map(|arg| (*arg).to_owned()).collect();
         let machine = &machine;
         async move {

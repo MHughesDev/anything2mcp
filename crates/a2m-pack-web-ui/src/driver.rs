@@ -1565,37 +1565,56 @@ impl Session {
                 .map(|variant| Primitive::Visible(variant.when.query())),
         );
         any.extend(self.expiry.iter().map(|(_, ready)| ready.primitive()));
-        match self.tab().wait(&Primitive::Any(any), deadline).await {
-            Ok(()) => {}
-            Err(BrowserError::Timeout { .. }) => {
-                return Err(StepFailure::not_sent(fail(
-                    &codes::row::UNEXPECTED_PAGE,
-                    format!(
-                        "The page did not become {what} in the time the step allows: neither its `ready` condition nor one of its variants held."
-                    ),
-                    "Look at the page; correct the screen's `ready`, or declare the state the page is in as a variant.",
-                )));
+        let did_not_become = || {
+            StepFailure::not_sent(fail(
+                &codes::row::UNEXPECTED_PAGE,
+                format!(
+                    "The page did not become {what} in the time the step allows: neither its `ready` condition nor one of its variants held."
+                ),
+                "Look at the page; correct the screen's `ready`, or declare the state the page is in as a variant.",
+            ))
+        };
+        // The wait ends when one of the conditions held; a page in the middle
+        // of being replaced can meet it and, a moment later, hold none of
+        // them. So the screen is taken as shown only when, looked at again,
+        // its `ready` holds or one of its variants shows; otherwise the wait
+        // is taken again, until the step's deadline.
+        let mut variant = loop {
+            match self
+                .tab()
+                .wait(&Primitive::Any(any.clone()), deadline)
+                .await
+            {
+                Ok(()) => {}
+                Err(BrowserError::Timeout { .. }) => return Err(did_not_become()),
+                Err(error) => return Err(browser_failure(&error, &what)),
             }
-            Err(error) => return Err(browser_failure(&error, &what)),
-        }
-        // A sign-in page in place of the screen: the session has ended. The
-        // driver stops; the engine tells the keeper, which alone renews.
-        if !self.expiry.is_empty() && !self.holds_now(&screen.ready.primitive(), deadline).await? {
-            for (sign, ready) in &self.expiry {
-                if sign != name && self.holds_now(&ready.primitive(), deadline).await? {
-                    return Err(StepFailure::not_sent(crate::sign_in::session_ended(
-                        format!(
-                            "The page shows the screen `{}` in place of {what}",
-                            shown(sign)
-                        ),
-                    )));
+            // A sign-in page in place of the screen: the session has ended. The
+            // driver stops; the engine tells the keeper, which alone renews.
+            let ready = self.holds_now(&screen.ready.primitive(), deadline).await?;
+            if !self.expiry.is_empty() && !ready {
+                for (sign, ready) in &self.expiry {
+                    if sign != name && self.holds_now(&ready.primitive(), deadline).await? {
+                        return Err(StepFailure::not_sent(crate::sign_in::session_ended(
+                            format!(
+                                "The page shows the screen `{}` in place of {what}",
+                                shown(sign)
+                            ),
+                        )));
+                    }
                 }
             }
-        }
-        let mut variant = self
-            .variant(screen, deadline)
-            .await
-            .map_err(|error| browser_failure(&error, &what))?;
+            let shown_variant = self
+                .variant(screen, deadline)
+                .await
+                .map_err(|error| browser_failure(&error, &what))?;
+            if shown_variant.is_some() || ready {
+                break shown_variant;
+            }
+            if deadline.passed() {
+                return Err(did_not_become());
+            }
+        };
         let mut means = vec![Detail::new("step", "wait"), Detail::new("screen", name)];
         // A notice over the screen that the screen declares as one to
         // dismiss is closed by the action it names, once; a notice that is
