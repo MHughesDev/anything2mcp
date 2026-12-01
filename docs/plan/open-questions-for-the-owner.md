@@ -16,8 +16,8 @@ The first release is the solo shape, its core loop, six packs, and the agent fro
 
 | # | Step | Roadmap row | What it unblocks |
 | --- | --- | --- | --- |
-| 1 | On the Windows laptop: build or download the program, wrap the test application, and approve one publish and one write through the real Windows Hello prompt. Note what the prompt said | 3.6 | The release can claim Windows |
-| 2 | On the same laptop: run the copy test recipe of reads (`tools/copy_test.py`, the recipe OS5 names), and time the first hour with an agent in the loop | OS5, 5.6 | The exit test of Phase 5, on Windows |
+| 1 | Done on 2026-12-01: on the Windows laptop, two publishes and one write approved through Windows Hello, with cancelled prompts that did nothing ([field test 12](../reviews/field-tests.md)) | 3.6 | The release claims Windows |
+| 2 | Done on 2026-12-01: the read copy test from the kit, and the first hour timed with an agent in the loop, 10 minutes 24 seconds ([field test 12](../reviews/field-tests.md)) | OS5, 5.6 | The exit test of Phase 5, on Windows |
 | 3 | In the repository's settings: the environments `release`, `pypi`, and `npm`, each with the owner as a required reviewer and deployments from `main` and `v*` tags only; and a tag ruleset that lets only the owner create a `v*` tag | SR1 | A release run can publish only with the owner's approval |
 | 4 | On PyPI and npm: the trusted publishers for `.github/workflows/release.yml`, and the names held, as [publishing setup](publishing-setup.md) says | 0.2p, 5.5 | `pip`, `uvx`, and `npx` installs, and the plugin's MCP entry |
 | 5 | Tag the commit the lead names (`git tag v0.1.0 && git push origin v0.1.0`) and approve the release's environments as the run asks | R1 | The release |

@@ -155,6 +155,11 @@ where
         {
             line.pop();
         }
+        // A UTF-8 byte order mark before the message is not part of it:
+        // Windows PowerShell 5.1 writes one before what it pipes in.
+        if line.starts_with(b"\xEF\xBB\xBF") {
+            line.drain(..3);
+        }
         if line.iter().all(u8::is_ascii_whitespace) {
             continue;
         }

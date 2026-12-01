@@ -547,6 +547,16 @@ jobs:
       - name: Build the test application for the Windows tester kit
         if: runner.os == 'Windows'
         run: cargo build --release --locked -p example-app
+      # The kit must run on a Windows machine with no Visual C++ runtime
+      # (decision 0517): neither program may import the runtime's DLLs.
+      - name: Prove the Windows programs need no Visual C++ runtime
+        if: runner.os == 'Windows'
+        run: |
+          for exe in target/release/anything2mcp.exe target/release/example-app.exe; do
+            if grep -qaiE 'vcruntime140(_1)?\.dll|msvcp140\.dll' "$exe"; then
+              echo "$exe imports the Visual C++ runtime; it must link it statically"; exit 1
+            fi
+          done
       - name: Gather the Windows tester kit
         if: runner.os == 'Windows'
         run: |

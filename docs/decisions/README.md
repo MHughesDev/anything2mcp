@@ -506,3 +506,5 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0514 | [Packs, doors, and toolsets are switched by three ordinary settings, beside the kept `providers.disabled`](0514-packs-doors-and-toolsets-are-switched-by-three-ordinary-settings-beside-the-kept-providers-disabled.md) | Accepted (design decision) |
 | 0515 | [macOS is presumed, and Windows is proven by the owner by hand](0515-macos-is-presumed-and-windows-is-proven-by-the-owner-by-hand.md) | Accepted (owner decision) |
 | 0516 | [The owner confirms the answers to the questions of 2026-11-28](0516-the-owner-confirms-the-answers-to-the-questions-of-2026-11-28.md) | Accepted (owner decision) |
+| 0517 | [Windows builds link the C runtime statically](0517-windows-builds-link-the-c-runtime-statically.md) | Accepted |
+| 0518 | [The first release is the build the owner checked on Windows](0518-the-first-release-is-the-build-the-owner-checked-on-windows.md) | Accepted (owner decision) |

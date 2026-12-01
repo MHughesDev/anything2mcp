@@ -688,16 +688,26 @@ impl Signs {
         Ok(false)
     }
 
-    /// Waits for the first declared sign, and says which it is.
+    /// Waits for the first declared sign, and says which it is. A page in
+    /// the middle of being replaced can meet the wait and then, a moment
+    /// later, show none of the signs while the next document loads; that is
+    /// a page still changing, not a page with no sign, so the wait is taken
+    /// again until a sign holds when it is looked at or the deadline passes.
     async fn next(&self, tab: &ActTab, deadline: Deadline, when: &str) -> Result<Sign, Failure> {
         let any = Primitive::Any(self.each.iter().map(|(_, c)| c.clone()).collect());
-        wait_for(tab, any, deadline, when).await?;
-        for (sign, condition) in &self.each {
-            if holds_now(tab, condition, deadline).await? {
-                return Ok(*sign);
+        loop {
+            wait_for(tab, any.clone(), deadline, when).await?;
+            for (sign, condition) in &self.each {
+                if holds_now(tab, condition, deadline).await? {
+                    return Ok(*sign);
+                }
+            }
+            // Each turn asks the browser again, a round trip on the page's
+            // own word; nothing here waits on a timer.
+            if deadline.passed() {
+                return Err(no_sign(when));
             }
         }
-        Err(no_sign(when))
     }
 }
 
