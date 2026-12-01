@@ -17,7 +17,7 @@ Thank you for wanting to help. This page says how the project works and what a c
 
 ## Setting up
 
-You need the Rust toolchain named in `rust-toolchain.toml` (`rustup` installs it on first use) and Python 3.11 or newer.
+You need the Rust toolchain named in `rust-toolchain.toml` (`rustup` installs it on first use; the workspace's `rust-version` names the same one) and Python 3.11 or newer.
 
 ```text
 cargo build --workspace
