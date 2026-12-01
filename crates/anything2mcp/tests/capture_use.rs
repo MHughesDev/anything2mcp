@@ -429,6 +429,71 @@ async fn a_person_s_use_is_captured_in_a_watching_tab_and_drafted_held_on_the_di
         assert!(kinds.contains(&kind), "{kind}: {kinds:?}");
     }
 
+    // The inference is run again over the capture's stored recordings
+    // (package E2d): the held drafts the scout wrote are taken away, and
+    // `endpoints infer` gives the endpoints by structure and drafts them
+    // again, held, with nothing sent to the application.
+    let folder = desk.project.path().join("targets").join("example");
+    let held_by_scout =
+        std::fs::read_to_string(folder.join("held/page_requests/api_orders_totals.yaml")).unwrap();
+    std::fs::remove_dir_all(folder.join("held")).unwrap();
+    let heard_before_infer = app.seen().await.unwrap();
+    let inferred = desk
+        .ok(&["endpoints", "infer", "example", "--scout", &scout])
+        .await;
+    let inferred = &inferred["result"];
+    assert_eq!(inferred["scout_id"], scout.as_str(), "{inferred}");
+    assert_eq!(inferred["from"], "capture", "{inferred}");
+    assert!(inferred["exchanges"].as_u64().unwrap() > 0, "{inferred}");
+    let endpoints: Vec<Json> = inferred["endpoints"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| serde_json::from_str(one["found"]["untrusted"].as_str().unwrap()).unwrap())
+        .collect();
+    // The search behind `POST`, by structure: its path, the names and kinds
+    // of its body, each seen in all three requests, and no value.
+    let search = endpoints
+        .iter()
+        .find(|one| one["method"] == "POST" && one["path"] == ROWS_SEARCH)
+        .unwrap_or_else(|| panic!("no endpoint of the search: {inferred}"));
+    assert_eq!(search["seen"], 3, "{search}");
+    assert_eq!(
+        search["request"]["fields"]["op"]["type"], "text",
+        "{search}"
+    );
+    assert_eq!(
+        search["request"]["fields"]["op"]["seen_in_all"], 3,
+        "{search}"
+    );
+    // Two orders' totals, each its own path: a short key is not a
+    // parameter by its form, and tier two is not asked (decision 0322).
+    let totals = endpoints
+        .iter()
+        .filter(|one| one["method"] == "GET" && one["path"].as_str().unwrap().ends_with("/totals"))
+        .count();
+    assert_eq!(totals, 2, "{inferred}");
+    let again: Vec<&str> = inferred["drafted"]["held_back"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|path| path.as_str().unwrap())
+        .collect();
+    for file in [
+        "held/page_requests/api_orders_totals.yaml",
+        "held/operations/api_orders_totals_request.yaml",
+        "held/page_requests/api_cases_rows_search.yaml",
+    ] {
+        assert!(again.contains(&file), "{file}: {inferred}");
+    }
+    // The same recordings draft the same file.
+    assert_eq!(
+        std::fs::read_to_string(folder.join("held/page_requests/api_orders_totals.yaml")).unwrap(),
+        held_by_scout
+    );
+    assert_eq!(inferred["drafted"]["written"], json!([]), "{inferred}");
+    assert_eq!(app.seen().await.unwrap(), heard_before_infer);
+
     let (code, _) = desk.run(&["engine", "stop"]).await;
     assert_eq!(code, Some(0));
     assert_eq!(serving.await.unwrap(), StopReason::Asked);
@@ -465,7 +530,6 @@ async fn a_person_s_use_is_captured_in_a_watching_tab_and_drafted_held_on_the_di
 
     // Drafted by the rules of the engine's own registry, into the target,
     // by the scout of the capture.
-    let folder = desk.project.path().join("targets").join("example");
     let held: Vec<&str> = content["drafted"]["held_back"]
         .as_array()
         .unwrap()

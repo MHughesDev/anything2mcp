@@ -753,8 +753,10 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .output(capture_output())
             .example(r#"{"target": "example"}"#)
             .done(),
-        act("endpoints.infer", "Endpoint templates, schemas, and dependencies worked out from stored recordings.", BUILDER, Build, "4", Inspect)
+        act("endpoints.infer", "The endpoints a finished scout's stored recordings show, by structure alone: each path template, query names, and the shapes of body and answer, with its evidence level; drafted again by rule into the target's folder, held for review. Never writes to the system.", BUILDER, Build, "4", Observe)
             .pos("target", TEXT, TARGET)
+            .opt("scout", TEXT, "The finished scout whose recordings to infer from, as `capture.stop` or `scout.run` gave its identifier. The newest that finished when left out.")
+            .example(r#"{"target": "example"}"#)
             .done(),
         act("spec.import", "A new scout of a target, handed a description the system publishes about itself as a file of the project's `inputs` folder: exactly `scout.run` with `files` naming it `description`. Drafts by rule; never writes to the system.", BUILDER, Build, "4", Observe)
             .pos("target", TEXT, TARGET)
