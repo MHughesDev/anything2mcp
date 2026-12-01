@@ -80,8 +80,10 @@ The same call with the same input returns `completed` with every record unchange
 ## What this shows
 
 - You signed in once, approved the publish, and approved the write. Nothing else needed you.
-- No file was written by hand, and no setting was changed.
+- You wrote no file by hand, and changed no setting.
 - Every answer told the agent what to do next, and nothing large entered its context.
 - The write was recorded before it was sent and read back after; the second run changed nothing.
+
+The same guarantees are held by tests on Windows, macOS, and Linux, and by field tests against open-source software the project runs itself; the [README](../../README.md#why-you-can-trust-it) gives the evidence.
 
 Every step has a command-line form for people, such as `anything2mcp target wrap`, `anything2mcp scout report`, `anything2mcp ready`, and `anything2mcp call`; the [README](../../README.md#try-it-from-source) shows them.
