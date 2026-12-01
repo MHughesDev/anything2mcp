@@ -395,6 +395,7 @@ Not built, and not part of this release: a shared server, plug-ins, MCP over HTT
 
 ### Fixed
 
+- A sign-in in the engine's browser no longer stops as `unexpected_page` when the page after the credential is still being replaced as it is looked at: the wait for a declared sign is taken again until a sign holds or its deadline passes. A slow machine met this.
 - On Windows the program no longer needs the Visual C++ runtime: it links the C runtime statically, so it starts on a clean machine instead of exiting at once with no output ([decision 0517](docs/decisions/0517-windows-builds-link-the-c-runtime-statically.md)).
 - A run that starts just after a capture stops is no longer refused `busy`/`memory_short` because the capture's window was closing while the engine measured its browsers' memory; a browser that cannot be measured and is not ending still refuses new browser work ([decision 0487](docs/decisions/0487-a-window-ending-by-itself-is-not-counted-when-another-profiles-open-cannot-measure-it.md)).
 
