@@ -6,6 +6,14 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ## [Unreleased]
 
+### Added
+
+- MCP tool lists carry each tool's `outputSchema`, and a call's structured content fits it; tool annotations follow MCP's meaning: a published write is destructive and every published tool is open-world, and a published tool's `_meta` carries its effect class and hazard ([decision 0523](docs/decisions/0523-a-tool-list-carries-each-tools-output-schema-and-hints-true-in-mcps-sense.md)).
+- Over MCP 2026-07-28, a client listening with `toolsListChanged` is told when its tool list changes ([decision 0524](docs/decisions/0524-a-listener-is-told-that-its-tool-list-changed-and-only-the-stateless-revision-declares-it.md)).
+- `endpoints infer` lists the endpoints a capture recorded and drafts them again, held; `--file inputs/<x>.har` scouts a saved HAR 1.2 traffic file by structure only, without contacting the system ([decision 0525](docs/decisions/0525-endpoints-infer-drafts-again-from-stored-recordings-and-a-saved-traffic-file-is-one.md)).
+- The README cites the standards the project follows, and the design states that an agent may use reverse engineering for interoperability at build time, within the ten rules ([section 405](docs/spec/4-building-tools/405-discovery-by-observation-and-reverse-engineering.md), [decision 0521](docs/decisions/0521-agent-driven-reverse-engineering-for-interoperability-is-in-scope-at-build-time.md)).
+- The project is scored by OpenSSF Scorecard, declares its minimum Rust version, and maps its defences to the OWASP lists for LLM and agentic applications ([decision 0526](docs/decisions/0526-supply-chain-and-project-hygiene-scorecard-sbom-msrv-owasp-mapping.md)).
+
 ### Fixed
 
 - A capture of a page's own requests no longer comes back empty when the browser reports the page's requests after it reports the page parsed: the take waits until the page is idle on the network ([decision 0520](docs/decisions/0520-a-capture-is-taken-once-the-page-is-idle-on-the-network.md)).
