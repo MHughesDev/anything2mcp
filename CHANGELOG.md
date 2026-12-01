@@ -6,6 +6,10 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude Code plugin and the Agent Plugins package start the server with `uvx`, from PyPI, instead of `npx`, which had no package to run; they need [uv](https://docs.astral.sh/uv/) ([decision 0527](docs/decisions/0527-the-agent-packages-start-the-server-with-uvx-from-pypi.md)).
+
 ### Added
 
 - MCP tool lists carry each tool's `outputSchema`, and a call's structured content fits it; tool annotations follow MCP's meaning: a published write is destructive and every published tool is open-world, and a published tool's `_meta` carries its effect class and hazard ([decision 0523](docs/decisions/0523-a-tool-list-carries-each-tools-output-schema-and-hints-true-in-mcps-sense.md)).
