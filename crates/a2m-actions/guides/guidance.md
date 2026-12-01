@@ -57,8 +57,7 @@ Say each thing once. Do not copy a locator into an operation, or a unit into a s
 
 ## What you must not attempt
 
-- Do not name a real application, product, or company in an example, test, fixture, or file name. Use the imaginary target `example`.
-- Do not write to a real business application. Writes go only to the test records the target declares.
+- Do not try a drafted write against anything but the test records the target declares.
 - Do not put a cookie, token, or password in any file, argument, or message. Use a vault reference.
 - Do not read or drive a person's everyday browser or another program's cookie store.
 - Do not hide that this is automation. Do not answer a CAPTCHA or an MFA prompt. Do not imitate another application's client. Do not get past a licence check or a device's protection. A block is a named stop. Report it.

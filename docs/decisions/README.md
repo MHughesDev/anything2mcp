@@ -259,7 +259,7 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0276 | [What the scout may learn from a program itself, and by which means](0276-what-the-scout-may-learn-from-a-program-itself-and-by-which-means.md) | Accepted (design decision) |
 | 0262 | [Watches are held to their end, their budget, and their run's own result](0262-watches-are-held-to-their-end-their-budget-and-their-runs-own-result.md) | Accepted (design decision) |
 | 0269 | [A stored credential's attempts outlive a restart, an answer nobody can read is an attempt, and sign-ins without the person are limited](0269-a-stored-credentials-attempts-outlive-a-restart-and-sign-ins-without-the-person-are-limited.md) | Accepted (design decision) |
-| 0277 | [The North Star: an agent uses the software a person already has, without waiting for its maker](0277-the-north-star-an-agent-uses-the-software-a-person-already-has.md) | Accepted (owner decision) |
+| 0277 | [The North Star: an agent uses the software a person already has, without waiting for its maker](0277-the-north-star-an-agent-uses-the-software-a-person-already-has.md) | Accepted, restated by 0519 (owner decision) |
 | 0258 | [Every crate declares its failure codes in one table, with a meaning, a way out, and whether it passes by itself](0258-every-crate-declares-its-failure-codes-in-one-table.md) | Accepted (design decision) |
 | 0270 | [The HTTP pack sends an asserted read only from a published version, and bounds what it leaves running](0270-the-http-pack-sends-an-asserted-read-only-from-a-published-version-and-bounds-what-it-leaves-running.md) | Accepted (design decision) |
 | 0271 | [The check of programs the product starts, after a second reader](0271-the-check-of-programs-the-product-starts-after-a-second-reader.md) | Accepted (design decision) |
@@ -508,3 +508,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0516 | [The owner confirms the answers to the questions of 2026-11-28](0516-the-owner-confirms-the-answers-to-the-questions-of-2026-11-28.md) | Accepted (owner decision) |
 | 0517 | [Windows builds link the C runtime statically](0517-windows-builds-link-the-c-runtime-statically.md) | Accepted |
 | 0518 | [The first release is the build the owner checked on Windows](0518-the-first-release-is-the-build-the-owner-checked-on-windows.md) | Accepted (owner decision) |
+| 0519 | [The North Star: an MCP server that gives the agent the tools to create MCP servers over the software a person already uses](0519-the-north-star-an-mcp-server-that-gives-the-agent-the-tools-to-create-mcp-servers.md) | Accepted (owner decision) |

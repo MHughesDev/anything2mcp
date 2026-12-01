@@ -6,7 +6,7 @@ The specification describes the design, not the code. Much of it is built: the f
 
 How the code is arranged is in [the architecture](../architecture/README.md). Interfaces, once settled, are in the [technical reference](../reference/technical-reference.md). The order of work is the [roadmap](../plan/roadmap.md). Why each choice was made is in the [decision records](../decisions/README.md).
 
-A section's number has three digits, and the first is its chapter. Sections written before 2026-11-17 had other numbers; the [archive](../archive/README.md) has the key from the old numbers to these, and keeps the sections that were consolidated.
+A section's number has three digits, and the first is its chapter. Sections written before 2026-11-17 had other numbers; the [archive](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/README.md) has the key from the old numbers to these, and keeps the sections that were consolidated.
 
 ## Chapter 1: Product
 

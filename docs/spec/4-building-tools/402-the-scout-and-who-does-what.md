@@ -1,6 +1,6 @@
 # 402. The scout, and who does what
 
-A developer points the runtime at a system and wants tools. This section draws the line between the work the runtime does by itself, the work that stays with the developer or their agent, and the work only a person may do. It also says what the runtime assumes about the world and what it leaves out on purpose. Decisions: [record 0058](../../decisions/0058-a-toolkit-for-developers-with-no-catalog-and-no-preferred-agent.md) and [record 0059](../../decisions/0059-the-scout-drafts-and-proves-reads-and-three-things-stay-with-the-developer.md). Built today: partly; [section 704](../7-project/704-readiness.md) gives the detail.
+A person's agent, connected to the server over MCP, points the runtime at a system the person uses and wants tools. The product meets that agent as its front door: the server's instructions and prompts say how to wrap a system and add a write, the `build` toolset lists the task-shaped tools first, and the agent gets the same tools a person has: the report, the findings, the drafts, the sandbox ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md)). This section draws the line between the work the runtime does by itself, the work that stays with the agent, and the work only a person may do. It also says what the runtime assumes about the world and what it leaves out on purpose. Decisions: [record 0058](../../decisions/0058-a-toolkit-for-developers-with-no-catalog-and-no-preferred-agent.md) and [record 0059](../../decisions/0059-the-scout-drafts-and-proves-reads-and-three-things-stay-with-the-developer.md). Built today: partly; [section 704](../7-project/704-readiness.md) gives the detail.
 
 ## The line
 
@@ -9,7 +9,7 @@ Every job falls into one of three kinds. The test is what the job needs.
 | Kind | The job needs | Who does it | Examples |
 | --- | --- | --- | --- |
 | Mechanical | A rule that gives the same answer every time | The runtime, by itself | Telling what kind of system this is; reading what it publishes; turning a published description into an endpoint; trying a read five times and comparing |
-| Judgment | Knowing what the system is for | The developer, or an agent working for them, at build time | Naming a tool; choosing which of two hundred endpoints matter; saying how a record is found again; settling a conflict between two findings |
+| Judgment | Knowing what the system is for | The person's agent, at build time, or the person | Naming a tool; choosing which of two hundred endpoints matter; saying how a record is found again; settling a conflict between two findings |
 | Authority | The right to decide | A person | Saying the system may be inspected; signing in; approving a write; publishing tools to other people |
 
 Two rules hold the line in place.
@@ -29,7 +29,7 @@ The scout is the mechanical half of the overlay method ([section 401](401-overla
 | 4 | Draft | The drafter writes draft files wherever a finding maps to a file by rule | `draft.write` |
 | 5 | Check | The drafts are linted and compiled. A draft that fails is kept, with its findings, and marked | `draft.lint` |
 | 6 | Try | Each drafted read that the scout is allowed to try runs in the sandbox, five times, and the results are compared | `draft.try` |
-| 7 | Report | One report: what was found, what was drafted, what was proven, what is open, and what the developer should look at first | `scout.report` |
+| 7 | Report | One report: what was found, what was drafted, what was proven, what is open, and what the agent should look at first | `scout.report` |
 
 - **It is a fixed pipeline.** There is no model in it and no choice in it. The same system in the same state gives the same report, and the report carries a hash of its content, which leaves out the identifiers of its runs, to show it ([decision 0171](../../decisions/0171-the-scouts-report-is-hashed-data-with-the-systems-words-kept-apart.md)).
 - **It is resumable.** Each stage stores its result. A scout that is stopped, or that hits a bound, continues from the last finished stage. Identify and discover share one discovery job per surface, because the engine runs every discoverer that suits a surface in one job ([decision 0170](../../decisions/0170-the-scout-identifies-each-surface-with-one-discovery-job-and-stores-each-stage.md)).
@@ -42,7 +42,7 @@ The scout is the mechanical half of the overlay method ([section 401](401-overla
 
 The drafter is kernel code. Each pack registers the drafting rules for its own file kinds ([section 202](../2-kernel/202-kernel-and-packs.md)).
 
-| From a finding about | The drafter writes | It leaves to the developer |
+| From a finding about | The drafter writes | It leaves to the agent |
 | --- | --- | --- |
 | A published API description | Endpoint entries, field types taken from the schema, and one read operation for each GET the description states, with the description's own example ([decision 0179](../../decisions/0179-what-each-pack-drafts-so-that-a-scout-ends-with-reads-that-work.md)) | Which of them become tools, and their names in the language of the work |
 | Captured exchanges, with no description | Endpoint entries with two-tier path templates ([section 401](401-overlaying-tools-on-an-existing-system.md)), marked `inferred` | Confirming every template; all operations |
@@ -73,15 +73,15 @@ The scout tries a read only when one of two things is true.
 
 Everything else is left untried: a command with unknown effect, a tool not marked read-only, a request with no description behind it. For a program, the scout runs nothing but the help and version forms the target declares. The scout never tries a write, on any system, under any setting. A read that passes five identical runs moves to `executed`. It goes no higher by the scout's hand: `behavior_verified` needs the publish gates, and `approved` needs a person.
 
-## What stays with the developer
+## What stays with the agent
 
 Three things, and the report lists them in this order.
 
 1. **Meaning.** What things are called, which capabilities are worth being tools, what a field's unit is when the system does not say, what counts as the same record.
-2. **Writes.** Everything about them: the operation, its record matching, its read-back rule, its effect class and hazard, and above all where a test write is allowed. The developer or the developer's agent drafts a write as plain target files, with the agent's own file tools or `draft.write`, and declares its effect, hazard, and read-back ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md), point 4). The judgment stays with the person who approves it: compiling, linting, the gates, and the person's approval are unchanged, and the agent never approves or publishes. The developer declares test records ([section 403](403-testing-and-publish-gates.md)). Without one, a write can be drafted and can never be verified.
+2. **Writes.** Everything about them: the operation, its record matching, its read-back rule, its effect class and hazard, and above all where a test write is allowed. The agent drafts a write as plain target files, with the agent's own file tools or `draft.write`, and declares its effect, hazard, and read-back ([decision 0496](../../decisions/0496-agents-are-the-front-door-and-the-engine-is-the-gated-runtime-behind-them.md), point 4). The judgment stays with the person who approves it: compiling, linting, the gates, and the person's approval are unchanged, and the agent never approves or publishes. The person declares test records ([section 403](403-testing-and-publish-gates.md)). Without one, a write can be drafted and can never be verified.
 3. **Open questions.** Whatever the scout could not decide is in the unknowns ledger, each with the observation that would settle it. `unknown.settle` closes one with evidence.
 
-An agent is well suited to all three, and the product gives it the same tools a person has: the report, the findings, the drafts, the sandbox. Usually it is the developer's own agent, the one they already work with, and the product meets it as the front door: the server's instructions and prompts say how to wrap a system and add a write, and the `build` toolset lists the task-shaped tools first. The agent works at build time. Nothing it writes runs until it has passed the compiler and the gates, and a person has approved it. An agent may ask its person for a level with `autonomy.request`; it never grants one ([decision 0512](../../decisions/0512-autonomy-grants-are-stored-by-the-actions-completed-only-on-the-page-and-counted-per-start.md)).
+A person can do any of the three by hand at the command line; usually the agent does them. The agent works at build time. Nothing it writes runs until it has passed the compiler and the gates, and a person has approved it. An agent may ask its person for a level with `autonomy.request`; it never grants one ([decision 0512](../../decisions/0512-autonomy-grants-are-stored-by-the-actions-completed-only-on-the-page-and-counted-per-start.md)).
 
 ## What only a person does
 
@@ -114,11 +114,11 @@ Each line carries its kind, as [SCOPE.md](../../../SCOPE.md) does: a rule (one o
 
 | Left out | Because | Kind |
 | --- | --- | --- |
-| A model inside the product, or an agent framework | Principles 3 and 4 of [section 103](../1-product/103-design-principles.md). The developer brings their own agent, of any make | Rule 1, for a model in a run. Choice, for an agent framework |
-| A catalog of definitions for real products | [Record 0058](../../decisions/0058-a-toolkit-for-developers-with-no-catalog-and-no-preferred-agent.md). A target is a folder the developer keeps | Rule 9 and owner decision 0058 |
+| A model inside the product, or an agent framework | Principles 3 and 4 of [section 103](../1-product/103-design-principles.md). The person brings their own agent, of any make | Rule 1, for a model in a run. Choice, for an agent framework |
+| A catalog of definitions for real products | [Record 0058](../../decisions/0058-a-toolkit-for-developers-with-no-catalog-and-no-preferred-agent.md). A target is a folder the person keeps | Rule 9 and owner decision 0058 |
 | Getting past a sign-in, a licence check, a bot defence, or a device's protection | Principle 9. A block is a named stop | Rule 5 |
 | A free-form shell, and clicking by position on a picture of the screen | Neither can be verified ([section 213](../2-kernel/213-effects-hazards-and-consent.md)) | Choice, for the shell. for clicking by position, rules 1, 3, and 7: reading a picture takes a learned model (rule 1), a click by position cannot be proven against the element it was meant for (rule 3), and a picture that differs from the recorded one is a variant with no rule (rule 7). The owner decided that nothing in a run reads a picture; the scout may keep a screenshot as build-time evidence, which is not built yet ([decision 0242](../../decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md)) |
-| A hosted place to share target files | The product runs where the developer runs it | Owner decision 0058 |
+| A hosted place to share target files | The product runs where the person runs it | Owner decision 0058 |
 | Guessing | Principle 11. Unknown means stop | Rule 7 |
 
 ## Settings

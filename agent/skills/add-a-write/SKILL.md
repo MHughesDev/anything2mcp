@@ -66,6 +66,7 @@ Afterwards, `a2m_target_status` says where the target stands.
 ## What you never do
 
 - Approve, promote a write, or publish. There is no tool for it.
-- Run the write against a real business system to test it. Writes are
-  tested offline, and against test stands only.
+- Send a write the person has not approved. Test it offline, against
+  fixtures, and on a live system only on the test records the person
+  declared.
 - Ask for, type, read, or store a secret's value.

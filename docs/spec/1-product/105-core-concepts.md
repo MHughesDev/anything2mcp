@@ -1,15 +1,15 @@
 # 105. Core concepts
 
-These are the nouns of the system. The developer, or an agent working for them, writes the target files; the kernel and the packs supply the rest. Each term has one meaning, given in the [glossary](../../reference/glossary.md); code, files, and messages use no synonyms. A concept is built where the section that designs it says ([section 704](../7-project/704-readiness.md)).
+These are the nouns of the system. The person's agent drafts the target files, and the person approves what they do; the kernel and the packs supply the rest. Each term has one meaning, given in the [glossary](../../reference/glossary.md); code, files, and messages use no synonyms. A concept is built where the section that designs it says ([section 704](../7-project/704-readiness.md)).
 
-## What the developer writes
+## What the agent drafts and a person approves
 
 | Concept | What it is | Example |
 | --- | --- | --- |
 | Target | One system being wrapped: an application, a service, a program, a data store, a file, a broker, a device. A target is a folder of target files | `example` |
 | Surface | One way into a target: a web origin, an API base address, an MCP server, a desktop window, a program, a database, a file, a broker, a device link. A target can have several | `app.example.com`, `api.example.com`, the program `example-tool` |
 | Surface kind | What kind of surface it is. A registered name: the pack that serves the kind registers it ([decision 0062](../../decisions/0062-words-that-arrive-with-packs-are-registered-names-and-packs-share-data-never-code.md)) | `web`, `http`, `mcp`, `desktop`; `program`, `broker`, `device_link` from later packs |
-| Identity | Who the target sees: the person, or an account of the toolkit's own | A named person, signed in through the organization's single sign-on |
+| Identity | Who the target sees: the person, or an account of the product's own | A named person, signed in through the organization's single sign-on |
 | A pack's file kinds | The files in which a pack keeps what it knows about a surface of its kind. Each kind has one owning pack; another pack may read it as data. The kernel's own kinds are `target.yaml`, `auth.yaml`, `types.yaml`, `operations/`, `pipelines/`, `sources/`, `tests/`, and `fixtures/` | See the table below |
 | Field type | How a value is entered, read back, and compared: kind, unit, scale, rounding, locale, control type. Units live only here | `length_ft_in` |
 | Operation | One business action with typed inputs and outputs, an effect class, and its hazards, defined once whatever mode carries it out | `example_line_item_upsert` |

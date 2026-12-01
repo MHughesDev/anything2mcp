@@ -43,4 +43,4 @@ A builder finds a rule in an archived section that the new sections lost. Restor
 ## Spec sections
 
 - [The specification's index](../spec/README.md)
-- [The archive](../archive/README.md)
+- [The archive](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/README.md)

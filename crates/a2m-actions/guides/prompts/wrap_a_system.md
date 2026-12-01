@@ -10,7 +10,7 @@ Make tools over the system at the address below, with the {{toolset}} toolset of
 - Target name: {{arg:name}}
 - Target name: not given. Choose a short one: lowercase letters, digits, and underscores, starting with a letter.{{!arg:name}}
 
-Wrap only a system your person may use. Never write to a real business application: writes go only to the test records a target declares.
+Wrap only a system your person may use. A write you draft is tried only against the test records a target declares.
 
 ## Steps
 

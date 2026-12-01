@@ -42,10 +42,10 @@ Each dimension names a proof that can fail. A proof is a test in the suite, a be
 **The number:** the count of kinds of system with a pack that has cleared the bar a new pack must clear ([section 202](../2-kernel/202-kernel-and-packs.md)), and that a second kind needed no change to the kernel beyond its contracts.
 **Measured in:** milestones 4, 8, and 10 of the roadmap; hypotheses H-26 and H-29.
 
-### How little the developer must do
+### How little the person must do
 
-**The best:** pointed at an address, the toolkit does every mechanical step by itself, and leaves the developer only meaning, writes, and open questions ([section 402](../4-building-tools/402-the-scout-and-who-does-what.md)).
-**The numbers:** the time from an address to a first verified read tool, under ten minutes for an agent with no prior knowledge; the share of drafted reads that pass their first try and are kept without edits.
+**The best:** when the person's agent points it at an address, the product does every mechanical step by itself, and leaves the agent only meaning, writes, and open questions, and the person only what a person must decide ([section 402](../4-building-tools/402-the-scout-and-who-does-what.md)).
+**The numbers:** the time from an address to a first verified read tool, under ten minutes for an agent with no prior knowledge, counting the time it waits on the person; the share of drafted reads that pass their first try and are kept without edits.
 **Measured in:** package 5.6 and hypothesis H-18; package E5 and hypothesis H-31.
 
 ### Speed
@@ -90,7 +90,7 @@ Some things would make a demonstration more impressive and the product worse. Re
 | Guess a control, a unit, a key, or a response shape it has no rule for | Draft more, and fail less often | Unknown means stop. A guess that is wrong writes the wrong thing |
 | Count a write as done because a request returned | Look faster | A write is done when the system shows it back |
 | Click by position on a picture of the screen, or run a free-form shell | Cover more systems at once | Neither can be verified |
-| Publish a catalog of tools for real products | Shorten the first hour | A target is the developer's to keep and to answer for |
+| Publish a catalog of tools for real products | Shorten the first hour | A target is the person's to keep and to answer for |
 
 ## Against what exists
 
@@ -98,7 +98,7 @@ Some things would make a demonstration more impressive and the product worse. Re
 
 | Approach | What it does well | What this product must do better to be worth choosing |
 | --- | --- | --- |
-| Deterministic integrations built for websites | Repeatable runs; a review of every build; reading the site back before another write | Build with whatever agent the developer has, keep a session alive between calls instead of signing in again, and run on all three operating systems |
+| Deterministic integrations built for websites | Repeatable runs; a review of every build; reading the site back before another write | Build with whatever agent the person already uses, keep a session alive between calls instead of signing in again, and run on all three operating systems |
 | Reviewed workflows turned into read-only tools | Declared permissions; evidence for each version | Writes, verified and resumable; sign-in and sessions |
 | Recorded traffic turned into request code | Finding the endpoints behind an interface | Verify what it finds, carry the user's identity, serve the result over MCP, and keep the interface as a fallback |
 | Replayed code or cached actions, with an agent taking over when replay fails | Turning one agent's decisions into steps that are fast to repeat | Keep the replay and refuse the takeover: no agent at run time, a named stop instead |
@@ -110,7 +110,7 @@ No existing approach combines every mode in one engine with verified writes, rea
 
 ## The scorecard
 
-One row per dimension. **State** is `designed` (a section designs it), `built` (code exists and its tests pass), or `measured` (the proof has run and its number is recorded). A row that says `built` names the part its test covers; the rest of that row is still `designed`. One row is `measured`, in part and on Linux only: speed. The table was last read against the tests on 2026-11-24.
+One row per dimension. **State** is `designed` (a section designs it), `built` (code exists and its tests pass), or `measured` (the proof has run and its number is recorded). A row that says `built` names the part its test covers; the rest of that row is still `designed`. Two rows are `measured`, in part: speed, on Linux only, and the person's effort, on Windows only. The table was last read against the tests on 2026-11-24, and the effort row against field test 12 on 2026-12-01.
 
 | Dimension | Target | Proof | State |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ One row per dimension. **State** is `designed` (a section designs it), `built` (
 | Safety against a steered agent | Every named attack fails, and its test fails when the defence is removed | The manipulation suite, package 9.3 | built, for the engine's manipulation tests (`crates/a2m-engine/tests/manipulation.rs`, package 3.10); the full suite is designed |
 | Secrets | A planted secret appears nowhere outside the vault | Package 2.1 | built, for a secret that cannot be printed (B1), and for a planted secret through the REST and MCP doors, a result, and a log line; and for package 2.1's proof, a secret planted in the application's own answer, which appears in no result, log, or trace (`crates/a2m-engine/tests/planted.rs`) |
 | Breadth | Each kind supported only after its pack clears the entry bar; the second kind needs no kernel change | Milestones 4, 8, 10; H-26 | built in part: nine packs have crates tested against their stands; H-26 is supported, with limits ([result](../../hypotheses/H-26-result.md), package D4). The count says nothing of how many systems of a kind are reached: within the web kind, a page that asks for its data by a method that may write is read by no mode today ([decision 0392](../../decisions/0392-a-page-that-reads-by-a-method-that-may-write-is-learned-from-a-persons-watched-use-and-read-through-an-asserted-request.md), H-50) |
-| Developer effort | A first verified read tool in under ten minutes; most drafted reads kept untouched | Package 5.6, H-18; H-31 | built, for the flow from an empty folder to a published read with no hand step (`crates/anything2mcp/tests/first_hour.rs`); the ten-minute measure with an agent of no prior knowledge has not run |
+| The person's effort | A first verified read tool in under ten minutes; most drafted reads kept untouched | Package 5.6, H-18; H-31 | measured in part, on Windows only: on a clean Windows 11 laptop on 2026-12-01 an agent with no prior knowledge, working from the product's own help and answers, reached a published read of the test application in 10 minutes 24 seconds, about 1 minute 10 seconds of it the agent's own work and the rest waiting on the person ([field test 12](../../reviews/field-tests.md#field-test-12-the-windows-check-on-the-owners-laptop-2026-12-01)). Built, for the flow from an empty folder to a published read with no hand step (`crates/anything2mcp/tests/first_hour.rs`). The share of drafted reads kept untouched has not been measured |
 | Speed | The overhead budgets of section 225; ten times faster through a promoted request binding | Packages 1.7, 4.5; H-20 | measured in part, on Linux only ([decision 0363](../../decisions/0363-the-budgets-as-first-measured-two-are-revised-and-four-cannot-yet-be-told-from-the-systems-own-time.md), package 1.7): three budgets held, two were revised, and four cannot yet be told from the system's own time (package 1.9). A promoted request binding ran 14.3 to 17.6 times faster than the interface on one machine, and the test passes in CI on Linux (package 4.5, [section 225](../2-kernel/225-performance.md)). The 10% gate is not wired |
 | Configurability | Empty file complete; unknown key an error; no guardrail loosened by any layer | Tests over the settings schema | built, for the settings loader (package 1.4a); the rest designed |
 | How it fails | Every named failure has a fault test; nothing unclassified | Package 9.3 | built, for the engine's fault tests (`crates/a2m-engine/tests/faults.rs`, package 3.10); the rest designed |

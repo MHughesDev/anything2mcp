@@ -29,4 +29,4 @@ A deployment needs hardware-bound keys for runners.
 ## Spec sections
 
 - [48-vault-and-keys.md](../spec/2-kernel/216-the-vault-and-its-keys.md)
-- [44-session-keeper.md](../archive/spec-2026-11/44-session-keeper.md)
+- [44-session-keeper.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/44-session-keeper.md)

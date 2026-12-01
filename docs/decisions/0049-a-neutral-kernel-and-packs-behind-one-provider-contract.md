@@ -38,4 +38,4 @@ The second pack cannot be added without reshaping the kernel. That is hypothesis
 
 - [55-kernel-and-packs.md](../spec/2-kernel/202-kernel-and-packs.md)
 - [56-the-provider-contract.md](../spec/2-kernel/203-the-provider-contract.md)
-- [65-python-first-packaging.md](../archive/spec-2026-11/65-python-first-packaging.md)
+- [65-python-first-packaging.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/65-python-first-packaging.md)

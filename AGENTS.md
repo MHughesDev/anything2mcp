@@ -6,9 +6,9 @@ You do not wait for anyone. Plan, decide, build, and merge, and write down what 
 
 ## What Anything2MCP is
 
-**The North Star.** A person's AI agent can already act on their machine and their network, and cannot yet use most of the software there, because that software offers agents no tools. Anything2MCP closes that gap from the person's side: it makes MCP tools over what a piece of software already makes available to the person who uses it, so that their agents can do real work in it without its maker having to build an MCP server. Weigh every piece of work against that: how much software it brings within reach, how little the person must do, and how far the tools can be trusted ([decision 0277](docs/decisions/0277-the-north-star-an-agent-uses-the-software-a-person-already-has.md)).
+**The North Star.** Anything2MCP is an MCP server that gives a person's AI agent the tools to create MCP servers over the software and systems that person already uses. For the agent, it overlays the interaction the person already has with that software: what the person can see and do there, the agent can then do through tools, deterministically, verified, and with the person's approval, without the software's maker building anything. Weigh every piece of work against that: how much software it brings within reach, how little the person must do, and how far the tools can be trusted ([decision 0519](docs/decisions/0519-the-north-star-an-mcp-server-that-gives-the-agent-the-tools-to-create-mcp-servers.md), restating [decision 0277](docs/decisions/0277-the-north-star-an-agent-uses-the-software-a-person-already-has.md)).
 
-A toolkit that latches onto existing software and systems and exposes them to AI agents as deterministic, verified MCP tools. A developer, human or agent, installs it, points it at a system they are entitled to use, and builds tools over it. Any agent that speaks the protocol can use the result; no make of agent is preferred.
+The agent is the front door: it explores a system, drafts tools over it as plain files, and asks; the engine checks and tries them, has the person approve, and serves them as deterministic, verified MCP tools. Any agent that speaks the protocol can use the result; no make of agent is preferred. Today every built tool is served by the one Anything2MCP server; serving each wrapped system as an MCP server of its own is the next build. The builders' rules below govern how this project is built and tested; they are never presented to users, or to their agents, as product behaviour.
 
 Rust core, one binary, installed through pip or npm. It is a neutral **kernel** and a set of **packs**, each of which knows one kind of system: web applications first, then HTTP services, existing MCP servers, desktop applications, command-line programs, data stores and files, streams, and devices with their firmware.
 
@@ -49,7 +49,7 @@ The owner does not review plans or pull requests, and has said so ([decision 005
 
 Do not read the whole spec into context at once. Open the sections a task touches.
 
-Decision records and journal entries written before 2026-11-17 cite spec sections by older numbers, and some by the product's first name. [docs/archive/](docs/archive/README.md) has the key, and keeps the documents that were consolidated. Nothing in the archive is in force.
+Decision records and journal entries written before 2026-11-17 cite spec sections by older numbers, and some by the product's first name. [docs/archive/](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/README.md) has the key, and keeps the documents that were consolidated. Nothing in the archive is in force.
 
 ## Rules that never bend
 
@@ -148,11 +148,10 @@ Tests secure the system; they do not advance it. Keep the suite small and make e
 | `docs/research/` | Research notes and open research briefs |
 | `docs/plan/` | The roadmap; plans for work outside the build; the working method and the design review lenses; the test application plan and publishing setup. Its README sorts them by kind |
 | `docs/reviews/` | The results of design review rounds: what each looked at, what it found, and where each finding went |
-| `docs/archive/` | The first design's consolidated sections and its plans, kept as history, with the key from old section numbers to new |
 | `docs/hypotheses/` | The register of design bets and the results of testing them |
 | `docs/journal/` | One entry per session; read the newest first |
 | `.claude/skills/` | Procedures for starting and ending a session, building a slice, testing a hypothesis, reviewing the design, and running research |
-| `spikes/` | Throwaway experiments; never part of the product |
+| `spikes/` | Throwaway experiments while they run; each is deleted once its answer is written down |
 | `docs/assets/` | Diagrams |
 | `tools/docs_audit.py` | Checks the documents for broken links and contradictions, and the crates against the layering table |
 | `SCOPE.md` | What the product does and answers for, and what it does not, each "does not" marked as a rule, a choice, or not built yet |

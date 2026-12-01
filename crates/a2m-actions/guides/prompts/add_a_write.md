@@ -6,7 +6,7 @@ Add an operation that changes the system of the target below, with the {{toolset
 
 - Target: {{arg:target}}
 
-You draft a write; a person approves it and publishes it. You never approve it, and never publish it. Never write to a real business application: a write is tried only against the test records the target declares.
+You draft a write; a person approves it and publishes it. You never approve it, and never publish it. A drafted write is tried only against the test records the target declares, never against live data.
 
 ## Steps
 

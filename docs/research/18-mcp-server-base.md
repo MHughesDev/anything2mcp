@@ -1,6 +1,6 @@
 # Research: what the MCP server stands on, and which revisions it serves
 
-**Status:** completed on 2026-11-17 by a spike and by reading sources. It answers brief 2 of [open research](11-open-research.md) and closes roadmap package 0.5. The spike is in [spikes/mcp-server](../../spikes/mcp-server/README.md). The choice it supports is [decision 0071](../decisions/0071-the-mcp-server-stands-on-the-official-sdk-behind-a-seam-and-serves-two-revisions.md). Feeds [spec section 222](../spec/2-kernel/222-front-doors-and-the-local-engine.md), [spec section 221](../spec/2-kernel/221-the-tool-surface-agents-see.md), and the design of [`a2m-mcp`](../architecture/crates/a2m-mcp.md).
+**Status:** completed on 2026-11-17 by a spike and by reading sources. It answers brief 2 of [open research](11-open-research.md) and closes roadmap package 0.5. The spike is in [spikes/mcp-server](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/spikes/mcp-server/README.md). The choice it supports is [decision 0071](../decisions/0071-the-mcp-server-stands-on-the-official-sdk-behind-a-seam-and-serves-two-revisions.md). Feeds [spec section 222](../spec/2-kernel/222-front-doors-and-the-local-engine.md), [spec section 221](../spec/2-kernel/221-the-tool-surface-agents-see.md), and the design of [`a2m-mcp`](../architecture/crates/a2m-mcp.md).
 
 ## Question
 

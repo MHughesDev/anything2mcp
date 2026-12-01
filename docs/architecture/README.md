@@ -9,7 +9,7 @@ Every crate described here exists, and each is built in part or in full, except 
 ## The system in one picture
 
 ```text
-  Callers     agents over MCP · programs over REST and the SDKs · people at the command line and the console
+  Callers     the person's agent over MCP · people at the command line · later: programs over REST and the SDKs, the console
                  │
   ┌──────────────▼──────────────────────── one engine process ───────────────────────────────┐
   │ 8 Roles        a2m-local      a2m-mcp      a2m-api      a2m-runner                         │

@@ -1,5 +1,7 @@
 # Scope: what Anything2MCP does, and what it does not
 
+**In short.** Anything2MCP is an MCP server that lets your agent build tools over software you already have access to, and then serves them. It runs on your machine, tools behave the same on every call, every write is checked, and nothing is published or written without your approval. It does not improvise at run time, use your everyday browser profile, read screenshots, or get past a sign-in or other protection. The rest of this page is the detailed record, kept for contributors.
+
 This page shows both sides: what the product does and answers for, and what it does not. It was last checked as a whole against the code and the decisions on 2026-11-18; the lines on web pages, drift, and what waits until after the first release were added on 2026-11-24, and the first release's groups and the agent front door on 2026-11-28.
 
 **This page describes. It does not rule.** A line under "does not" says where the product stands today and why. It is never by itself a reason to turn an idea down, and it changes by being edited when the product grows ([decision 0230](docs/decisions/0230-the-scope-is-written-down-on-both-sides-and-describes-without-ruling.md)). The only things that bind are the ten rules in [AGENTS.md](AGENTS.md) and the owner's decisions.

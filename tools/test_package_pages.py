@@ -56,7 +56,7 @@ class Pages(unittest.TestCase):
 
     def test_a_changed_readme_leaves_both_pages_stale_until_written(self):
         readme = self.text(pp.README)
-        self.write(pp.README, readme.replace("**The agent calls the new tool.**", "**The agent calls its new tool.**", 1))
+        self.write(pp.README, readme.replace("**Your agent uses the new tools.**", "**Your agent uses its new tools.**", 1))
         code, said = self.run_tool("--check")
         self.assertEqual(code, 1, said)
         for page in pp.PAGES:
@@ -64,12 +64,12 @@ class Pages(unittest.TestCase):
         self.assertEqual(self.run_tool()[0], 0)
         self.assertEqual(self.run_tool("--check")[0], 0)
         for page in pp.PAGES:
-            self.assertIn("**The agent calls its new tool.**", self.text(page))
+            self.assertIn("**Your agent uses its new tools.**", self.text(page))
 
     def test_an_edit_inside_the_part_fails_and_an_edit_outside_it_is_kept(self):
         page = pp.PAGES[0]
         text = self.text(page)
-        self.write(page, text.replace("**You open the link and approve,**", "**You approve,**", 1))
+        self.write(page, text.replace("**You review and approve.**", "**You approve.**", 1))
         code, said = self.run_tool("--check")
         self.assertEqual(code, 1, said)
         self.assertIn(page, said)

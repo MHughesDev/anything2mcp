@@ -27,5 +27,5 @@ A registry or trademark conflict blocks distribution.
 
 ## Spec sections
 
-- [01-summary.md](../archive/spec-2026-11/01-summary.md)
+- [01-summary.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/01-summary.md)
 - [35-prior-art.md](../spec/7-project/701-prior-art.md)

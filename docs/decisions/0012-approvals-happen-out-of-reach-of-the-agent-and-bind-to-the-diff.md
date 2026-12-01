@@ -28,4 +28,4 @@ Never for irreversible operations.
 
 ## Spec sections
 
-- [18-safety-policy-and-approvals.md](../archive/spec-2026-11/18-safety-policy-and-approvals.md)
+- [18-safety-policy-and-approvals.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/18-safety-policy-and-approvals.md)

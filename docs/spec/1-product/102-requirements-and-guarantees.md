@@ -9,14 +9,14 @@ What the system must do:
 | Reach | Wrap any system the user is entitled to use, each kind through its pack: web applications, HTTP services, existing MCP servers, and desktop applications the user's device can reach first; then programs, data stores, files, streams, and devices |
 | Modes | Each brought by a pack; for the first packs, UI tree, in-page HTTP, direct HTTP, API description, site tools, MCP pass-through, desktop accessibility; chosen per call by the runtime |
 | Reads and writes | Both first-class, as single operations and as end-to-end pipelines |
-| Ways in | MCP server for agents; REST API, Python SDK, and TypeScript SDK for other software; CLI; embeddable library |
-| Building | Any AI agent builds tools through the system's own commands and target files, or through matching MCP authoring tools; no single model provider required |
+| Ways in | MCP server for a person's agent first; a command line for people; REST API, Python SDK, and TypeScript SDK for other software; embeddable library |
+| Building | Any AI agent builds tools through the server's own MCP tools and plain target files, and a person can take the same steps through matching commands; no single model provider required |
 | Sign-in | Discover and reuse existing sign-ins (Entra ID, MFA, SSO, cookies, tokens) or use custom credentials; keep sessions alive between calls |
 | Concurrency | Many agents and applications at once against one running system |
 | Scale | Large systems with many modules, servers, and origins |
 | Edge cases | Many frameworks, platforms, and system behaviors, with a named stop for anything unknown |
 | Platforms | Windows, macOS, Linux; laptop, shared server, or container |
-| Install | `pip install`, `npm install`, a single binary, or cloned into an existing repo for an agent to adapt |
+| Install | `pip install`, `npm install`, or a single binary, then one command that connects it to the person's agent |
 
 Non-goals:
 

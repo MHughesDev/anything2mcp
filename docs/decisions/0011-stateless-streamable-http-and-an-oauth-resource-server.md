@@ -28,5 +28,5 @@ Remote MCP is served as stateless Streamable HTTP. Web2MCP is an OAuth 2.1 resou
 
 ## Spec sections
 
-- [22-front-doors.md](../archive/spec-2026-11/22-front-doors.md)
+- [22-front-doors.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/22-front-doors.md)
 - [24-networking.md](../spec/6-running-it/603-networking.md)

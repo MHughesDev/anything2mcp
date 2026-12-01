@@ -36,5 +36,5 @@ H-25 shows real code being refused by the table more than a few times before the
 
 ## Spec sections
 
-- [29-repository-crates-and-packaging.md](../archive/spec-2026-11/29-repository-crates-and-packaging.md)
+- [29-repository-crates-and-packaging.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/29-repository-crates-and-packaging.md)
 - [The technical reference](../reference/technical-reference.md)

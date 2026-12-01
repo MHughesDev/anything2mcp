@@ -23,7 +23,7 @@ This is a small project. We aim to acknowledge a report within seven days, to te
 
 ## Supported versions
 
-No working version has been released. Until one is, fixes are made on `main` only. From the first release on, the latest minor version receives security fixes; this page will say when that changes.
+The first release, 0.1.0, is the supported version, and receives security fixes. From then on, the latest minor version receives them; this page will say when that changes.
 
 ## What counts
 

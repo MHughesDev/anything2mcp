@@ -30,5 +30,5 @@ Phase 3 tests show a rule cannot be enforced on SQLite or Postgres as designed.
 
 ## Spec sections
 
-- [42-run-ledger-design.md](../archive/spec-2026-11/42-run-ledger-design.md)
-- [10-runs-ledger-and-resume.md](../archive/spec-2026-11/10-runs-ledger-and-resume.md)
+- [42-run-ledger-design.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/42-run-ledger-design.md)
+- [10-runs-ledger-and-resume.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/10-runs-ledger-and-resume.md)

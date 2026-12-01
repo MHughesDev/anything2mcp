@@ -28,5 +28,5 @@ A vendor agrees in writing to be a public reference target.
 
 ## Spec sections
 
-- [34-first-target-archetypes.md](../archive/spec-2026-11/34-first-target-archetypes.md)
+- [34-first-target-archetypes.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/34-first-target-archetypes.md)
 - [07-files-and-formats.md](../spec/2-kernel/205-target-files.md)

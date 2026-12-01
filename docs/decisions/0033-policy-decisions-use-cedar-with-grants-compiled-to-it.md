@@ -29,5 +29,5 @@ The spike shows Cedar missing the size or speed budget.
 
 ## Spec sections
 
-- [45-policy-engine.md](../archive/spec-2026-11/45-policy-engine.md)
+- [45-policy-engine.md](https://github.com/MHughesDev/anything2mcp/blob/7f94c7ac03f9134ca8c6f62cf96a7e18afc3a460/docs/archive/spec-2026-11/45-policy-engine.md)
 - [20-access-control-toolsets-and-tenancy.md](../spec/2-kernel/214-access-control-toolsets-and-tenancy.md)

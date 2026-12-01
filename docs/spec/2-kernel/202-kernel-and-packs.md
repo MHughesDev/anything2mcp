@@ -57,19 +57,19 @@ An operation file is the kernel's, and each of its bindings is checked by the pa
 
 ## The first-party packs
 
-| Pack | Modes | State |
+| Pack | Modes | In the first release, 0.1.0 |
 | --- | --- | --- |
-| Web | `ui`, `page_http`, `site_tools` | Designed in sections 301, 301, 302, 401 and the designs of `a2m-pack-web-browser`, `a2m-pack-web-ui`, and `a2m-pack-web-probe`; first to be built |
-| HTTP | `http`, `api` | Designed in `a2m-pack-http`; Phase 4 |
-| MCP | `mcp` | Designed in `a2m-pack-mcp`; Phase 4 |
-| Desktop | `desktop` | Designed in `a2m-pack-desktop`; Phase 8 |
-| Command | `cli`, proposed | Designed in [section 306](../3-packs/306-the-command-pack.md); its crate is `a2m-pack-command`; the second pack to be built, to test the boundary (Stage D) |
-| Data | `sql`, proposed | Designed in [section 307](../3-packs/307-the-data-pack.md); its crate is `a2m-pack-data` |
-| File | `file`, proposed | Designed in [section 308](../3-packs/308-the-file-pack.md); its crate is `a2m-pack-file` |
-| Stream | `stream`, proposed | Designed in [section 309](../3-packs/309-the-stream-pack.md); its crate is `a2m-pack-stream` |
-| Device | `device`, proposed | Designed in [section 310](../3-packs/310-the-device-pack.md); its crate is `a2m-pack-device` |
+| Web | `ui`, `page_http`, `site_tools` | Built: reads and verified writes. Designed in sections 301, 302, 401 and the designs of `a2m-pack-web-browser`, `a2m-pack-web-ui`, and `a2m-pack-web-probe` |
+| HTTP | `http`, `api` | Built: reads and verified writes, with an OpenAPI import. Designed in `a2m-pack-http` |
+| MCP | `mcp` | Built: reads and verified writes through an existing MCP server. Designed in `a2m-pack-mcp` |
+| Command | `cli` | Built: reads and verified writes through declared commands. Designed in [section 306](../3-packs/306-the-command-pack.md); its crate is `a2m-pack-command` |
+| Data | `sql` | Built: reads and verified writes on SQLite, and on PostgreSQL in a build with the `postgres` feature. Designed in [section 307](../3-packs/307-the-data-pack.md); its crate is `a2m-pack-data` |
+| File | `file` | Built: reads, and verified writes for delimited text and JSON. Designed in [section 308](../3-packs/308-the-file-pack.md); its crate is `a2m-pack-file` |
+| Stream | `stream` | Preview: reads and keyed publishes. Designed in [section 309](../3-packs/309-the-stream-pack.md); its crate is `a2m-pack-stream` |
+| Device | `device` | Preview: reads and verified writes, tested against a simulator. Designed in [section 310](../3-packs/310-the-device-pack.md); its crate is `a2m-pack-device` |
+| Desktop | `desktop` | Preview: reads on Linux. Designed in `a2m-pack-desktop` and [section 305](../3-packs/305-the-desktop-pack.md) |
 
-A proposed mode becomes real by its own decision record when its pack is built. The crate designs are in [the architecture](../../architecture/README.md); [section 106](../1-product/106-what-it-latches-onto.md) catalogs the kinds of system still without a pack.
+Which packs are in the release and which are preview is owner [decision 0495](../../decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md); the [README](../../../README.md) gives the same table for a person. A new mode becomes real by its own decision record when its pack is built. The crate designs are in [the architecture](../../architecture/README.md); [section 106](../1-product/106-what-it-latches-onto.md) catalogs the kinds of system still without a pack.
 
 First-party packs are compiled into the one binary and switched on by a setting ([section 605](../6-running-it/605-packaging-and-release.md)).
 
