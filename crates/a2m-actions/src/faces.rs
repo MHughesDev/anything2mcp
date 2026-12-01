@@ -164,8 +164,9 @@ pub struct McpToolFace {
     pub description: String,
     /// The input schema, as a JSON Schema document.
     pub input_schema: Json,
-    /// The output schema, as a JSON Schema document. Published; not sent in
-    /// a tool list unless the client asks.
+    /// The output schema, as a JSON Schema document: sent in a tool list,
+    /// and what the structured content of every success fits (decision
+    /// 0523).
     pub output_schema: Json,
     /// The annotations.
     pub annotations: ToolAnnotationsFace,

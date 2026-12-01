@@ -171,6 +171,9 @@ fn tool(entry: ToolEntry) -> Json {
             "openWorldHint": notes.open_world,
         },
     });
+    if let Some(output) = entry.output_schema {
+        listed["outputSchema"] = Json::Object(output);
+    }
     if !entry.meta.is_empty() {
         listed["_meta"] = Json::Object(entry.meta);
     }
