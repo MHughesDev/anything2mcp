@@ -26,7 +26,7 @@ Anything2MCP is an MCP server that gives your AI agent the tools to create MCP t
 
 ## Design and project records
 
-For contributors, and for anyone who wants the reasons behind the product. The [specification](spec/README.md) is the design; the decision records, journal, research, and reviews are the project's memory and are never rewritten, only added to.
+For contributors, and for anyone who wants the reasons behind the product. The README's [evidence section](../README.md#why-you-can-trust-it) summarises what these records show, with counts and links. The [specification](spec/README.md) is the design; the decision records, journal, research, and reviews are the project's memory and are never rewritten, only added to.
 
 | Folder | What it holds | Files |
 | --- | --- | --- |
