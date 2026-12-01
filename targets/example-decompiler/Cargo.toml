@@ -3,6 +3,7 @@ name = "example-decompiler"
 description = "Test stand: a program that stands in for an installed decompiling engine; it is given a file and prints one JSON line for each function it made C text of."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

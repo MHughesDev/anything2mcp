@@ -3,6 +3,7 @@ name = "a2m-pack-mcp"
 description = "The MCP pack: the mcp driver, which passes calls through to an upstream MCP server named in a mapping file."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

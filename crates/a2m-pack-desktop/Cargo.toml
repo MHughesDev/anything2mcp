@@ -3,6 +3,7 @@ name = "a2m-pack-desktop"
 description = "The desktop pack: a driver over Windows UI Automation, macOS Accessibility, and Linux AT-SPI."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

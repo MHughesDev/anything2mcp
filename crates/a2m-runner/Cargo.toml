@@ -3,6 +3,7 @@ name = "a2m-runner"
 description = "The runner role and the control-plane link."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
