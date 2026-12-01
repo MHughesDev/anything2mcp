@@ -1621,6 +1621,1559 @@
     "x-sdk": true
    }
   },
+  "/api/v1/actions/autonomy.grant": {
+   "post": {
+    "operationId": "autonomy_grant",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "expires_in_minutes": {
+          "maximum": 43200,
+          "minimum": 1,
+          "type": "integer"
+         },
+         "level": {
+          "enum": [
+           "read-only",
+           "ask",
+           "trusted",
+           "full",
+           "dry-run"
+          ]
+         },
+         "preset": {
+          "enum": [
+           "locked-down",
+           "supervised",
+           "trusted-helper",
+           "full-autonomy",
+           "ci-headless",
+           "read-only-reporting"
+          ]
+         },
+         "reason": {
+          "type": "string"
+         },
+         "scope": {
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       }
+      }
+     },
+     "required": false
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "grants": {
+               "items": {
+                "additionalProperties": {},
+                "properties": {},
+                "required": [],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              }
+             },
+             "required": [
+              "grants"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "grants": {
+               "items": {
+                "additionalProperties": {},
+                "properties": {},
+                "required": [],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              }
+             },
+             "required": [
+              "grants"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "A person grants how much an agent may do without asking: a level at a scope, or a preset, until an expiry. Carried out only on the engine's page, by the person's press and presence prompt; called from a command or a tool it only answers the page's link.",
+    "x-action": "autonomy.grant",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/autonomy.request": {
+   "post": {
+    "operationId": "autonomy_request",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "expires_in_minutes": {
+          "maximum": 43200,
+          "minimum": 1,
+          "type": "integer"
+         },
+         "level": {
+          "enum": [
+           "read-only",
+           "ask",
+           "trusted",
+           "full",
+           "dry-run"
+          ]
+         },
+         "preset": {
+          "enum": [
+           "locked-down",
+           "supervised",
+           "trusted-helper",
+           "full-autonomy",
+           "ci-headless",
+           "read-only-reporting"
+          ]
+         },
+         "reason": {
+          "type": "string"
+         },
+         "scope": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "reason"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "grants": {
+               "items": {
+                "additionalProperties": {},
+                "properties": {},
+                "required": [],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              }
+             },
+             "required": [
+              "grants"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "grants": {
+               "items": {
+                "additionalProperties": {},
+                "properties": {},
+                "required": [],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              }
+             },
+             "required": [
+              "grants"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "Ask the caller's person for an autonomy level: a level at a scope, or a preset, with a reason. Grants nothing and changes nothing: it answers the link of the page on which the person reads the grant and decides.",
+    "x-action": "autonomy.request",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/autonomy.revoke": {
+   "post": {
+    "operationId": "autonomy_revoke",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "grant": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "grant"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "grant": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "revoked": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "grant",
+              "revoked"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "grant": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "revoked": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "grant",
+              "revoked"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "A person withdraws one autonomy grant they made: from then on it counts for nothing, and the next write asks again. A person's act.",
+    "x-action": "autonomy.revoke",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/autonomy.status": {
+   "post": {
+    "operationId": "autonomy_status",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "environment": {
+          "type": "string"
+         },
+         "tool": {
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       }
+      }
+     },
+     "required": false
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "effective": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "file": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "grants": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            }
+           },
+           "required": [
+            "effective",
+            "grants"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "effective": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "file": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "grants": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            }
+           },
+           "required": [
+            "effective",
+            "grants"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "The autonomy level in force for a tool, or at each scope a grant names, the grant that set it with its source and expiry, and why; and what a write of the tool would come to now. Reads only.",
+    "x-action": "autonomy.status",
+    "x-sdk": true
+   }
+  },
   "/api/v1/actions/binding.promote": {
    "post": {
     "operationId": "binding_promote",
@@ -2100,6 +3653,2151 @@
     },
     "summary": "Make the first binding of a drafted operation verified, on the evidence of its offline tests and a trial, or a binding in shadow verified, on its run of exact matches. For an operation that writes, and for a binding in shadow, a person's act.",
     "x-action": "binding.promote",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/canary.confirm": {
+   "post": {
+    "operationId": "canary_confirm",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "canary_id": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "canary_id"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "asked_at": {
+               "type": "integer"
+              },
+              "canary_id": {
+               "type": "string"
+              },
+              "checks": {
+               "type": "integer"
+              },
+              "compiled_target_hash": {
+               "type": "string"
+              },
+              "confirmed_at": {
+               "type": "integer"
+              },
+              "ended": {
+               "enum": [
+                "end_reached",
+                "ended_by_person",
+                "ended_by_caller",
+                "version_changed"
+               ]
+              },
+              "ends_at": {
+               "type": "integer"
+              },
+              "environment": {
+               "type": "string"
+              },
+              "failure": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "interval_seconds": {
+               "type": "integer"
+              },
+              "missed": {
+               "type": "integer"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "next_due_at": {
+               "type": "integer"
+              },
+              "outcome": {
+               "enum": [
+                "passed",
+                "drifted",
+                "failed",
+                "rested"
+               ]
+              },
+              "outcome_at": {
+               "type": "integer"
+              },
+              "requests_per_check": {
+               "type": "integer"
+              },
+              "state": {
+               "enum": [
+                "asked",
+                "confirmed",
+                "running",
+                "ended"
+               ]
+              },
+              "surface": {
+               "type": "string"
+              },
+              "target": {
+               "type": "string"
+              },
+              "tool": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "canary_id",
+              "tool",
+              "target",
+              "environment",
+              "compiled_target_hash",
+              "state",
+              "interval_seconds",
+              "ends_at",
+              "asked_at",
+              "checks",
+              "missed",
+              "surface",
+              "requests_per_check"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "asked_at": {
+               "type": "integer"
+              },
+              "canary_id": {
+               "type": "string"
+              },
+              "checks": {
+               "type": "integer"
+              },
+              "compiled_target_hash": {
+               "type": "string"
+              },
+              "confirmed_at": {
+               "type": "integer"
+              },
+              "ended": {
+               "enum": [
+                "end_reached",
+                "ended_by_person",
+                "ended_by_caller",
+                "version_changed"
+               ]
+              },
+              "ends_at": {
+               "type": "integer"
+              },
+              "environment": {
+               "type": "string"
+              },
+              "failure": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "interval_seconds": {
+               "type": "integer"
+              },
+              "missed": {
+               "type": "integer"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "next_due_at": {
+               "type": "integer"
+              },
+              "outcome": {
+               "enum": [
+                "passed",
+                "drifted",
+                "failed",
+                "rested"
+               ]
+              },
+              "outcome_at": {
+               "type": "integer"
+              },
+              "requests_per_check": {
+               "type": "integer"
+              },
+              "state": {
+               "enum": [
+                "asked",
+                "confirmed",
+                "running",
+                "ended"
+               ]
+              },
+              "surface": {
+               "type": "string"
+              },
+              "target": {
+               "type": "string"
+              },
+              "tool": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "canary_id",
+              "tool",
+              "target",
+              "environment",
+              "compiled_target_hash",
+              "state",
+              "interval_seconds",
+              "ends_at",
+              "asked_at",
+              "checks",
+              "missed",
+              "surface",
+              "requests_per_check"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "Confirm a canary the caller's person was asked for, so that its checks begin. A person's act, carried out on the engine's page, never an agent's.",
+    "x-action": "canary.confirm",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/canary.create": {
+   "post": {
+    "operationId": "canary_create",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "ends_at": {
+          "maximum": 99999999999999,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "environment": {
+          "type": "string"
+         },
+         "input": {
+          "additionalProperties": {},
+          "properties": {},
+          "required": [],
+          "type": "object"
+         },
+         "interval_seconds": {
+          "maximum": 86400,
+          "minimum": 60,
+          "type": "integer"
+         },
+         "tool": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tool",
+         "interval_seconds",
+         "ends_at"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "act": {
+             "type": "string"
+            },
+            "asked_at": {
+             "type": "integer"
+            },
+            "canary_id": {
+             "type": "string"
+            },
+            "checks": {
+             "type": "integer"
+            },
+            "compiled_target_hash": {
+             "type": "string"
+            },
+            "confirmed_at": {
+             "type": "integer"
+            },
+            "ended": {
+             "enum": [
+              "end_reached",
+              "ended_by_person",
+              "ended_by_caller",
+              "version_changed"
+             ]
+            },
+            "ends_at": {
+             "type": "integer"
+            },
+            "environment": {
+             "type": "string"
+            },
+            "expires_at": {
+             "type": "integer"
+            },
+            "failure": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "interval_seconds": {
+             "type": "integer"
+            },
+            "link": {
+             "type": "string"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "next_due_at": {
+             "type": "integer"
+            },
+            "outcome": {
+             "enum": [
+              "passed",
+              "drifted",
+              "failed",
+              "rested"
+             ]
+            },
+            "outcome_at": {
+             "type": "integer"
+            },
+            "person": {
+             "type": "string"
+            },
+            "requests_per_check": {
+             "type": "integer"
+            },
+            "state": {
+             "enum": [
+              "asked",
+              "confirmed",
+              "running",
+              "ended"
+             ]
+            },
+            "surface": {
+             "type": "string"
+            },
+            "target": {
+             "type": "string"
+            },
+            "tool": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "canary_id",
+            "tool",
+            "target",
+            "environment",
+            "compiled_target_hash",
+            "state",
+            "interval_seconds",
+            "ends_at",
+            "asked_at",
+            "checks",
+            "missed",
+            "surface",
+            "requests_per_check"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "act": {
+             "type": "string"
+            },
+            "asked_at": {
+             "type": "integer"
+            },
+            "canary_id": {
+             "type": "string"
+            },
+            "checks": {
+             "type": "integer"
+            },
+            "compiled_target_hash": {
+             "type": "string"
+            },
+            "confirmed_at": {
+             "type": "integer"
+            },
+            "ended": {
+             "enum": [
+              "end_reached",
+              "ended_by_person",
+              "ended_by_caller",
+              "version_changed"
+             ]
+            },
+            "ends_at": {
+             "type": "integer"
+            },
+            "environment": {
+             "type": "string"
+            },
+            "expires_at": {
+             "type": "integer"
+            },
+            "failure": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "interval_seconds": {
+             "type": "integer"
+            },
+            "link": {
+             "type": "string"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "next_due_at": {
+             "type": "integer"
+            },
+            "outcome": {
+             "enum": [
+              "passed",
+              "drifted",
+              "failed",
+              "rested"
+             ]
+            },
+            "outcome_at": {
+             "type": "integer"
+            },
+            "person": {
+             "type": "string"
+            },
+            "requests_per_check": {
+             "type": "integer"
+            },
+            "state": {
+             "enum": [
+              "asked",
+              "confirmed",
+              "running",
+              "ended"
+             ]
+            },
+            "surface": {
+             "type": "string"
+            },
+            "target": {
+             "type": "string"
+            },
+            "tool": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "canary_id",
+            "tool",
+            "target",
+            "environment",
+            "compiled_target_hash",
+            "state",
+            "interval_seconds",
+            "ends_at",
+            "asked_at",
+            "checks",
+            "missed",
+            "surface",
+            "requests_per_check"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "Ask for a canary: one published read, called with one fixed input at a fixed interval until an end, to find whether what it goes through still fits the system. Its drift stops every tool that relies on the same knowledge before anything is sent, and its pass lifts that. It sends nothing until the caller's person confirms it on the engine's page.",
+    "x-action": "canary.create",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/canary.end": {
+   "post": {
+    "operationId": "canary_end",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "canary_id": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "canary_id"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "asked_at": {
+             "type": "integer"
+            },
+            "canary_id": {
+             "type": "string"
+            },
+            "checks": {
+             "type": "integer"
+            },
+            "compiled_target_hash": {
+             "type": "string"
+            },
+            "confirmed_at": {
+             "type": "integer"
+            },
+            "ended": {
+             "enum": [
+              "end_reached",
+              "ended_by_person",
+              "ended_by_caller",
+              "version_changed"
+             ]
+            },
+            "ends_at": {
+             "type": "integer"
+            },
+            "environment": {
+             "type": "string"
+            },
+            "failure": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "interval_seconds": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "next_due_at": {
+             "type": "integer"
+            },
+            "outcome": {
+             "enum": [
+              "passed",
+              "drifted",
+              "failed",
+              "rested"
+             ]
+            },
+            "outcome_at": {
+             "type": "integer"
+            },
+            "requests_per_check": {
+             "type": "integer"
+            },
+            "state": {
+             "enum": [
+              "asked",
+              "confirmed",
+              "running",
+              "ended"
+             ]
+            },
+            "surface": {
+             "type": "string"
+            },
+            "target": {
+             "type": "string"
+            },
+            "tool": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "canary_id",
+            "tool",
+            "target",
+            "environment",
+            "compiled_target_hash",
+            "state",
+            "interval_seconds",
+            "ends_at",
+            "asked_at",
+            "checks",
+            "missed",
+            "surface",
+            "requests_per_check"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "asked_at": {
+             "type": "integer"
+            },
+            "canary_id": {
+             "type": "string"
+            },
+            "checks": {
+             "type": "integer"
+            },
+            "compiled_target_hash": {
+             "type": "string"
+            },
+            "confirmed_at": {
+             "type": "integer"
+            },
+            "ended": {
+             "enum": [
+              "end_reached",
+              "ended_by_person",
+              "ended_by_caller",
+              "version_changed"
+             ]
+            },
+            "ends_at": {
+             "type": "integer"
+            },
+            "environment": {
+             "type": "string"
+            },
+            "failure": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "interval_seconds": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "next_due_at": {
+             "type": "integer"
+            },
+            "outcome": {
+             "enum": [
+              "passed",
+              "drifted",
+              "failed",
+              "rested"
+             ]
+            },
+            "outcome_at": {
+             "type": "integer"
+            },
+            "requests_per_check": {
+             "type": "integer"
+            },
+            "state": {
+             "enum": [
+              "asked",
+              "confirmed",
+              "running",
+              "ended"
+             ]
+            },
+            "surface": {
+             "type": "string"
+            },
+            "target": {
+             "type": "string"
+            },
+            "tool": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "canary_id",
+            "tool",
+            "target",
+            "environment",
+            "compiled_target_hash",
+            "state",
+            "interval_seconds",
+            "ends_at",
+            "asked_at",
+            "checks",
+            "missed",
+            "surface",
+            "requests_per_check"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "End a canary, by its person or by the caller that asked for it. A check under way is let go.",
+    "x-action": "canary.end",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/canary.get": {
+   "post": {
+    "operationId": "canary_get",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "canary_id": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "canary_id"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "asked_at": {
+             "type": "integer"
+            },
+            "canary_id": {
+             "type": "string"
+            },
+            "checks": {
+             "type": "integer"
+            },
+            "compiled_target_hash": {
+             "type": "string"
+            },
+            "confirmed_at": {
+             "type": "integer"
+            },
+            "ended": {
+             "enum": [
+              "end_reached",
+              "ended_by_person",
+              "ended_by_caller",
+              "version_changed"
+             ]
+            },
+            "ends_at": {
+             "type": "integer"
+            },
+            "environment": {
+             "type": "string"
+            },
+            "failure": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "interval_seconds": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "next_due_at": {
+             "type": "integer"
+            },
+            "outcome": {
+             "enum": [
+              "passed",
+              "drifted",
+              "failed",
+              "rested"
+             ]
+            },
+            "outcome_at": {
+             "type": "integer"
+            },
+            "requests_per_check": {
+             "type": "integer"
+            },
+            "state": {
+             "enum": [
+              "asked",
+              "confirmed",
+              "running",
+              "ended"
+             ]
+            },
+            "surface": {
+             "type": "string"
+            },
+            "target": {
+             "type": "string"
+            },
+            "tool": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "canary_id",
+            "tool",
+            "target",
+            "environment",
+            "compiled_target_hash",
+            "state",
+            "interval_seconds",
+            "ends_at",
+            "asked_at",
+            "checks",
+            "missed",
+            "surface",
+            "requests_per_check"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "asked_at": {
+             "type": "integer"
+            },
+            "canary_id": {
+             "type": "string"
+            },
+            "checks": {
+             "type": "integer"
+            },
+            "compiled_target_hash": {
+             "type": "string"
+            },
+            "confirmed_at": {
+             "type": "integer"
+            },
+            "ended": {
+             "enum": [
+              "end_reached",
+              "ended_by_person",
+              "ended_by_caller",
+              "version_changed"
+             ]
+            },
+            "ends_at": {
+             "type": "integer"
+            },
+            "environment": {
+             "type": "string"
+            },
+            "failure": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "interval_seconds": {
+             "type": "integer"
+            },
+            "missed": {
+             "type": "integer"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "next_due_at": {
+             "type": "integer"
+            },
+            "outcome": {
+             "enum": [
+              "passed",
+              "drifted",
+              "failed",
+              "rested"
+             ]
+            },
+            "outcome_at": {
+             "type": "integer"
+            },
+            "requests_per_check": {
+             "type": "integer"
+            },
+            "state": {
+             "enum": [
+              "asked",
+              "confirmed",
+              "running",
+              "ended"
+             ]
+            },
+            "surface": {
+             "type": "string"
+            },
+            "target": {
+             "type": "string"
+            },
+            "tool": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "canary_id",
+            "tool",
+            "target",
+            "environment",
+            "compiled_target_hash",
+            "state",
+            "interval_seconds",
+            "ends_at",
+            "asked_at",
+            "checks",
+            "missed",
+            "surface",
+            "requests_per_check"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "One canary of the caller's person: its read, interval, end, state, how many checks it made, and what the last one found. Never a value the read returned.",
+    "x-action": "canary.get",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/canary.list": {
+   "post": {
+    "operationId": "canary_list",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "open_only": {
+          "type": "boolean"
+         }
+        },
+        "required": [],
+        "type": "object"
+       }
+      }
+     },
+     "required": false
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "canaries": {
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "asked_at": {
+                "type": "integer"
+               },
+               "canary_id": {
+                "type": "string"
+               },
+               "checks": {
+                "type": "integer"
+               },
+               "compiled_target_hash": {
+                "type": "string"
+               },
+               "confirmed_at": {
+                "type": "integer"
+               },
+               "ended": {
+                "enum": [
+                 "end_reached",
+                 "ended_by_person",
+                 "ended_by_caller",
+                 "version_changed"
+                ]
+               },
+               "ends_at": {
+                "type": "integer"
+               },
+               "environment": {
+                "type": "string"
+               },
+               "failure": {
+                "additionalProperties": {},
+                "properties": {},
+                "required": [],
+                "type": "object"
+               },
+               "interval_seconds": {
+                "type": "integer"
+               },
+               "missed": {
+                "type": "integer"
+               },
+               "next_due_at": {
+                "type": "integer"
+               },
+               "outcome": {
+                "enum": [
+                 "passed",
+                 "drifted",
+                 "failed",
+                 "rested"
+                ]
+               },
+               "outcome_at": {
+                "type": "integer"
+               },
+               "requests_per_check": {
+                "type": "integer"
+               },
+               "state": {
+                "enum": [
+                 "asked",
+                 "confirmed",
+                 "running",
+                 "ended"
+                ]
+               },
+               "surface": {
+                "type": "string"
+               },
+               "target": {
+                "type": "string"
+               },
+               "tool": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "canary_id",
+               "tool",
+               "target",
+               "environment",
+               "compiled_target_hash",
+               "state",
+               "interval_seconds",
+               "ends_at",
+               "asked_at",
+               "checks",
+               "missed",
+               "surface",
+               "requests_per_check"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "complete": {
+             "type": "boolean"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            }
+           },
+           "required": [
+            "canaries",
+            "complete"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "canaries": {
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "asked_at": {
+                "type": "integer"
+               },
+               "canary_id": {
+                "type": "string"
+               },
+               "checks": {
+                "type": "integer"
+               },
+               "compiled_target_hash": {
+                "type": "string"
+               },
+               "confirmed_at": {
+                "type": "integer"
+               },
+               "ended": {
+                "enum": [
+                 "end_reached",
+                 "ended_by_person",
+                 "ended_by_caller",
+                 "version_changed"
+                ]
+               },
+               "ends_at": {
+                "type": "integer"
+               },
+               "environment": {
+                "type": "string"
+               },
+               "failure": {
+                "additionalProperties": {},
+                "properties": {},
+                "required": [],
+                "type": "object"
+               },
+               "interval_seconds": {
+                "type": "integer"
+               },
+               "missed": {
+                "type": "integer"
+               },
+               "next_due_at": {
+                "type": "integer"
+               },
+               "outcome": {
+                "enum": [
+                 "passed",
+                 "drifted",
+                 "failed",
+                 "rested"
+                ]
+               },
+               "outcome_at": {
+                "type": "integer"
+               },
+               "requests_per_check": {
+                "type": "integer"
+               },
+               "state": {
+                "enum": [
+                 "asked",
+                 "confirmed",
+                 "running",
+                 "ended"
+                ]
+               },
+               "surface": {
+                "type": "string"
+               },
+               "target": {
+                "type": "string"
+               },
+               "tool": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "canary_id",
+               "tool",
+               "target",
+               "environment",
+               "compiled_target_hash",
+               "state",
+               "interval_seconds",
+               "ends_at",
+               "asked_at",
+               "checks",
+               "missed",
+               "surface",
+               "requests_per_check"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "complete": {
+             "type": "boolean"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            }
+           },
+           "required": [
+            "canaries",
+            "complete"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "The canaries of the caller's person, oldest first.",
+    "x-action": "canary.list",
     "x-sdk": true
    }
   },
@@ -2875,7 +6573,8 @@
          "toolset": {
           "enum": [
            "use",
-           "build"
+           "build",
+           "agent"
           ]
          },
          "yes": {
@@ -2964,6 +6663,9 @@
               "when"
              ],
              "type": "object"
+            },
+            "profile": {
+             "type": "string"
             },
             "written": {
              "type": "boolean"
@@ -3070,6 +6772,9 @@
               "when"
              ],
              "type": "object"
+            },
+            "profile": {
+             "type": "string"
             },
             "written": {
              "type": "boolean"
@@ -3740,6 +7445,12 @@
           "required": [],
           "type": "object"
          },
+         "focus": {
+          "additionalProperties": {},
+          "properties": {},
+          "required": [],
+          "type": "object"
+         },
          "surface": {
           "type": "string"
          },
@@ -3939,6 +7650,19 @@
        "schema": {
         "additionalProperties": false,
         "properties": {
+         "arguments": {
+          "additionalProperties": {},
+          "properties": {},
+          "required": [],
+          "type": "object"
+         },
+         "toolset": {
+          "enum": [
+           "use",
+           "build",
+           "agent"
+          ]
+         },
          "topic": {
           "type": "string"
          }
@@ -5912,6 +9636,264 @@
     },
     "summary": "Write one draft file of a target after validating and linting it.",
     "x-action": "draft.write",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/drift.report": {
+   "post": {
+    "operationId": "drift_report",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "target": {
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       }
+      }
+     },
+     "required": false
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "marks": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "repairs_waiting": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "targets": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "text": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "marks",
+            "repairs_waiting",
+            "targets",
+            "text"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "marks": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "repairs_waiting": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "targets": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "text": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "marks",
+            "repairs_waiting",
+            "targets",
+            "text"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "The drift marks of one target, or of every target: the knowledge each marks, the published tools it stops, and when it was made; and each repair that waits for a person on the engine's page. Each with its next step. Read only.",
+    "x-action": "drift.report",
     "x-sdk": true
    }
   },
@@ -16043,6 +20025,932 @@
     "x-sdk": true
    }
   },
+  "/api/v1/actions/repair.accept": {
+   "post": {
+    "operationId": "repair_accept",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "before": {
+          "type": "string"
+         },
+         "knowledge": {
+          "type": "string"
+         },
+         "now": {
+          "type": "string"
+         },
+         "proposal": {
+          "type": "string"
+         },
+         "target": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "target",
+         "knowledge",
+         "now",
+         "proposal"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": {},
+             "properties": {
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              }
+             },
+             "required": [],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": {},
+             "properties": {
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              }
+             },
+             "required": [],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "Write a repair the pack proposed into the target's drafts, as `repair.propose` showed it. A person's act, carried out on the engine's page, never an agent's. The draft is linted, tested, and published like any other; nothing is published here.",
+    "x-action": "repair.accept",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/repair.propose": {
+   "post": {
+    "operationId": "repair_propose",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "before": {
+          "type": "string"
+         },
+         "knowledge": {
+          "type": "string"
+         },
+         "now": {
+          "type": "string"
+         },
+         "target": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "target",
+         "knowledge",
+         "now"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "because": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "before": {
+             "additionalProperties": false,
+             "properties": {
+              "finding": {
+               "type": "string"
+              },
+              "shape": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              }
+             },
+             "required": [
+              "finding",
+              "shape"
+             ],
+             "type": "object"
+            },
+            "diff": {
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "after": {
+                "type": "string"
+               },
+               "before": {
+                "type": "string"
+               },
+               "line": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "line",
+               "before",
+               "after"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "drift": {
+             "additionalProperties": false,
+             "properties": {
+              "code": {
+               "type": "string"
+              },
+              "marked_at": {
+               "type": "integer"
+              },
+              "mode": {
+               "type": "string"
+              },
+              "run_id": {
+               "type": "string"
+              },
+              "surface": {
+               "type": "string"
+              },
+              "tool": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "tool",
+              "mode",
+              "surface",
+              "code",
+              "run_id",
+              "marked_at"
+             ],
+             "type": "object"
+            },
+            "file": {
+             "type": "string"
+            },
+            "file_kind": {
+             "type": "string"
+            },
+            "files": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "knowledge": {
+             "type": "string"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "now": {
+             "additionalProperties": false,
+             "properties": {
+              "finding": {
+               "type": "string"
+              },
+              "shape": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              }
+             },
+             "required": [
+              "finding",
+              "shape"
+             ],
+             "type": "object"
+            },
+            "proposal": {
+             "type": "string"
+            },
+            "proposed": {
+             "type": "boolean"
+            },
+            "reason": {
+             "type": "string"
+            },
+            "stops": {
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "mode": {
+                "type": "string"
+               },
+               "tool": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "tool",
+               "mode"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "target": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "target",
+            "knowledge",
+            "drift",
+            "stops",
+            "file_kind",
+            "files",
+            "now",
+            "proposed"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "because": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "before": {
+             "additionalProperties": false,
+             "properties": {
+              "finding": {
+               "type": "string"
+              },
+              "shape": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              }
+             },
+             "required": [
+              "finding",
+              "shape"
+             ],
+             "type": "object"
+            },
+            "diff": {
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "after": {
+                "type": "string"
+               },
+               "before": {
+                "type": "string"
+               },
+               "line": {
+                "type": "integer"
+               }
+              },
+              "required": [
+               "line",
+               "before",
+               "after"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "drift": {
+             "additionalProperties": false,
+             "properties": {
+              "code": {
+               "type": "string"
+              },
+              "marked_at": {
+               "type": "integer"
+              },
+              "mode": {
+               "type": "string"
+              },
+              "run_id": {
+               "type": "string"
+              },
+              "surface": {
+               "type": "string"
+              },
+              "tool": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "tool",
+              "mode",
+              "surface",
+              "code",
+              "run_id",
+              "marked_at"
+             ],
+             "type": "object"
+            },
+            "file": {
+             "type": "string"
+            },
+            "file_kind": {
+             "type": "string"
+            },
+            "files": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "knowledge": {
+             "type": "string"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "now": {
+             "additionalProperties": false,
+             "properties": {
+              "finding": {
+               "type": "string"
+              },
+              "shape": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              }
+             },
+             "required": [
+              "finding",
+              "shape"
+             ],
+             "type": "object"
+            },
+            "proposal": {
+             "type": "string"
+            },
+            "proposed": {
+             "type": "boolean"
+            },
+            "reason": {
+             "type": "string"
+            },
+            "stops": {
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "mode": {
+                "type": "string"
+               },
+               "tool": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "tool",
+               "mode"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "target": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "target",
+            "knowledge",
+            "drift",
+            "stops",
+            "file_kind",
+            "files",
+            "now",
+            "proposed"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "The repair bundle of a drift: the drift, the tools it stops, two shapes of the surface from findings of a discovery, before and now, the draft file that holds the knowledge, and the change the pack's repair proposer proposes, as a diff, or why it proposes none. Keeps nothing, and writes nothing.",
+    "x-action": "repair.propose",
+    "x-sdk": true
+   }
+  },
   "/api/v1/actions/run.cancel": {
    "post": {
     "operationId": "run_cancel",
@@ -17606,6 +22514,7 @@
            "compared.differs",
            "compared.would_draft",
            "compared.not_covered",
+           "compared.described_against_observed.entries",
            "drafted.written",
            "drafted.held_back",
            "drafted.not_drafted",
@@ -18003,6 +22912,424 @@
     },
     "summary": "Identify a target, run the discoverers that suit it, draft what follows by rule, and try the drafted reads. Resumable; never writes to the system.",
     "x-action": "scout.run",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/secret.request": {
+   "post": {
+    "operationId": "secret_request",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "target": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "target",
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "stored": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "name",
+              "stored"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "stored": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "name",
+              "stored"
+             ],
+             "type": "object"
+            },
+            {
+             "additionalProperties": false,
+             "properties": {
+              "act": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              },
+              "breaking": {
+               "items": {
+                "additionalProperties": false,
+                "properties": {
+                 "changes": {
+                  "items": {
+                   "additionalProperties": {},
+                   "properties": {},
+                   "required": [],
+                   "type": "object"
+                  },
+                  "type": "array"
+                 },
+                 "class": {
+                  "enum": [
+                   "breaking",
+                   "compatible",
+                   "unchanged"
+                  ]
+                 },
+                 "tool": {
+                  "type": "string"
+                 }
+                },
+                "required": [
+                 "tool",
+                 "class",
+                 "changes"
+                ],
+                "type": "object"
+               },
+               "type": "array"
+              },
+              "compared_with": {
+               "type": "string"
+              },
+              "expires_at": {
+               "type": "integer"
+              },
+              "link": {
+               "type": "string"
+              },
+              "next": {
+               "additionalProperties": false,
+               "properties": {
+                "action": {
+                 "type": "string"
+                },
+                "args": {
+                 "additionalProperties": {},
+                 "properties": {},
+                 "required": [],
+                 "type": "object"
+                },
+                "tool": {
+                 "type": "string"
+                },
+                "when": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "action",
+                "tool",
+                "args",
+                "when"
+               ],
+               "type": "object"
+              },
+              "person": {
+               "type": "string"
+              },
+              "state": {
+               "enum": [
+                "needs_person"
+               ]
+              }
+             },
+             "required": [
+              "state",
+              "act",
+              "action",
+              "person",
+              "expires_at"
+             ],
+             "type": "object"
+            }
+           ]
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "Ask the caller's person to type a named secret on the engine's own page, where it is sealed in the vault for them alone. Takes no value, and answers the page's link: the secret is never shown to the program that asked.",
+    "x-action": "secret.request",
     "x-sdk": true
    }
   },
@@ -19784,6 +25111,262 @@
     "x-sdk": true
    }
   },
+  "/api/v1/actions/setup.run": {
+   "post": {
+    "operationId": "setup_run",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "packs": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "yes": {
+          "type": "boolean"
+         }
+        },
+        "required": [],
+        "type": "object"
+       }
+      }
+     },
+     "required": false
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "before": {},
+            "change": {
+             "type": "string"
+            },
+            "file": {
+             "type": "string"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "packs": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "question": {
+             "type": "string"
+            },
+            "setting": {
+             "type": "string"
+            },
+            "written": {
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "packs",
+            "written"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "before": {},
+            "change": {
+             "type": "string"
+            },
+            "file": {
+             "type": "string"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "packs": {
+             "items": {
+              "additionalProperties": {},
+              "properties": {},
+              "required": [],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "question": {
+             "type": "string"
+            },
+            "setting": {
+             "type": "string"
+            },
+            "written": {
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "packs",
+            "written"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "Choose which kinds of system this installation works with: list the packs of the build, each with its manifest's description, and, given the packs a person chose, show the setting `packs.enabled` as it would be written to the user's settings file, written only with `yes` by a local person, every other key kept.",
+    "x-action": "setup.run",
+    "x-sdk": true
+   }
+  },
   "/api/v1/actions/shadow.report": {
    "post": {
     "operationId": "shadow_report",
@@ -21279,14 +26862,12 @@
           "type": "string"
          }
         },
-        "required": [
-         "target"
-        ],
+        "required": [],
         "type": "object"
        }
       }
      },
-     "required": true
+     "required": false
     },
     "responses": {
      "200": {
@@ -21444,8 +27025,306 @@
       "description": "A failure: its class, code, message, and fix."
      }
     },
-    "summary": "The target's build state and the next action to take.",
+    "summary": "The target's build state and the next action to take. With no target, every target of the project: what waits, and on whom, the person or the agent, each with its next step.",
     "x-action": "target.status",
+    "x-sdk": true
+   }
+  },
+  "/api/v1/actions/target.wrap": {
+   "post": {
+    "operationId": "target_wrap",
+    "parameters": [
+     {
+      "description": "Makes a repeated write the same write.",
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "address": {
+          "type": "string"
+         },
+         "kind": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "address"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "added": {
+             "type": "boolean"
+            },
+            "counts": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "project": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "report_hash": {
+             "type": "string"
+            },
+            "scout_id": {
+             "type": "string"
+            },
+            "state": {
+             "enum": [
+              "scouted",
+              "scouting",
+              "needs_sign_in"
+             ]
+            },
+            "target": {
+             "type": "string"
+            },
+            "text": {
+             "type": "string"
+            },
+            "tried": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "why": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "target",
+            "state",
+            "project",
+            "added"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The action did what was asked."
+     },
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "decision": {
+           "type": "string"
+          },
+          "error": {
+           "$ref": "#/components/schemas/Error"
+          },
+          "next": {
+           "$ref": "#/components/schemas/Next"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "result": {
+           "additionalProperties": false,
+           "properties": {
+            "added": {
+             "type": "boolean"
+            },
+            "counts": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "next": {
+             "additionalProperties": false,
+             "properties": {
+              "action": {
+               "type": "string"
+              },
+              "args": {
+               "additionalProperties": {},
+               "properties": {},
+               "required": [],
+               "type": "object"
+              },
+              "tool": {
+               "type": "string"
+              },
+              "when": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "action",
+              "tool",
+              "args",
+              "when"
+             ],
+             "type": "object"
+            },
+            "project": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "report_hash": {
+             "type": "string"
+            },
+            "scout_id": {
+             "type": "string"
+            },
+            "state": {
+             "enum": [
+              "scouted",
+              "scouting",
+              "needs_sign_in"
+             ]
+            },
+            "target": {
+             "type": "string"
+            },
+            "text": {
+             "type": "string"
+            },
+            "tried": {
+             "additionalProperties": {},
+             "properties": {},
+             "required": [],
+             "type": "object"
+            },
+            "why": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "target",
+            "state",
+            "project",
+            "added"
+           ],
+           "type": "object"
+          },
+          "warnings": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "ok",
+          "action",
+          "warnings"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The run rests until a person answers: a sign-in, an approval, or presence."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Failed"
+        }
+       }
+      },
+      "description": "A failure: its class, code, message, and fix."
+     }
+    },
+    "summary": "Wrap a system in one call: make the folder a project where it is not one yet, register the target at the address, scout it, and answer the report's summary and counts with the next step. Resumable as `scout.run` is; never writes to the system.",
+    "x-action": "target.wrap",
     "x-sdk": true
    }
   },

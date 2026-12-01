@@ -123,6 +123,38 @@
   "class": "input",
   "passes_by_itself": false
  },
+ "autonomy_above_ceiling": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "autonomy_dry_run": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "autonomy_file_refused": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "autonomy_grant_of_file": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "autonomy_limit_reached": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "autonomy_read_only": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "autonomy_record_filter_not_built": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "autonomy_requests_off": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
  "binary_cyclic": {
   "class": "input",
   "passes_by_itself": false
@@ -153,6 +185,10 @@
  },
  "blocked_by_parent": {
   "class": "busy",
+  "passes_by_itself": false
+ },
+ "body_not_asserted": {
+  "class": "policy",
   "passes_by_itself": false
  },
  "body_timed_out": {
@@ -190,6 +226,22 @@
  "caller_queue_full": {
   "class": "busy",
   "passes_by_itself": true
+ },
+ "canary_not_a_read": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "canary_not_asked": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "canary_too_many": {
+  "class": "busy",
+  "passes_by_itself": false
+ },
+ "canary_version_changed": {
+  "class": "policy",
+  "passes_by_itself": false
  },
  "cannot_reconcile": {
   "class": "possible_commit",
@@ -433,6 +485,10 @@
  },
  "document_type_refused": {
   "class": "unknown_variant",
+  "passes_by_itself": false
+ },
+ "door_disabled": {
+  "class": "policy",
   "passes_by_itself": false
  },
  "download_incomplete": {
@@ -903,6 +959,14 @@
   "class": "drift",
   "passes_by_itself": false
  },
+ "pack_disabled": {
+  "class": "policy",
+  "passes_by_itself": false
+ },
+ "pack_not_built": {
+  "class": "input",
+  "passes_by_itself": false
+ },
  "pack_settings_invalid": {
   "class": "input",
   "passes_by_itself": false
@@ -1155,6 +1219,14 @@
   "class": "policy",
   "passes_by_itself": false
  },
+ "repair_changed": {
+  "class": "stale",
+  "passes_by_itself": false
+ },
+ "repair_not_proposed": {
+  "class": "input",
+  "passes_by_itself": false
+ },
  "reply_changed": {
   "class": "drift",
   "passes_by_itself": false
@@ -1273,6 +1345,10 @@
  },
  "secret_too_short": {
   "class": "input",
+  "passes_by_itself": false
+ },
+ "secret_value_not_taken": {
+  "class": "policy",
   "passes_by_itself": false
  },
  "service_not_running": {
@@ -1510,6 +1586,10 @@
  "tool_changed": {
   "class": "busy",
   "passes_by_itself": true
+ },
+ "toolset_disabled": {
+  "class": "policy",
+  "passes_by_itself": false
  },
  "trace_holds_secret": {
   "class": "input",

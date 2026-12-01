@@ -13,6 +13,7 @@ How a person tries Anything2MCP on a Windows 11 machine before release 0.1 is pu
 1. Open the repository's Actions page, signed in to GitHub (an artifact is downloaded only when signed in), choose the newest run of **CI** on `main` (or on the open pull request), and scroll to **Artifacts**. A kit is kept for 14 days; if the newest run has none, it is older than that or a check failed, and a later run will have one.
 2. Download `windows-tester-kit` and unzip it, for example to `C:\a2m-kit`. It holds `anything2mcp.exe`, `example-app.exe` (the test application, an imaginary order system), `write-project` (a finished project with a write tool over the test application, for the write's prompt), the wheel, `THIRD-PARTY-NOTICES.txt`, and this guide as `README.md`. The guide's links point into the repository and do not open from the kit; read them on the repository's page.
 3. Windows may warn that the programs are from an unknown publisher: the kit is not signed yet. Choose to run them anyway, or unblock the zip first (its Properties, Unblock).
+4. No Visual C++ runtime is needed: the programs link it statically ([decision 0517](../decisions/0517-windows-builds-link-the-c-runtime-statically.md)). A kit built before that decision exits at once with no output on a machine without the runtime; take a newer kit, or install the runtime (`winget install Microsoft.VCRedist.2015+.x64`).
 
 ## Run it
 
@@ -57,7 +58,7 @@ The last command answers `needs_person` with a link. Its words tell an agent to 
 
 ## The presence prompt (package 3.6)
 
-The page shows what will be published and which gates ran. Check each of these, and write down what happened:
+The page shows what will be published and which gates ran. When you press a button, the Windows Hello prompt ("Windows Security") may open behind other windows while the page waits: if none appears within a few seconds, look for it on the taskbar. Check each of these, and write down what happened:
 
 1. **Cancel.** Press Carry out, and cancel the Windows Hello prompt. The page says nothing was published, and `anything2mcp ready example --version 1.0.0` still answers `needs_person`.
 2. **Pass.** Press Carry out again and pass the prompt with your PIN or face. The page says it was published.
