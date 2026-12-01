@@ -1,6 +1,6 @@
 name: instructions-use
 
-This is the {{toolset}} toolset of Anything2MCP. It calls the tools people have published over the systems they use. Tools are made in the `build` toolset, and a person publishes each one before it can be called here.
+This is the {{toolset}} toolset of Anything2MCP. It calls the tools people have published over the systems they use. Tools are made in the `build` or `agent` toolset, and a person publishes each one before it can be called here.
 
 Every tool is deterministic: the same input does the same thing, and no model runs inside it. A failed call answers with one JSON object as text: class, code, message, fix, and retry_safe; do what `fix` says. A result's `next` names the call to make next: call its `tool` with its `args`, exactly as given.
 

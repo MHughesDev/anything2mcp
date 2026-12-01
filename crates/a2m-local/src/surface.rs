@@ -1400,7 +1400,7 @@ fn presence_html(presence: &Availability) -> String {
         format!("<p>{}</p>", escape(&presence.message))
     } else {
         format!(
-            "<p><strong>No presence prompt is available on this machine, so nothing here can approve this write.</strong> {} {} You can still decline it.</p>",
+            "<p><strong>No presence prompt is available on this machine, so nothing here can approve or carry this out.</strong> {} {} You can still decline it.</p>",
             escape(&presence.message),
             escape(&presence.remedy),
         )
