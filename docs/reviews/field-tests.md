@@ -2,7 +2,7 @@
 
 What the product showed when it was run against existing software that the project runs itself ([decision 0293](../decisions/0293-software-we-run-ourselves-is-tested-against-during-the-build-and-may-be-written-to.md)). Each system is described by its kind and never named (rule 9). How a field test is run is in [decision 0295](../decisions/0295-a-field-test-is-run-from-a-recipe-kept-outside-the-repository.md). A finding stays here until a stand holds it as a case and CI passes with it. Since decision 0310 the runner runs the system and the product's binary in containers on a closed network (`--internal`, no published port); the field test 1 results below were got before that, with the system's port published on this machine.
 
-Every field test below ran on Linux. The runner needs Linux with docker, and no field test has met Windows or macOS; the [field harness's design](../architecture/crates/a2m-copy-test-harness.md#where-it-runs) says why and what stands in for one there.
+Field tests 1 to 11 ran on Linux, where the runner needs docker; field test 12 ran by hand on Windows, from the tester kit, with no runner. No field test has met macOS; the [field harness's design](../architecture/crates/a2m-copy-test-harness.md#where-it-runs) says why and what stands in for one there.
 
 ## Field test 1: an HTTP service with a published description, reads only (2026-11-23)
 
@@ -311,3 +311,27 @@ Every field test below ran on Linux. The runner needs Linux with docker, and no 
 **A page in a browser.** Not run in FT5 at first, for the reasons below; run on 2026-11-25 as field test 9, with the box options of decision 0447. Measured on this machine: the field harness's box ran the product as the runner's user, here root, and the browser refuses to start as root without `--no-sandbox`, which the web pack never passes (`the_launch_arguments_never_switch_the_sandbox_off_or_hide_automation`). The box's image held no browser, and the closed network and this machine's network policy give it no package source (the operating system's mirrors answer 403). In a container of a published image that holds a browser and its libraries, run as a user that is not root, the browser started with its sandbox only when the container's system-call filter was turned off; decision 0447 measured that two rules added to the default filter are enough, and the runner offers no filter that is off.
 
 **A desktop application.** Not run in FT5 at first, for the reasons below; run on Linux on 2026-11-25 as field test 10, with the box's desktop session of decision 0459, in an image made where it could be fetched. Measured on 2026-11-24: no application that publishes an accessibility tree was installed on this machine or could be fetched, the operating system's mirrors were refused, no published container image the project could reach held one, and the box had no display, no session bus, and no accessibility bus. On Windows and macOS it is FT5b, after the first release, on a person's machine.
+
+## Field test 12: the Windows check, on the owner's laptop (2026-12-01)
+
+**The system.** The built-in test application, `example-app.exe`, from the Windows tester kit. No other software was touched. This is the check that roadmap rows 3.6, OS5, and 5.6 wait on ([decision 0515](../decisions/0515-macos-is-presumed-and-windows-is-proven-by-the-owner-by-hand.md)).
+
+**Where it ran.** A clean Windows 11 Home laptop (build 26300, x64) with Windows PowerShell 5.1, sitting at the machine. It had no Python, Node, or GitHub CLI, and no Visual C++ runtime. An agent on the laptop ran every command; the owner pressed only the page buttons and answered Windows Hello. The kit came from main at `56eb59b`, the newest main run whose checks were all green at the time; the orders project for the write was taken from the same commit.
+
+**What was run.** `doctor`, `init`, `add`, `try`, `ready`, `draft delete`, the publish on the engine's page, and `call` (OS5); a publish with Windows Hello cancelled and then passed, and a write that rested for approval, was cancelled at the prompt, expired, was asked again, was passed, was resumed, and was resumed once more (3.6); an agent working only from the product's own help and answers, timed (5.6); the MCP handshake over stdio.
+
+**What worked.** `doctor` found the key store (Windows Credential Manager) and Windows Hello ready; no passphrase was needed. The reads published and returned the test application's order. Each cancelled prompt left nothing published and nothing written, as the test application's own page showed. The approved write created the line with the converted length (`12 ft 6 in` stored as 150 inches), and a second resume sent nothing. An expired approval was a decline that wrote nothing, and its fix named the next step. By hand the first published read took 6 minutes 15 seconds; the agent alone took 10 minutes 24 seconds, about 1 minute 10 seconds of it its own work.
+
+**Findings.**
+
+| # | What happened | Why it matters | Where it belongs | State |
+| --- | --- | --- | --- | --- |
+| 1 | Both programs exited at once with `0xC0000135` and no output: they imported the Visual C++ runtime, which a clean machine lacks | Every person on a clean Windows machine, by pip, npm, or the kit, met a silent failure first | The build | Closed: the C runtime is linked statically, and CI refuses a Windows program that imports it ([decision 0517](../decisions/0517-windows-builds-link-the-c-runtime-statically.md)) |
+| 2 | The Windows Hello prompt opened behind other windows while the page waited, and the page did not say so | A person waits on a page that seems stuck | `a2m-local`, the Windows prompt | Open. The guide and the release notes say to look on the taskbar; bringing the prompt to the front is to be built |
+| 3 | The page after a publish shows its result as raw JSON, cut off part way | The person sees a fragment where a sentence belongs | `a2m-local`, the act page | Open |
+| 4 | A line piped from Windows PowerShell 5.1 into `stdio` begins with a UTF-8 byte order mark, and was refused as not JSON | A person trying the server by hand on Windows sees `-32700` | `a2m-mcp`, the stdio proxy | Closed: the proxy drops a leading byte order mark, with a test |
+| 5 | The kit had no `write-project`, and the guide no step for a write | 3.6 asks for one write | CI and the guide | Closed by pull request 36 |
+| 6 | `guide`, `--toolset agent`, and the command form of `next` and `fix` were missing or in action names | The kit was older than those changes | None | Closed before this test: all three are in main since 2026-11-30 |
+| 7 | Asked again after a cancel, `ready` gave the same page link while the first was still open | The guide said a fresh link | The guide | Closed: the guide no longer says fresh |
+| - | `tools/list` of the `use` toolset lists the calls around published tools, not each published tool; they are found with `a2m_tool_search` | As designed; the `agent` toolset lists up to 50 published tools | None | Recorded |
+| - | `initialize` with `2025-06-18` was answered with `2025-11-25`, the one revision the handshake serves | As the protocol allows: the client decides whether it can go on | None | Recorded |

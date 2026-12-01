@@ -11,7 +11,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 The first release: the solo shape on one machine, its core loop from a system's address to verified tools an agent calls, the web, HTTP, MCP, command, data, and file packs, and the agent front door; the stream, device, and desktop packs, watches, and the thin Python and Node clients ship as preview ([decision 0495](docs/decisions/0495-the-first-release-is-the-solo-shape-with-its-core-loop-and-six-packs-and-the-rest-is-preview-next-or-held.md)). It is released from the commit that holds the owner's Windows check, not from the commit prepared on 2026-11-25 ([decision 0518](docs/decisions/0518-the-first-release-is-the-build-the-owner-checked-on-windows.md)). Built and tested against the built-in test stands on Windows, macOS, and Linux. Where it stands on each system:
 
 - **Linux:** proven. The presence prompt is passed against a real polkit in CI.
-- **Windows:** checked by the owner by hand on a clean Windows 11 laptop: the reads, a publish and a write approved through Windows Hello, and a cancelled prompt that approved nothing. The Windows Hello prompt can open behind other windows; look for it on the taskbar.
+- **Windows:** checked by the owner by hand on a clean Windows 11 laptop, from a kit of 2026-11-29: the reads, two publishes and a write approved through Windows Hello, and cancelled prompts that published and wrote nothing; an agent alone reached a published read in about ten minutes, most of it waiting on the person ([field test 12](docs/reviews/field-tests.md)). The check found the need for the Visual C++ runtime, fixed in this release. Known: the Windows Hello prompt can open behind other windows, so look for it on the taskbar; and the page after a publish shows its result as raw JSON, cut off.
 - **macOS:** presumed. Built and tested in CI on macOS; no person has run it on a real Mac ([decision 0515](docs/decisions/0515-macos-is-presumed-and-windows-is-proven-by-the-owner-by-hand.md)).
 - Nothing has been tried against a real business application.
 
@@ -395,6 +395,7 @@ Not built, and not part of this release: a shared server, plug-ins, MCP over HTT
 
 ### Fixed
 
+- `anything2mcp stdio` no longer refuses a line that begins with a UTF-8 byte order mark as not JSON; Windows PowerShell 5.1 writes one before what it pipes into a program.
 - A sign-in in the engine's browser no longer stops as `unexpected_page` when the page after the credential is still being replaced as it is looked at: the wait for a declared sign is taken again until a sign holds or its deadline passes. A slow machine met this.
 - On Windows the program no longer needs the Visual C++ runtime: it links the C runtime statically, so it starts on a clean machine instead of exiting at once with no output ([decision 0517](docs/decisions/0517-windows-builds-link-the-c-runtime-statically.md)).
 - A run that starts just after a capture stops is no longer refused `busy`/`memory_short` because the capture's window was closing while the engine measured its browsers' memory; a browser that cannot be measured and is not ending still refuses new browser work ([decision 0487](docs/decisions/0487-a-window-ending-by-itself-is-not-counted-when-another-profiles-open-cannot-measure-it.md)).

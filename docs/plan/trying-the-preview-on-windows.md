@@ -54,7 +54,7 @@ anything2mcp draft delete example --file operations/api_stock_get.yaml
 anything2mcp ready example --version 1.0.0
 ```
 
-The last command answers `needs_person` with a link. Its words tell an agent to give the person the link and stop: at this window, you are that person. Open it in your browser on this machine; it is good for 15 minutes, and running the command again gives a fresh one. Until the publish, `anything2mcp call` answers `not_found`: no published tool has that name yet.
+The last command answers `needs_person` with a link. Its words tell an agent to give the person the link and stop: at this window, you are that person. Open it in your browser on this machine; it is good for 15 minutes, and running the command again gives its link again, or a fresh one once it has ended. Until the publish, `anything2mcp call` answers `not_found`: no published tool has that name yet.
 
 ## The presence prompt (package 3.6)
 
