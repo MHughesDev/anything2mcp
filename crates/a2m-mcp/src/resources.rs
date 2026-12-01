@@ -10,7 +10,10 @@
 //! `subscriptions/listen`, of the stateless revision, holds a stream open
 //! and says on it, by the resource's URI and nothing else, that a watch the
 //! caller's person owns recorded a change; what the change was is read
-//! with `resources/read`. The stream follows each watch through the
+//! with `resources/read`. Asked to, it also says that the caller's tool
+//! list changed (decision 0524): each time the kernel says a list may have
+//! changed, the list is made again as the caller, and a list that differs
+//! from the one before is told with `notifications/tools/list_changed`. The stream follows each watch through the
 //! kernel, as a run's progress is followed, with no decision for each wait.
 //! A stateless server keeps no subscription between requests: the
 //! handshake revision's `resources/subscribe` needs a standing stream, and
@@ -22,13 +25,13 @@ use std::time::Duration;
 use a2m_actions::{McpResultFace, Principal, WatchId, mcp_resources};
 use axum::http::StatusCode;
 use serde_json::{Map, Value as Json, json};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
 
 use crate::codes;
 use crate::http::{Answer, rpc_error};
 use crate::protocol::{READER_PATIENCE, TTL_MS, object, response, result};
-use crate::tools::{Asker, Core};
+use crate::tools::{Asker, Core, ToolEntry};
 
 /// The key of a subscription's identifier in a notification's `_meta`.
 const SUBSCRIPTION_KEY: &str = "io.modelcontextprotocol/subscriptionId";
@@ -203,10 +206,13 @@ async fn send(messages: &mpsc::Sender<Json>, message: Json) -> bool {
 
 /// `subscriptions/listen`, of the stateless revision: the acknowledgment
 /// first, naming the resources honoured, each a watch of the caller's
-/// person; then `notifications/resources/updated` with the URI each time
-/// one of them records a change; and, once every one has ended, the
-/// request's own answer. A URI that is no such watch, and every other kind
-/// of notification, is left out of the acknowledgment and never sent.
+/// person, and `toolsListChanged` when it was asked for; then
+/// `notifications/resources/updated` with the URI each time one of them
+/// records a change, and `notifications/tools/list_changed` each time the
+/// caller's tool list changes; and, once every watch has ended and no tool
+/// list is followed, the request's own answer. A URI that is no such
+/// watch, and every other kind of notification, is left out of the
+/// acknowledgment and never sent.
 pub(crate) async fn listen(core: &Arc<Core>, asker: Asker, params: &Json, id: &Json) -> Answer {
     let Some(filter) = params.get("notifications").and_then(Json::as_object) else {
         return rpc_error(
@@ -234,6 +240,28 @@ pub(crate) async fn listen(core: &Arc<Core>, asker: Asker, params: &Json, id: &J
             );
         }
     };
+    let tools = match filter.get("toolsListChanged") {
+        None | Some(Json::Null) => false,
+        Some(Json::Bool(asked)) => *asked,
+        Some(_) => {
+            return rpc_error(
+                StatusCode::OK,
+                id,
+                codes::INVALID_PARAMS,
+                "`toolsListChanged` is true or false.",
+                None,
+            );
+        }
+    };
+    // The list a change is measured from is the one made before the
+    // acknowledgment, so that a publish after it is never missed.
+    let tool_list = if tools {
+        let changes = core.kernel.tool_list_changes();
+        let listed = core.list(&asker).await.ok().map(|listed| listed.tools);
+        Some((changes, listed))
+    } else {
+        None
+    };
     let principal = asker.caller.principal.clone();
     let mut honoured = Vec::new();
     for uri in &asked {
@@ -255,6 +283,9 @@ pub(crate) async fn listen(core: &Arc<Core>, asker: Asker, params: &Json, id: &J
                     .collect::<Vec<_>>()
             ),
         );
+    }
+    if tools {
+        agreed.insert("toolsListChanged".to_owned(), json!(true));
     }
     let tag = json!({SUBSCRIPTION_KEY: id});
     let (messages, stream) = mpsc::channel(8);
@@ -278,9 +309,19 @@ pub(crate) async fn listen(core: &Arc<Core>, asker: Asker, params: &Json, id: &J
                 tag.clone(),
             ));
         }
+        if let Some((changes, listed)) = tool_list {
+            following.spawn(follow_tools(
+                Arc::clone(&core),
+                asker,
+                (changes, listed),
+                messages.clone(),
+                tag.clone(),
+            ));
+        }
         while following.join_next().await.is_some() {}
-        // Every watch followed has ended, or the reader has gone: the
-        // subscription ends gracefully, with the request's own answer.
+        // Every watch followed has ended and no tool list is followed, or
+        // the reader has gone: the subscription ends gracefully, with the
+        // request's own answer.
         let mut meta = Map::new();
         meta.insert(SUBSCRIPTION_KEY.to_owned(), id.clone());
         let _ = send(&messages, response(&id, result(true, Map::new(), meta))).await;
@@ -318,6 +359,41 @@ async fn follow(
             }
         }
         if page.over() {
+            return;
+        }
+    }
+}
+
+/// Follows the caller's tool list until the reader has gone: each time the
+/// kernel says a list may have changed, the list is made again as the
+/// caller, and a list that differs from the last one is told. A list that
+/// cannot be made is a list of its own, so that a list that comes back is
+/// told too.
+async fn follow_tools(
+    core: Arc<Core>,
+    asker: Asker,
+    (mut changes, mut last): (watch::Receiver<u64>, Option<Vec<ToolEntry>>),
+    messages: mpsc::Sender<Json>,
+    tag: Json,
+) {
+    loop {
+        tokio::select! {
+            () = messages.closed() => return,
+            changed = changes.changed() => if changed.is_err() {
+                return;
+            },
+        }
+        let now = core.list(&asker).await.ok().map(|listed| listed.tools);
+        if now == last {
+            continue;
+        }
+        last = now;
+        let changed = json!({
+            "jsonrpc": "2.0",
+            "method": "notifications/tools/list_changed",
+            "params": {"_meta": tag},
+        });
+        if !send(&messages, changed).await {
             return;
         }
     }

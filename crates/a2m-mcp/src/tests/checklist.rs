@@ -237,6 +237,8 @@ async fn checklist(world: &World, wire: &mut Wire) {
         );
         let served: Vec<&String> = result["capabilities"].as_object().unwrap().keys().collect();
         assert_eq!(served, ["prompts", "resources", "tools"], "{answer}");
+        // The handshake revision has no stream a changed list could be told
+        // on (decision 0524).
         assert!(result["capabilities"]["tools"].get("listChanged").is_none());
         // A stateless server holds no stream for the handshake revision to
         // be told on: its resources are read, never subscribed to.
@@ -265,7 +267,9 @@ async fn checklist(world: &World, wire: &mut Wire) {
         json!([M, H]),
         "{via}: {answer}"
     );
-    assert!(result["capabilities"]["tools"].is_object());
+    // The stateless revision tells a listener of a changed tool list
+    // (decision 0524).
+    assert_eq!(result["capabilities"]["tools"]["listChanged"], true);
     assert_eq!(result["capabilities"]["resources"]["subscribe"], true);
     assert!(!result["instructions"].as_str().unwrap().is_empty());
     assert!(result["ttlMs"].is_u64());

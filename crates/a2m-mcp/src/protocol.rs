@@ -50,11 +50,14 @@ fn server_info() -> Json {
 
 /// A capability is named only when it is served. Resources are read in
 /// both revisions; only the stateless one subscribes to them, through
-/// `subscriptions/listen` (decision 0478). Prompts are served in both
-/// (decision 0496); their list never changes while the server runs.
+/// `subscriptions/listen` (decision 0478), and only it is told that a tool
+/// list changed, on the same stream (decision 0524): the handshake
+/// revision has no stream a notification could be sent on. Prompts are
+/// served in both (decision 0496); their list never changes while the
+/// server runs.
 fn capabilities(stateless: bool) -> Json {
     if stateless {
-        json!({"tools": {}, "resources": {"subscribe": true}, "prompts": {}})
+        json!({"tools": {"listChanged": true}, "resources": {"subscribe": true}, "prompts": {}})
     } else {
         json!({"tools": {}, "resources": {}, "prompts": {}})
     }

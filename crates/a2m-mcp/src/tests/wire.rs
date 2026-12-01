@@ -150,6 +150,31 @@ impl Http {
         }
     }
 
+    /// One message of the stateless revision whose answer is a stream left
+    /// open: its events are read one at a time, as they come.
+    pub async fn open(&self, message: &Json) -> Events {
+        let version = message["params"]["_meta"][PV].as_str().unwrap_or(M);
+        let mut request = Request::post(mcp_path(self.service.toolset()))
+            .header("content-type", "application/json")
+            .header("accept", "application/json, text/event-stream")
+            .header("host", "localhost")
+            .header("mcp-protocol-version", version)
+            .header("mcp-method", message["method"].as_str().unwrap_or(""))
+            .body(Body::from(message.to_string()))
+            .unwrap();
+        if let Some(peer) = &self.peer {
+            request.extensions_mut().insert(peer.clone());
+        }
+        let response = tokio::time::timeout(PATIENCE, self.service.handle(request))
+            .await
+            .expect("the endpoint answered");
+        assert_eq!(response.status().as_u16(), 200);
+        Events {
+            body: response.into_body().into_data_stream(),
+            held: String::new(),
+        }
+    }
+
     /// One message, with the headers the stateless revision asks of a
     /// request that names it.
     pub async fn post(&self, message: &Json) -> Reply {
@@ -167,6 +192,42 @@ impl Http {
             }
         }
         self.send(message.to_string().as_bytes(), &headers).await
+    }
+}
+
+/// A stream of events, read one at a time.
+pub struct Events {
+    body: axum::body::BodyDataStream,
+    held: String,
+}
+
+impl Events {
+    /// The data of the next event, as JSON: `None` when the stream ended.
+    pub async fn next(&mut self) -> Option<Json> {
+        tokio::time::timeout(PATIENCE, async {
+            loop {
+                if let Some(end) = self.held.find("\n\n") {
+                    let event: String = self.held.drain(..end + 2).collect();
+                    let data: String = event
+                        .lines()
+                        .filter_map(|line| line.strip_prefix("data:"))
+                        .map(str::trim_start)
+                        .collect();
+                    if !data.is_empty() {
+                        return Some(serde_json::from_str(&data).unwrap());
+                    }
+                    continue;
+                }
+                let chunk = std::future::poll_fn(|cx| {
+                    futures_core::Stream::poll_next(std::pin::Pin::new(&mut self.body), cx)
+                })
+                .await?
+                .unwrap();
+                self.held.push_str(std::str::from_utf8(&chunk).unwrap());
+            }
+        })
+        .await
+        .expect("an event came, or the stream ended")
     }
 }
 
