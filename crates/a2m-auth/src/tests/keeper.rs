@@ -1194,6 +1194,10 @@ async fn the_timers_end_a_session_at_its_maximum_age_and_probe_only_while_wanted
         .lease(request(&key, &entry, Wait::DEFAULT))
         .await
         .unwrap();
+    // The lease answers once the session is valid; the sign-in's own task
+    // can still hold the session busy a moment longer, and a tick skips a
+    // busy session. Wait for it to let go before the clock moves.
+    world.keeper.idle().await;
     world.clock.advance(HOUR / 2);
     world.keeper.tick().await;
     world.keeper.idle().await;
