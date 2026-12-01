@@ -3381,7 +3381,7 @@ fn a_url_input_compiles_with_a_destination_and_keeps_its_type_by_name() {
 /// The digest of the `example` target's order read, held here so that each
 /// of the three CI systems compares its own to the same value (package
 /// YL2): the canonical JSON it is the hash of carries nothing of a machine.
-const ORDER_GET_DIGEST: &str = "d2ae486e5d83ab7f558b20639203d68e8c3bac25b64f618c86b02dd8892f124b";
+const ORDER_GET_DIGEST: &str = "50028f6186e19b87f01e108d879ba7a6d339cc3b0c658bc806c3554feeb7a20e";
 
 /// Decisions 0325 and 0439: a tool's digest is one value for one
 /// definition, the same under another version number, and another when its
@@ -3545,4 +3545,54 @@ fn a_compiled_target_names_the_switched_off_pack_it_needs() {
             .as_deref(),
         Some("stand")
     );
+}
+
+/// Decision 0523: a published tool's hints are true in the protocol's
+/// sense. Every tool reaches a system outside the engine, so every one is
+/// open-world; a read is read-only and not destructive; a write may
+/// overwrite a value, so it is destructive, whatever its key; and a write
+/// is idempotent only by its key.
+#[test]
+fn a_tools_hints_are_true_in_the_protocols_sense() {
+    let compiled = compiled();
+    let compiled_target = &compiled.compiled_target;
+    let effect_of = |name: &str| {
+        compiled_target
+            .operations
+            .iter()
+            .map(|operation| (&operation.name, operation.effect))
+            .chain(
+                compiled_target
+                    .pipelines
+                    .iter()
+                    .map(|pipeline| (&pipeline.name, pipeline.effect)),
+            )
+            .find(|(known, _)| known.as_str() == name)
+            .map(|(_, effect)| effect)
+            .unwrap()
+    };
+    let mut seen = BTreeSet::new();
+    for tool in &compiled_target.tools {
+        let hints = tool.annotations;
+        let effect = effect_of(tool.name.as_str());
+        seen.insert(effect);
+        assert!(hints.open_world, "{}", tool.name);
+        assert_eq!(
+            hints.read_only,
+            effect == EffectClass::Read,
+            "{}",
+            tool.name
+        );
+        assert_eq!(
+            hints.destructive,
+            effect != EffectClass::Read,
+            "{}",
+            tool.name
+        );
+        if effect == EffectClass::Read {
+            assert!(hints.idempotent, "{}", tool.name);
+        }
+    }
+    // The target has both kinds, so both rules were held.
+    assert!(seen.contains(&EffectClass::Read) && seen.contains(&EffectClass::Write));
 }

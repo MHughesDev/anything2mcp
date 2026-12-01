@@ -56,6 +56,12 @@ pub(crate) const TOOL_DESCRIPTION_BY_KEY: &str = "anything2mcp/description_by";
 /// JSON, which a client pins to see that the tool changed (decision 0439).
 pub(crate) const TOOL_DIGEST_KEY: &str = "anything2mcp/digest";
 
+/// The `_meta` key of a published tool's effect class: `read`, `write`, or
+/// `irreversible` (decision 0523).
+pub(crate) const TOOL_EFFECT_KEY: &str = "anything2mcp/effect";
+/// The `_meta` key of a published tool's hazard (decision 0523).
+pub(crate) const TOOL_HAZARD_KEY: &str = "anything2mcp/hazard";
+
 /// The `_meta` key of why a published tool cannot be called now.
 pub(crate) const TOOL_UNAVAILABLE_KEY: &str = "anything2mcp/unavailable";
 /// The sentence a published tool a drift stopped begins its description
@@ -103,8 +109,9 @@ pub(crate) struct ToolEntry {
     pub(crate) output_schema: Option<Map<String, Json>>,
     pub(crate) annotations: ToolAnnotationsFace,
     /// What the tool's `_meta` carries: for a published tool, its target,
-    /// version, who wrote its description, and its digest, under this
-    /// product's own prefix; empty for a control tool.
+    /// version, who wrote its description, its digest, its effect class,
+    /// and its hazard, under this product's own prefix; empty for a
+    /// control tool.
     pub(crate) meta: Map<String, Json>,
 }
 
@@ -668,8 +675,9 @@ fn entry(name: &str, tool: &Json, run: Option<&Map<String, Json>>) -> ToolEntry 
     let title = tool["title"].as_str().unwrap_or(name).to_owned();
     // The target and the version, as the compiled target the tool was
     // published in states them, who wrote the description, `rule` or
-    // `builder` (decision 0307, point 6), and the tool's digest (decision
-    // 0439, point 1). The digest is of the tool as published: the sentence
+    // `builder` (decision 0307, point 6), the tool's digest (decision
+    // 0439, point 1), and its effect class and hazard, which the protocol's
+    // hints only approach (decision 0523). The digest is of the tool as published: the sentence
     // a drift puts first below is the product's, of the moment, and not in
     // it.
     let mut meta = Map::new();
@@ -678,6 +686,8 @@ fn entry(name: &str, tool: &Json, run: Option<&Map<String, Json>>) -> ToolEntry 
         (TOOL_VERSION_KEY, "version"),
         (TOOL_DESCRIPTION_BY_KEY, "description_by"),
         (TOOL_DIGEST_KEY, "digest"),
+        (TOOL_EFFECT_KEY, "effect"),
+        (TOOL_HAZARD_KEY, "hazard"),
     ] {
         if let Some(text) = tool[field].as_str() {
             meta.insert(key.to_owned(), json!(text));

@@ -47,6 +47,7 @@ pub struct ActionDef {
     pub examples: Vec<&'static str>,   // example inputs, as JSON text; each fits the schema
     pub shape: Shape,                  // Inspect, List, Trace, Compare, Observe, Change
     pub effect: Effect,                // Fixed(EffectClass), or OfTool for tool.call
+    pub additive: bool,                // a change that only adds: its tool is not destructive (decision 0523)
     pub who: Who,                      // the catalog's "Who" column; role(effect) gives the Role
     pub listed: Listed,                // No, Use, Build, UseAndBuild
     pub long_running: bool,

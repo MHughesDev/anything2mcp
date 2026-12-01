@@ -77,6 +77,7 @@ impl ActionRegistry {
                 examples: Vec::new(),
                 shape: if reads { Shape::Inspect } else { Shape::Change },
                 effect: Effect::Fixed(effect),
+                additive: false,
                 who: Who::Role(if reads { Role::Builder } else { Role::Admin }),
                 listed: Listed::No,
                 long_running: false,
