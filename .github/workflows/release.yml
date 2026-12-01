@@ -170,8 +170,25 @@ jobs:
         with:
           persist-credentials: false
       # Pinned by commit; this is v1.51.0. maturin is a build tool only;
-      # nothing of it is in the wheel (decision 0135).
+      # nothing of it is in the wheel (decision 0135). In its Linux build
+      # container the action fetches maturin with `curl -L <url> | tar -xz`,
+      # which neither retries nor checks the status, so an error page from
+      # the download host fails the build ("gzip: stdin: not in gzip
+      # format"); it did three times on 2026-12-01. The build is therefore
+      # tried once more when the first try fails, and the job fails when the
+      # second does: the second try has no continue-on-error.
       - name: Build the wheel
+        id: wheel
+        continue-on-error: true
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b
+        with:
+          working-directory: bindings/python
+          maturin-version: "1.16.0"
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --out dist
+      - name: Build the wheel again, after the first try failed
+        if: steps.wheel.outcome == 'failure'
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b
         with:
           working-directory: bindings/python

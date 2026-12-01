@@ -48,7 +48,7 @@ A tool published after your agent connected is found with `a2m_tool_search` and 
 
 ## The plugin
 
-The repository carries a Claude Code plugin with four skills (wrap a system, add a write, fix drift, use published tools) and an Agent Plugins 1.0 package for other clients; see [agent/README.md](../../agent/README.md). A client without the plugin gets the same guidance from the server itself, through its instructions and four prompts: `wrap_a_system`, `add_a_write`, `fix_drift`, and `use_published_tools`. `anything2mcp guide` shows them at a terminal.
+The repository carries a Claude Code plugin with four skills (wrap a system, add a write, fix drift, use published tools) and an Agent Plugins 1.0 package for other clients; both start the server with `uvx`, so they need [uv](https://docs.astral.sh/uv/); see [agent/README.md](../../agent/README.md). A client without the plugin gets the same guidance from the server itself, through its instructions and four prompts: `wrap_a_system`, `add_a_write`, `fix_drift`, and `use_published_tools`. `anything2mcp guide` shows them at a terminal.
 
 ## Secrets and the engine
 

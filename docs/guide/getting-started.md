@@ -10,7 +10,7 @@ anything2mcp --version
 anything2mcp doctor             # says what this machine lacks, and how to fix it
 ```
 
-`pip` and `npm` deliver the same single program, `anything2mcp` (also `a2m`), for Windows, macOS, and Linux. Building from source is described in the [README](../../README.md#try-it-from-source).
+`pip` delivers the single program, `anything2mcp` (also `a2m`), for Windows, macOS, and Linux; the npm packages of the same program are not published yet. Building from source is described in the [README](../../README.md#try-it-from-source).
 
 On Linux without a desktop key store, Anything2MCP keeps its vault under a passphrase: set `A2M_VAULT_PASSPHRASE` (16 characters or more) in the shell before the first command. On Windows and macOS the system's own key store is used, and nothing needs setting.
 

@@ -37,16 +37,16 @@ before it writes it; `--print` shows the entry without writing. The skills in
 
 ## The server entry
 
-Both packages start the server as:
-
-```json
-{"command": "npx", "args": ["-y", "anything2mcp", "stdio", "--toolset", "agent"]}
-```
-
-The same program is also packaged for pip; with `uv` the entry is:
+Both packages start the server from PyPI with [uv](https://docs.astral.sh/uv/):
 
 ```json
 {"command": "uvx", "args": ["anything2mcp", "stdio", "--toolset", "agent"]}
+```
+
+The same program is also packaged for npm; once it is published there, the entry can instead be:
+
+```json
+{"command": "npx", "args": ["-y", "anything2mcp", "stdio", "--toolset", "agent"]}
 ```
 
 Add `"--project", "/full/path/to/folder"` before `stdio` to name the folder

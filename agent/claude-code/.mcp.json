@@ -1,9 +1,8 @@
 {
   "mcpServers": {
     "anything2mcp": {
-      "command": "npx",
+      "command": "uvx",
       "args": [
-        "-y",
         "anything2mcp",
         "stdio",
         "--toolset",
