@@ -173,6 +173,22 @@ class AuditCatches(unittest.TestCase):
         project.write_text(changed, encoding="utf-8")
         self.assert_finding("release", "every package carries the same version")
 
+    def test_a_rust_version_other_than_the_pinned_toolchain_is_refused(self):
+        cargo = self.root / "Cargo.toml"
+        text = cargo.read_text(encoding="utf-8")
+        changed = text.replace('rust-version = "', 'rust-version = "9.', 1)
+        self.assertNotEqual(text, changed)
+        cargo.write_text(changed, encoding="utf-8")
+        self.assert_finding("release", "the two move together")
+
+    def test_a_package_that_does_not_inherit_the_rust_version_is_refused(self):
+        manifest = self.root / "crates" / "a2m-core" / "Cargo.toml"
+        text = manifest.read_text(encoding="utf-8")
+        changed = text.replace("rust-version.workspace = true\n", "", 1)
+        self.assertNotEqual(text, changed)
+        manifest.write_text(changed, encoding="utf-8")
+        self.assert_finding("release", "crates/a2m-core/Cargo.toml must take `rust-version.workspace = true`")
+
     def test_an_npm_launcher_on_another_version_is_refused(self):
         launcher = self.root / "bindings" / "npm" / "anything2mcp" / "package.json"
         text = launcher.read_text(encoding="utf-8")

@@ -3,6 +3,7 @@ name = "a2m-pack-http"
 description = "The HTTP pack: the http and api drivers, and import of OpenAPI, GraphQL, and OData descriptions."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true

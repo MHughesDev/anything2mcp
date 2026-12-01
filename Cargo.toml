@@ -23,6 +23,9 @@ exclude = ["spikes"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+# The oldest Rust that builds the workspace: the one rust-toolchain.toml pins,
+# since no older one is tested (decision 0526). The two move together.
+rust-version = "1.100.0"
 license = "MIT"
 repository = "https://github.com/MHughesDev/anything2mcp"
 publish = false
