@@ -50,6 +50,7 @@ mod browsers;
 mod capture;
 mod client;
 mod error;
+mod har;
 mod launch;
 mod memory;
 mod origin;
@@ -81,6 +82,7 @@ pub use error::{
     BrowserError, Dispatch, LaunchReason, MemoryShort, REFUSED_WHEN_MADE, Reason, RequestShape,
     codes,
 };
+pub use har::{HAR_VERSION, HarRequest, HarTraffic, HarUnreadable, MOST_HAR_ENTRIES, har_traffic};
 pub use launch::{FIXED_ARGUMENTS, KNOWN_PLACES, KnownPlace, known_places};
 pub use origin::Origins;
 pub use page_ask::PageAsk;

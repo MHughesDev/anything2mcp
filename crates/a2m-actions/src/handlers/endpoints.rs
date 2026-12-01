@@ -10,6 +10,12 @@
 //! value. The kernel reads them as stored, hands them to the drafter of
 //! the engine's own registry, the one a scout's draft stage runs, and says
 //! what it drafted, what it held, and what it did not draft and why.
+//!
+//! Handed `file`, a saved traffic file of the project's `inputs` folder,
+//! it is a fresh scout handed that file under [`TRAFFIC_FILE`], and has no
+//! logic of its own, as `spec.import` is: the pack that reads such a file
+//! makes the findings, and the scout drafts them as it drafts a capture's
+//! (decision 0525).
 
 use a2m_core::{Finding, RunId, TargetName};
 use a2m_ledger::Durability;
@@ -18,10 +24,16 @@ use serde_json::{Value as Json, json};
 use super::handler;
 use super::scout::{
     draft, findings_of, folder_of, named_scout, newest_scout, no_such_scout, open_questions,
-    project_key, stored_stages, untrusted,
+    project_key, scout_run, stored_stages, untrusted,
 };
 use crate::codes;
 use crate::dispatch::{Next, Output};
+
+/// The name a saved traffic file is handed to the discoverers under: the
+/// name the web probe's reader of such a file declares (decision 0525).
+/// A target none of whose discoverers reads it is refused by `scout.run`,
+/// with the names they do read.
+const TRAFFIC_FILE: &str = "traffic";
 
 /// The kinds of finding that are recordings: a request seen, and the
 /// endpoint worked out from such requests.
@@ -43,9 +55,25 @@ fn endpoint_json(finding: &Finding) -> Json {
 handler!(
     /// `endpoints.infer`: the endpoints of a finished scout's recordings,
     /// the newest of the target or the one named, drafted again by rule
-    /// into the target's folder. Never writes to the system.
+    /// into the target's folder. With `file`, a fresh scout handed a saved
+    /// traffic file (decision 0525). Never writes to the system.
     endpoints_infer,
     |kernel, call| {
+        if let Some(file) = call.text("file").map(str::to_owned) {
+            if call.text("scout").is_some() {
+                return Err(codes::input(
+                    codes::SCHEMA_INVALID,
+                    "`file` and `scout` are two sources of recordings; a call names one.",
+                    "Leave `scout` out to read the file, or `file` out to infer again from the scout's recordings.",
+                ));
+            }
+            let mut call = call;
+            call.input.remove("file");
+            call.input
+                .insert("files".to_owned(), json!({ TRAFFIC_FILE: file }));
+            call.input.insert("fresh".to_owned(), json!(true));
+            return scout_run(kernel, call).await;
+        }
         let target = TargetName::new(call.required("target")?)?;
         let principal = &call.caller.principal;
         let (workspace, person) = (principal.workspace, principal.principal.id);
@@ -93,7 +121,7 @@ handler!(
                 format!(
                     "The scout {scout} of the target `{target}` stored no request it saw, so no endpoint can be inferred from it."
                 ),
-                "Ask for a capture of your person's use with `capture.start`, and infer from the scout its `capture.stop` gives.",
+                "Ask for a capture of your person's use with `capture.start`, or hand a saved traffic file of the project's `inputs` folder with `file`.",
             ));
         }
         let Some(folder) = folder_of(&call, &target).await? else {

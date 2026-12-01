@@ -77,6 +77,7 @@ mod stream_write;
 mod switched_off;
 mod target_add;
 mod tool_digest;
+mod traffic_file;
 mod trust_roots;
 mod vault_restart;
 mod verified_write;

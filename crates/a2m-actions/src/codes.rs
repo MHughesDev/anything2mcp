@@ -164,8 +164,8 @@ a2m_core::failure_codes! {
         meaning "No enabled pack watches a person's use of the surface: no discoverer a person drives suits it, so no capture of it can be asked for.",
         next "Scout the target with `scout.run` instead, or enable a pack whose discoverer a person drives.";
     NOTHING_TO_INFER = Input, "nothing_to_infer",
-        meaning "`endpoints.infer` was asked of a scout that stored no request it saw: no capture of a person's use gave it one, so no endpoint can be inferred.",
-        next "Ask for a capture with `capture.start`, and infer from the scout its `capture.stop` gives.";
+        meaning "`endpoints.infer` was asked of a scout that stored no request it saw: neither a capture of a person's use nor a saved traffic file gave it one, so no endpoint can be inferred.",
+        next "Ask for a capture with `capture.start`, or hand a saved traffic file of the project's `inputs` folder with `file`.";
     CAPTURE_ENDED = Stale, "capture_ended",
         meaning "The capture was ended, by the one who asked for it, before its person began it on its page, so nothing was recorded.",
         next "Ask for a new capture with `capture.start`.";

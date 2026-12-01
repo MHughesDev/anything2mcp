@@ -343,6 +343,10 @@ A `WatchTab` ([decision 0392](../../decisions/0392-a-page-that-reads-by-a-method
 | Workers and frames | Not attached to: their requests are not recorded |
 | The service worker | Passed by, so that the page's requests reach the network and are seen | An observing tab's safe requests are a list every caller leaves empty today; package E7c has the drivers fill it from the asserted reads of a published version. Since package E7b ([decision 0394](../../decisions/0394-an-asserted-read-of-a-web-surface-is-a-page-request-matched-by-one-shared-shape-and-shown-at-publish.md), point 3) a safe request is matched by template and body, and the match by prefix is gone.
 
+### A saved traffic file
+
+`har_traffic(bytes, origin, redact)` ([decision 0525](../../decisions/0525-endpoints-infer-drafts-again-from-stored-recordings-and-a-saved-traffic-file-is-one.md)) reads a HAR 1.2 file another program saved into `HarTraffic`: each request to `origin` as a `CapturedRequest` of the contract, by the rules a watching tab records by (`path_by_structure`, `query_names`, `body_fields` and `fields_of` for a JSON or form body and a JSON answer, `CREDENTIAL_HEADER_WORDS` for the headers that carry a credential, and a cookie list counted as `cookie`), with the page that sent it: the page the file names for the entry when its title is an address of the origin, else its `Referer` of the origin. No value of a query, a header, a cookie, or a body is kept, and every name passes the redactor. An answer in base64 is not decoded. Entries of another origin, with no answer, or not of the format's form are dropped and counted, and those past `MOST_HAR_ENTRIES` are counted. A file that is not JSON, has no `log` with `entries`, or names another version than `1.2` is `HarUnreadable`, whose words are the engine's. The caller passes each request through the contract's check. A header the file lists that a browser sends by itself is not named as set by the page; the file cannot say what a script set, so the rest are named as set, which keeps a read from being drafted over them.
+
 ## Used by, and uses
 
 | Caller | Uses |

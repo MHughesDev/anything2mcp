@@ -854,6 +854,50 @@ pub(crate) fn fields_of(json: &Json) -> (BTreeMap<String, String>, bool) {
     (out, withheld)
 }
 
+/// The names and kinds of the fields of a body given whole, by its media
+/// type, in lowercase and without its parameters: for JSON by the rule of
+/// [`fields_of`], for a form its entries' names, each a `string`, by the
+/// rule of [`crate::query_names`] and [`crate::names_are_structure`]. Each
+/// name passes `redact`. `None` for a body of another media type, or one
+/// that does not read as its type; and whether names were withheld. No
+/// value is kept.
+pub(crate) fn body_fields(
+    media_type: &str,
+    bytes: &[u8],
+    redact: &dyn Redact,
+) -> (Option<BTreeMap<String, String>>, bool) {
+    let named = |fields: BTreeMap<String, String>| -> BTreeMap<String, String> {
+        fields
+            .into_iter()
+            .map(|(name, kind)| (redact.redact(&name), kind))
+            .collect()
+    };
+    if media_type == "application/json" || media_type.ends_with("+json") {
+        return match serde_json::from_slice::<Json>(bytes) {
+            Ok(json) => {
+                let (fields, withheld) = fields_of(&json);
+                (Some(named(fields)), withheld)
+            }
+            Err(_) => (None, false),
+        };
+    }
+    if media_type == "application/x-www-form-urlencoded" {
+        let Ok(text) = std::str::from_utf8(bytes) else {
+            return (None, false);
+        };
+        let (names, left_out) = crate::query_names(text);
+        if !crate::names_are_structure(names.iter()) {
+            return (Some(BTreeMap::new()), true);
+        }
+        let fields = names
+            .into_iter()
+            .map(|name| (name, "string".to_owned()))
+            .collect();
+        return (Some(named(fields)), left_out);
+    }
+    (None, false)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Status {
     Open,

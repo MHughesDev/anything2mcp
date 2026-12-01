@@ -753,9 +753,12 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .output(capture_output())
             .example(r#"{"target": "example"}"#)
             .done(),
-        act("endpoints.infer", "The endpoints a finished scout's stored recordings show, by structure alone: each path template, query names, and the shapes of body and answer, with its evidence level; drafted again by rule into the target's folder, held for review. Never writes to the system.", BUILDER, Build, "4", Observe)
+        act("endpoints.infer", "The endpoints a finished scout's stored recordings show, by structure alone: each path template, query names, and the shapes of body and answer, with its evidence level; drafted again by rule into the target's folder, held for review. With `file`, a fresh scout handed a saved traffic file (HAR) of the project's `inputs` folder. Never writes to the system.", BUILDER, Build, "4", Observe)
             .pos("target", TEXT, TARGET)
             .opt("scout", TEXT, "The finished scout whose recordings to infer from, as `capture.stop` or `scout.run` gave its identifier. The newest that finished when left out.")
+            .opt("file", TEXT, "A saved traffic file, HAR 1.2, as its path from the project folder inside its `inputs` folder, such as `inputs/example.har`. Read only, reduced to structure as a capture is, and only requests to the target's own surface are kept. Not given with `scout`.")
+            .opt("wait_seconds", FieldType::Int { min: 0, max: 600 }, "With `file`: how long to wait for each run to end before returning.")
+            .long_running()
             .example(r#"{"target": "example"}"#)
             .done(),
         act("spec.import", "A new scout of a target, handed a description the system publishes about itself as a file of the project's `inputs` folder: exactly `scout.run` with `files` naming it `description`. Drafts by rule; never writes to the system.", BUILDER, Build, "4", Observe)
