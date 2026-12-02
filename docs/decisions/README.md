@@ -517,3 +517,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0525 | [`endpoints.infer` drafts again from stored recordings, and a saved traffic file is one](0525-endpoints-infer-drafts-again-from-stored-recordings-and-a-saved-traffic-file-is-one.md) | Accepted |
 | 0526 | [Supply-chain and project hygiene: Scorecard, SBOM, MSRV, OWASP mapping](0526-supply-chain-and-project-hygiene-scorecard-sbom-msrv-owasp-mapping.md) | Accepted |
 | 0527 | [The agent packages start the server with uvx, from PyPI](0527-the-agent-packages-start-the-server-with-uvx-from-pypi.md) | Accepted |
+| 0528 | [Cloud sessions get the server from the repository's `.mcp.json`](0528-cloud-sessions-get-the-server-from-the-repositorys-mcp-json.md) | Accepted |

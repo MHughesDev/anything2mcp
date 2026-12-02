@@ -12,6 +12,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Added
 
+- A Claude Code cloud session on this repository gets the `anything2mcp` server at start, through the repository's `.mcp.json` and `agent/cloud/start.sh`: it can wrap a system, scout it, and try and ready reads; publishing still waits for a person on their own machine ([decision 0528](docs/decisions/0528-cloud-sessions-get-the-server-from-the-repositorys-mcp-json.md)).
 - MCP tool lists carry each tool's `outputSchema`, and a call's structured content fits it; tool annotations follow MCP's meaning: a published write is destructive and every published tool is open-world, and a published tool's `_meta` carries its effect class and hazard ([decision 0523](docs/decisions/0523-a-tool-list-carries-each-tools-output-schema-and-hints-true-in-mcps-sense.md)).
 - Over MCP 2026-07-28, a client listening with `toolsListChanged` is told when its tool list changes ([decision 0524](docs/decisions/0524-a-listener-is-told-that-its-tool-list-changed-and-only-the-stateless-revision-declares-it.md)).
 - `endpoints infer` lists the endpoints a capture recorded and drafts them again, held; `--file inputs/<x>.har` scouts a saved HAR 1.2 traffic file by structure only, without contacting the system ([decision 0525](docs/decisions/0525-endpoints-infer-drafts-again-from-stored-recordings-and-a-saved-traffic-file-is-one.md)).
