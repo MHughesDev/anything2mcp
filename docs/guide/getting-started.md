@@ -6,11 +6,12 @@ This takes about ten minutes. You install Anything2MCP, connect it to your agent
 
 ```sh
 pip install anything2mcp        # or run it without installing: uvx anything2mcp
+# with Rust, from version 0.1.1: cargo install anything2mcp
 anything2mcp --version
 anything2mcp doctor             # says what this machine lacks, and how to fix it
 ```
 
-`pip` delivers the single program, `anything2mcp` (also `a2m`), for Windows, macOS, and Linux; the npm packages of the same program are not published yet. Building from source is described in the [README](../../README.md#try-it-from-source).
+`pip` delivers the single program, `anything2mcp` (also `a2m`), for Windows, macOS, and Linux; the npm packages of the same program are not published yet. From version 0.1.1, `cargo install anything2mcp` builds the same program from crates.io, and `cargo binstall anything2mcp --bin anything2mcp` takes it prebuilt from the release page. Building from source is described in the [README](../../README.md#try-it-from-source).
 
 On Linux without a desktop key store, Anything2MCP keeps its vault under a passphrase: set `A2M_VAULT_PASSPHRASE` (16 characters or more) in the shell before the first command. On Windows and macOS the system's own key store is used, and nothing needs setting.
 

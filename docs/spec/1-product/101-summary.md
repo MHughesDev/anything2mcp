@@ -36,7 +36,7 @@ Every design decision is weighed against four qualities, in this order when they
 
 ## How it is built
 
-The core is written in **Rust** and shipped as **one binary**, installed through **pip or npm**; each route delivers the same binary. It is not published to crates.io ([decision 0242](../../decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md)) ([section 605](../6-running-it/605-packaging-and-release.md)). Other languages are used where they fit better: TypeScript for the web pages, Python and TypeScript for the SDKs, shell scripts for the installers, and any language for plug-ins.
+The core is written in **Rust** and shipped as **one binary**, installed through **pip or npm**, or from version 0.1.1 built from **crates.io** with `cargo install` ([decision 0529](../../decisions/0529-the-program-is-published-to-crates-io-as-29-crates.md)); each route delivers the same program ([section 605](../6-running-it/605-packaging-and-release.md)). Other languages are used where they fit better: TypeScript for the web pages, Python and TypeScript for the SDKs, shell scripts for the installers, and any language for plug-ins.
 
 It is a neutral **kernel** and a set of **packs**. The kernel does what is the same for every kind of system: the engine loop, the ledger, policy, sessions, the compiler, and the front doors. Each pack knows one kind of system and reaches the kernel only through one provider contract ([section 202](../2-kernel/202-kernel-and-packs.md), [section 203](../2-kernel/203-the-provider-contract.md)).
 

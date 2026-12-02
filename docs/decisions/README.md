@@ -239,7 +239,7 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0239 | [Whether a person may replace how the product names itself to a system](0239-whether-a-person-may-replace-how-the-product-names-itself-to-a-system.md) | Accepted (owner decision, by 0242) |
 | 0219 | [Shadow bindings reach the product, and what a first run by hand found is mended](0219-shadow-bindings-reach-the-product-and-the-first-hour-is-mended.md) | Accepted (design decision) |
 | 0221 | [The repository is cleaned, and its names say what each thing holds](0221-the-repository-is-cleaned-and-its-names-say-what-each-thing-holds.md) | Accepted (design decision) |
-| 0242 | [The owner takes the recommended answer to every open question](0242-the-owner-takes-the-recommended-answer-to-every-open-question.md) | Accepted (owner decision) |
+| 0242 | [The owner takes the recommended answer to every open question](0242-the-owner-takes-the-recommended-answer-to-every-open-question.md) | Accepted (owner decision); point 16 superseded by 0529 |
 | 0240 | [One typed reading of where an address is, and one question of a plain link](0240-one-typed-reading-of-where-an-address-is-and-one-question-of-a-plain-link.md) | Accepted (design decision) |
 | 0243 | [The machine reads its own network state, and sends nothing](0243-the-machine-reads-its-own-network-state-and-sends-nothing.md) | Accepted (design decision) |
 | 0247 | [A watch keeps only digests, and its due times come from the store's clock](0247-a-watch-keeps-only-digests-and-its-due-times-come-from-the-stores-clock.md) | Accepted (design decision) |
@@ -518,3 +518,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0526 | [Supply-chain and project hygiene: Scorecard, SBOM, MSRV, OWASP mapping](0526-supply-chain-and-project-hygiene-scorecard-sbom-msrv-owasp-mapping.md) | Accepted |
 | 0527 | [The agent packages start the server with uvx, from PyPI](0527-the-agent-packages-start-the-server-with-uvx-from-pypi.md) | Accepted |
 | 0528 | [Cloud sessions get the server from the repository's `.mcp.json`](0528-cloud-sessions-get-the-server-from-the-repositorys-mcp-json.md) | Accepted |
+| 0529 | [The program is published to crates.io as 29 crates](0529-the-program-is-published-to-crates-io-as-29-crates.md) | Accepted (point 1 an owner decision) |
