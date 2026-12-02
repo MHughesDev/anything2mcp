@@ -9,6 +9,8 @@ Usage, from the repository root:
 Decision 0508, point 7: the workspace's `version` in `Cargo.toml` is the one version. This check fails
 when any of these differs from it:
 
+- the version each of the workspace's own crates is named by in `[workspace.dependencies]` of
+  `Cargo.toml`, which is the version a crate published to crates.io names the others by (decision 0529);
 - the pip package's `project.version` in `bindings/python/pyproject.toml`;
 - the npm launcher's `version` in `bindings/npm/anything2mcp/package.json`, and the version of each of its
   optional dependencies, the platform packages;
@@ -78,6 +80,13 @@ def carried(root):
             faults.append(str(e))
         except (KeyError, TypeError, tomllib.TOMLDecodeError) as e:
             faults.append(f"{what}: cannot read its version: {e!r}")
+
+    def workspace_crates():
+        shared = tomllib.loads(read(root, CARGO))["workspace"].get("dependencies") or {}
+        return [(f"{CARGO} `[workspace.dependencies]` `{name}`", spec.get("version"))
+                for name, spec in shared.items()
+                if isinstance(spec, dict) and str(spec.get("path", "")).startswith("crates/")]
+    take(CARGO, workspace_crates)
 
     take(PYPROJECT, lambda: [(f"{PYPROJECT} `project.version`",
                               tomllib.loads(read(root, PYPROJECT))["project"]["version"])])

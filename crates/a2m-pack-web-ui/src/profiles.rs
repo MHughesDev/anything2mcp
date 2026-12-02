@@ -4,9 +4,10 @@
 //! is ready, which locators to trust and in what order, which identifiers a
 //! locator may not be built on, how a value is committed, whether frames are
 //! declared or found, how often the family changes, and how far a write is
-//! allowed to go. The files are in `profiles/` at the root of the repository,
-//! are validated here, and are embedded in the program: adding one changes
-//! no code but the list below, and a test holds the list to the folder.
+//! allowed to go. The files are in this crate's `profiles/` folder, so that
+//! they travel with it when it is published (decision 0529), are validated
+//! here, and are embedded in the program: adding one changes no code but the
+//! list below, and a test holds the list to the folder.
 //!
 //! Detecting a family, which uses the `detect` rules and a page, is the
 //! probe's. Applying a profile to a surface is this crate's: the identifier
@@ -26,16 +27,16 @@ use regex::Regex;
 const FILES: &[(&str, &str)] = &[
     (
         "controlled_inputs",
-        include_str!("../../../profiles/controlled_inputs.yaml"),
+        include_str!("../profiles/controlled_inputs.yaml"),
     ),
-    ("plain", include_str!("../../../profiles/plain.yaml")),
+    ("plain", include_str!("../profiles/plain.yaml")),
     (
         "server_postback_forms",
-        include_str!("../../../profiles/server_postback_forms.yaml"),
+        include_str!("../profiles/server_postback_forms.yaml"),
     ),
     (
         "virtualized_grid",
-        include_str!("../../../profiles/virtualized_grid.yaml"),
+        include_str!("../profiles/virtualized_grid.yaml"),
     ),
 ];
 
@@ -354,10 +355,7 @@ mod tests {
     /// folder, and each of them fits the schema.
     #[test]
     fn every_profile_of_the_folder_is_embedded_and_fits() {
-        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join("..")
-            .join("profiles");
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("profiles");
         let mut found: Vec<String> = std::fs::read_dir(&folder)
             .unwrap()
             .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())

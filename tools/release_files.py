@@ -10,6 +10,8 @@ Usage, from the repository root:
     python3 tools/release_files.py notes V              # print the changelog's section for V
     python3 tools/release_files.py workflow             # exit 1 unless release.yml builds and gates every piece
     python3 tools/release_files.py ci RUNS.json SHA     # exit 1 unless CI passed on SHA, from GitHub's list of runs
+    python3 tools/release_files.py crates [--order]     # exit 1 unless the crates for crates.io are the right ones;
+                                                        # --order prints them in the order they are published
     ... --root DIR                                      # work on another copy of the repository
 
 `archive` makes the standalone archive of one target from the binary taken out of that target's wheel,
@@ -31,8 +33,17 @@ same binary in its wheel, its npm package, and its archive.
 matrix leaves out a target or adds one, when the pull-request paths leave out a file the release is
 built from, or when any job that may write anywhere (a registry, the release page, an attestation) is
 not one of the publish jobs, gated on `decide` saying to publish and run in a GitHub environment, after
-every file of the release has been built and checked, or when the `decide` job does not ask GitHub, with
+every file of the release has been built and checked and every crate packaged and built from its
+package, or when the `decide` job does not ask GitHub, with
 `actions: read` held by that job alone, whether CI passed on the commit, after deciding to publish.
+
+`crates` holds the crates published to crates.io (decision 0529) to the program's own: those whose
+manifest says `publish = true` must be exactly the `anything2mcp` crate and the workspace's crates it is
+built from (normal and build dependencies, on every target); each must have a description, name the
+others through `[workspace.dependencies]`, where each has its path and a version, and include no file
+from outside its own folder in its built code, since a published crate holds that folder alone. With
+`--order` it prints them one a line, each after every crate it is built from, which is the order the
+release workflow publishes them in.
 
 `ci` reads the list of runs GitHub gives for `GET /repos/OWNER/REPO/actions/workflows/ci.yml/runs` with
 `head_sha=SHA` and `branch=main`, and passes only when the newest run on `main` of that very commit,
@@ -48,6 +59,7 @@ import shutil
 import sys
 import tarfile
 import time
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -73,12 +85,15 @@ TARGETS = {
 WORKFLOW = ".github/workflows/release.yml"
 # Every job of the release; a missing one is a fault.
 JOBS = ("decide", "wheels", "source", "pip-package", "npm-platform", "npm-launcher", "npm-package",
-        "bill-of-materials", "archives", "release-files", "publish-release", "publish-pypi", "publish-npm")
+        "bill-of-materials", "archives", "crates-package", "release-files", "publish-release", "publish-pypi",
+        "publish-npm", "publish-crates")
 # The only jobs that may write outside the run, and what each must wait for besides `decide`.
 PUBLISH = {
-    "publish-release": {"release-files"},
+    "publish-release": {"release-files", "crates-package"},
     "publish-pypi": {"pip-package", "publish-release"},
     "publish-npm": {"npm-package", "publish-release"},
+    # After PyPI, so that a crate is never the first place a version appears (decision 0529).
+    "publish-crates": {"crates-package", "publish-release", "publish-pypi"},
 }
 GATE = "needs.decide.outputs.publish == 'true'"
 # What the release is built from; a pull request that changes one runs the workflow.
@@ -91,6 +106,9 @@ CI_STEP = ("actions/workflows/ci.yml/runs", 'head_sha="$GITHUB_SHA"', "-f branch
 CI_STEP_ENV = {"GH_TOKEN": "${{ github.token }}", "PUBLISH": "${{ steps.decide.outputs.publish }}"}
 # The runs of CI that test the commit itself: on main, started by a push or by hand (decision 0372).
 CI_EVENTS = ("push", "workflow_dispatch")
+# The crates published to crates.io are under this folder (decision 0529).
+CRATES = "crates"
+INCLUDE = re.compile(r'include_(?:str|bytes)!\(\s*"([^"]+)"\s*\)')
 DEFAULT_MTIME = 315532800  # 1980-01-01, the earliest a zip can date a member
 
 
@@ -489,6 +507,109 @@ def ci_verdict(runs, sha):
 # ---- main -----------------------------------------------------------------------------------------
 
 
+# ---- crates ---------------------------------------------------------------------------------------
+
+
+def read_toml(path):
+    with open(path, "rb") as handle:
+        return tomllib.load(handle)
+
+
+def workspace_crates(root):
+    """{name: (folder, manifest)} of every crate under `crates/`."""
+    found = {}
+    for manifest in sorted((root / CRATES).glob("*/Cargo.toml")):
+        data = read_toml(manifest)
+        found[data["package"]["name"]] = (manifest.parent, data)
+    return found
+
+
+def built_from(manifest, names):
+    """{name: spec} of the workspace's crates a crate is built from: its normal and build dependencies,
+    on every target. Dev-dependencies are left out, as `cargo package` leaves them out."""
+    tables = [manifest.get("dependencies") or {}, manifest.get("build-dependencies") or {}]
+    for target in (manifest.get("target") or {}).values():
+        tables += [target.get("dependencies") or {}, target.get("build-dependencies") or {}]
+    return {name: spec for table in tables for name, spec in table.items() if name in names}
+
+
+def test_only(path, folder):
+    """Whether a source file is compiled only for tests: under `tests/`, `benches/`, or `examples/`, or
+    in a `tests` folder of `src/`."""
+    parts = path.relative_to(folder).parts
+    return parts[0] in ("tests", "benches", "examples") or "tests" in parts[1:-1]
+
+
+def escaping_includes(root, folder):
+    """Each `include_str!` or `include_bytes!` in a crate's built code that names a file outside the
+    crate's folder, or no file: a published crate holds its own folder only, so a build from it would
+    fail. Code after a file's first `#[cfg(test)]` is taken to be its tests, and is not read."""
+    found = []
+    for path in sorted(folder.rglob("*.rs")):
+        if test_only(path, folder):
+            continue
+        text = path.read_text(encoding="utf-8").split("#[cfg(test)]", 1)[0]
+        for m in INCLUDE.finditer(text):
+            target = (path.parent / m.group(1)).resolve()
+            if not target.is_relative_to(folder.resolve()) or not target.is_file():
+                found.append(f"{path.relative_to(root).as_posix()} includes `{m.group(1)}`, which is not a "
+                             "file of its own crate, so the published crate does not build")
+    return found
+
+
+def crate_problems(root):
+    """The crates published to crates.io in the order they must be published, and every fault.
+
+    The published crates are those whose manifest says `publish = true`, and they must be exactly the
+    program's crate and the workspace's crates it is built from (decision 0529). Each names the others
+    through `[workspace.dependencies]`, where each has its path and a version; each has a description;
+    and no built code of one includes a file from outside its folder."""
+    problems = []
+    try:
+        workspace = read_toml(root / "Cargo.toml")["workspace"]
+        crates = workspace_crates(root)
+    except (OSError, KeyError, TypeError, tomllib.TOMLDecodeError) as error:
+        return [], [f"the workspace's manifests do not read: {error!r}"]
+    if PROGRAM not in crates:
+        return [], [f"there is no crate `{PROGRAM}`"]
+    shared = workspace.get("dependencies") or {}
+    published = {n for n, (_, m) in crates.items() if m["package"].get("publish") is True}
+    reached, todo = set(), [PROGRAM]
+    while todo:
+        name = todo.pop()
+        if name not in reached:
+            reached.add(name)
+            todo.extend(built_from(crates[name][1], crates))
+    for name in sorted(reached - published):
+        problems.append(f"`{name}` is built into the program and does not say `publish = true`")
+    for name in sorted(published - reached):
+        problems.append(f"`{name}` says `publish = true` and the program is not built from it")
+    for name in sorted(reached):
+        folder, manifest = crates[name]
+        if not manifest["package"].get("description"):
+            problems.append(f"`{name}` has no description, which crates.io requires")
+        for dep, spec in sorted(built_from(manifest, crates).items()):
+            entry = shared.get(dep)
+            if not (isinstance(spec, dict) and spec.get("workspace") is True):
+                problems.append(f"`{name}` names `{dep}` other than through `[workspace.dependencies]`")
+            elif not (isinstance(entry, dict) and entry.get("path") == f"{CRATES}/{dep}" and entry.get("version")):
+                problems.append(f"`[workspace.dependencies]` does not give `{dep}` its path and a version")
+        problems.extend(escaping_includes(root, folder))
+    # Each crate after every crate it is built from; of those free at once, by name.
+    order, left = [], {n: set(built_from(crates[n][1], crates)) & reached for n in reached}
+    while left:
+        ready = sorted(n for n, deps in left.items() if not deps)
+        if not ready:
+            problems.append(f"the crates {sorted(left)} are built from one another in a cycle")
+            break
+        for name in ready:
+            order.append(name)
+            del left[name]
+        for deps in left.values():
+            deps.difference_update(ready)
+    return order, problems
+
+
 def option(argv, flag, default=None):
     return argv[argv.index(flag) + 1] if flag in argv else default
 
@@ -528,6 +649,11 @@ def main(argv):
         return 0 if passed else 1
     elif command == "workflow":
         faults = workflow_problems(root)
+    elif command == "crates":
+        order, faults = crate_problems(root)
+        if "--order" in argv and not faults:
+            print("\n".join(order))
+            return 0
     else:
         print(__doc__.strip().split("\n\n")[1])
         return 2

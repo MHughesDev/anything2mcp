@@ -6,11 +6,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish.workspace = true
+publish = true
 
 [dependencies]
-a2m-core = { path = "../a2m-core" }
-a2m-expr = { path = "../a2m-expr" }
+a2m-core.workspace = true
+a2m-expr.workspace = true
 saphyr-parser.workspace = true
 serde.workspace = true
 serde_json.workspace = true

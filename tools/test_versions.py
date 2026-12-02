@@ -53,6 +53,14 @@ class Versions(unittest.TestCase):
         file.write_text(file.read_text(encoding="utf-8").replace('version = "', 'version = "9.', 1), encoding="utf-8")
         self.assert_fails(v.PYPROJECT, "every package carries the same version")
 
+    def test_a_workspace_crate_named_by_another_version_fails(self):
+        file = self.root / v.CARGO
+        text = file.read_text(encoding="utf-8")
+        held = 'a2m-core = { path = "crates/a2m-core", version = "'
+        self.assertIn(held, text)
+        file.write_text(text.replace(held, held + "9.", 1), encoding="utf-8")
+        self.assert_fails("`[workspace.dependencies]` `a2m-core` is 9.")
+
     def test_the_npm_launcher_or_a_platform_dependency_on_another_version_fails(self):
         self.edit_json(v.LAUNCHER, lambda p: p.update(version="9.9.9"))
         self.assert_fails(f"{v.LAUNCHER} `version` is 9.9.9")

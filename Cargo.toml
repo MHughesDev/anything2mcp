@@ -28,11 +28,49 @@ edition = "2024"
 rust-version = "1.100.0"
 license = "MIT"
 repository = "https://github.com/MHughesDev/anything2mcp"
+# A crate is not published unless it says so. The program and the 28 kernel and
+# pack crates it is built from say `publish = true` (decision 0529); the test
+# stands, the benchmarks, and the tools keep this.
 publish = false
 
 # Outside crates, each verified before it was added; docs/research/09 has the
 # table. Versions live here and nowhere else.
 [workspace.dependencies]
+# The workspace's own crates that the program is built from, each declared
+# once with its path and the version it is published under on crates.io
+# (decision 0529), so that a published crate names the others by version.
+# The version is the workspace's, and tools/versions.py holds each to it.
+# Their dev-dependencies name the others by path alone, which `cargo package`
+# leaves out of a published crate.
+a2m-actions = { path = "crates/a2m-actions", version = "0.1.0" }
+a2m-api = { path = "crates/a2m-api", version = "0.1.0" }
+a2m-auth = { path = "crates/a2m-auth", version = "0.1.0" }
+a2m-core = { path = "crates/a2m-core", version = "0.1.0" }
+a2m-engine = { path = "crates/a2m-engine", version = "0.1.0" }
+a2m-expr = { path = "crates/a2m-expr", version = "0.1.0" }
+a2m-files = { path = "crates/a2m-files", version = "0.1.0" }
+a2m-ledger = { path = "crates/a2m-ledger", version = "0.1.0" }
+a2m-local = { path = "crates/a2m-local", version = "0.1.0" }
+a2m-logs = { path = "crates/a2m-logs", version = "0.1.0" }
+a2m-mcp = { path = "crates/a2m-mcp", version = "0.1.0" }
+a2m-netstate = { path = "crates/a2m-netstate", version = "0.1.0" }
+a2m-pack-command = { path = "crates/a2m-pack-command", version = "0.1.0" }
+a2m-pack-data = { path = "crates/a2m-pack-data", version = "0.1.0" }
+a2m-pack-desktop = { path = "crates/a2m-pack-desktop", version = "0.1.0" }
+a2m-pack-device = { path = "crates/a2m-pack-device", version = "0.1.0" }
+a2m-pack-file = { path = "crates/a2m-pack-file", version = "0.1.0" }
+a2m-pack-http = { path = "crates/a2m-pack-http", version = "0.1.0" }
+a2m-pack-mcp = { path = "crates/a2m-pack-mcp", version = "0.1.0" }
+a2m-pack-stream = { path = "crates/a2m-pack-stream", version = "0.1.0" }
+a2m-pack-web-browser = { path = "crates/a2m-pack-web-browser", version = "0.1.0" }
+a2m-pack-web-probe = { path = "crates/a2m-pack-web-probe", version = "0.1.0" }
+a2m-pack-web-ui = { path = "crates/a2m-pack-web-ui", version = "0.1.0" }
+a2m-policy = { path = "crates/a2m-policy", version = "0.1.0" }
+a2m-provider = { path = "crates/a2m-provider", version = "0.1.0" }
+a2m-sched = { path = "crates/a2m-sched", version = "0.1.0" }
+a2m-sources = { path = "crates/a2m-sources", version = "0.1.0" }
+a2m-vault = { path = "crates/a2m-vault", version = "0.1.0" }
+
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
 # One SQLite for the whole workspace: the store, the data pack, and the test
 # stands all use this crate, because two crates that link SQLite cannot coexist.

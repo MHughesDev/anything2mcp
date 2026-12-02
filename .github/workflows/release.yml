@@ -9,10 +9,13 @@ name: Release
 # publishes in two cases only: a version tag is pushed, or this workflow is
 # started by hand with the version to publish typed in. Then it attests the
 # build provenance of every file and makes the release page, and after that
-# publishes to PyPI and to npm. PyPI's and npm's trusted publishers name this
-# file, so it must stay .github/workflows/release.yml
-# (docs/plan/publishing-setup.md). Each publish job has its own GitHub
-# environment, and no token is stored. Publishing cannot be undone;
+# publishes to PyPI and to npm, and, after PyPI, the 29 crates the program is
+# built from to crates.io (decision 0529), which it has packaged and built
+# from their packages before anything is published. The trusted publishers of
+# PyPI, npm, and crates.io name this file, so it must stay
+# .github/workflows/release.yml (docs/plan/publishing-setup.md). Each publish
+# job has its own GitHub environment, and no token is stored but the one
+# crates.io's first publish needs, held in its environment and then deleted. Publishing cannot be undone;
 # RELEASING.md has the steps, and tools/release_files.py workflow holds this
 # file to the set of jobs and gates it must have.
 
@@ -30,7 +33,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_version:
-        description: "Version to publish to the release page, PyPI, and npm, exactly as in bindings/python/pyproject.toml. Leave empty to build and check without publishing."
+        description: "Version to publish to the release page, PyPI, npm, and crates.io, exactly as in bindings/python/pyproject.toml. Leave empty to build and check without publishing."
         required: false
         default: ""
         type: string
@@ -480,6 +483,32 @@ jobs:
           path: archive/
           if-no-files-found: error
 
+  crates-package:
+    name: Package and build the crates for crates.io
+    needs: decide
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      # Pinned by commit; this is v7.0.1.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Hold the published crates to the program's own (decision 0529)
+        run: python3 tools/release_files.py crates
+      # Packs each crate as crates.io would receive it and builds each from
+      # its packed sources alone, against the others packed beside it, so a
+      # crate that would not build from crates.io stops the release here,
+      # before anything is published anywhere. Nothing is uploaded. Each
+      # crate's build compiles again the crates it is built from, so the build
+      # keeps no debug information, which would fill the runner's disk.
+      - name: Package every published crate and build it from its package
+        env:
+          CARGO_INCREMENTAL: "0"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: cargo publish --workspace --dry-run --locked
+
   release-files:
     name: Gather and check every file of the release
     needs: [decide, pip-package, npm-package, archives, bill-of-materials]
@@ -529,7 +558,7 @@ jobs:
 
   publish-release:
     name: Attest every file and make the release page
-    needs: [decide, release-files]
+    needs: [decide, release-files, crates-package]
     if: needs.decide.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -672,3 +701,97 @@ jobs:
             publish "$file"
           done
           publish npm-dist/anything2mcp-[0-9]*.tgz
+
+  publish-crates:
+    name: Publish to crates.io
+    needs: [decide, crates-package, publish-release, publish-pypi]
+    if: needs.decide.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    # crates.io lets an account publish only a few crates under new names
+    # before it makes it wait between them, so the first publish of the 29
+    # crates waits most of this; a later release adds versions to crates that
+    # exist, and takes minutes.
+    timeout-minutes: 330
+    # This environment is the gate (decision 0484): its required reviewer makes
+    # GitHub ask a person before every publish. Its deployment rule
+    # allows only main and v* tags. The refusals in `decide` are a second barrier.
+    environment: crates-io
+    permissions:
+      # The short-lived credential that crates.io's trusted publishing
+      # exchanges. No token is stored, but for the one publish that makes the
+      # crates, below.
+      id-token: write
+    steps:
+      # Pinned by commit; this is v7.0.1.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      # crates.io trusts a publisher only on a crate that already exists, so
+      # the very first publish, which makes the crates, cannot use it. For that
+      # one run the owner puts an API token in the environment's secret
+      # CARGO_REGISTRY_TOKEN, and deletes it once each crate trusts this
+      # workflow (docs/plan/publishing-setup.md). Only whether it is there is
+      # read here; its value is never printed.
+      - name: Ask whether the environment holds the token of the first publish
+        id: first
+        env:
+          FIRST_PUBLISH_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ -n "$FIRST_PUBLISH_TOKEN" ]; then
+            echo "::warning::The crates-io environment holds CARGO_REGISTRY_TOKEN; it is used instead of trusted publishing. Delete it once every crate trusts this workflow."
+            echo "stored=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "stored=false" >> "$GITHUB_OUTPUT"
+          fi
+      # Pinned by commit; this is v1.0.6. It exchanges this job's OIDC
+      # credential for a crates.io token that lasts thirty minutes, and
+      # revokes it when the job ends.
+      - name: Get a short-lived crates.io token by trusted publishing
+        id: auth
+        if: steps.first.outputs.stored != 'true'
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
+      - name: Publish each crate after those it is built from, skipping any version already there
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['workspace']['package']['version'])")
+          python3 tools/release_files.py crates --order > "$RUNNER_TEMP/crates.txt"
+          while read -r name; do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              --user-agent "anything2mcp-release (+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY)" \
+              "https://crates.io/api/v1/crates/$name/$version")
+            if [ "$status" = 200 ]; then
+              echo "$name $version is already published; skipping it."
+              continue
+            elif [ "$status" != 404 ]; then
+              echo "::error::Could not tell whether $name $version is published (crates.io answered $status)."
+              exit 1
+            fi
+            # Built from its package in crates-package; here it is only sent.
+            # Cargo waits after each until crates.io serves it, so the next
+            # crate finds it. When crates.io says to wait before another new
+            # crate, this waits until the time it names, and sends it again.
+            until cargo publish -p "$name" --locked --no-verify 2> "$RUNNER_TEMP/publish.err"; do
+              cat "$RUNNER_TEMP/publish.err"
+              if ! grep -q '429 Too Many Requests' "$RUNNER_TEMP/publish.err"; then
+                echo "::error::Publishing $name $version failed."
+                exit 1
+              fi
+              after=$(grep -oE 'try again after [^.]+ GMT' "$RUNNER_TEMP/publish.err" | head -n 1 | sed 's/^try again after //' || true)
+              if [ -n "$after" ]; then
+                wait_until=$(date -d "$after" +%s)
+              else
+                # crates.io named no time: its stated rate for new crates is
+                # one every ten minutes.
+                after="ten minutes from now"
+                wait_until=$(( $(date +%s) + 600 ))
+              fi
+              echo "crates.io asks to wait until $after before $name; waiting."
+              while [ "$(date +%s)" -le "$wait_until" ]; do sleep 30; done
+            done
+            cat "$RUNNER_TEMP/publish.err"
+            echo "Published $name $version."
+          done < "$RUNNER_TEMP/crates.txt"
