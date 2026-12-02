@@ -8,7 +8,6 @@ The Cargo workspace is most of the product and not all of it. This page covers e
 | `bindings/python/` | The pip package: the binary and a thin client | Python | Built and checked in CI: one wheel per platform with the binary, and the client. Not published |
 | `bindings/npm/` | The npm package: a launcher, per-platform packages, a thin client | JavaScript, with TypeScript declarations | Built and checked in CI: the launcher, the template of eight platform packages, and the client. Not published |
 | `web/console/` | The admin console, the approval page, the sign-in page | TypeScript | Not started; milestone 9. On one machine, `a2m-local` serves its own approval and sign-in pages |
-| `profiles/` | Platform profiles and detection rules | Data files | Not started; milestone 10 |
 | `plugins/` | The plug-in protocol's examples, and a sample plug-in in another language | Any | Not started; with package F3 |
 | `bench/` | The benchmark harness and the budgets | Rust | The harness and one sample scenario exist; package 0.7 |
 | `spikes/` | Throwaway experiments | Any | Three spikes, `browser-base`, `mcp-server`, and `desktop-base`, kept because research notes 17, 18, and 19 cite their results as evidence. Never part of the product |
@@ -69,9 +68,9 @@ Three small sets of pages, served by [`a2m-api`](crates/a2m-api.md) on a server 
 
 The pages are static files built ahead of time and embedded in the binary. They call the REST interface and nothing else. [Spec section 503](../spec/5-security/503-approval-and-sign-in-surfaces.md) designs the first two.
 
-## Data, not code: `profiles/`
+## Data, not code: the platform profiles
 
-A platform profile says how one family of web interface behaves: how to detect it, how to know a page is ready, which locators to trust. Profiles are data files read by the web pack ([`a2m-pack-web-ui`](crates/a2m-pack-web-ui.md)), validated against a schema at build time, and embedded in the binary. Adding a profile changes no Rust. The schema is in the [technical reference](../spec/3-packs/301-the-web-pack.md#platform-profiles).
+A platform profile says how one family of web interface behaves: how to detect it, how to know a page is ready, which locators to trust. Profiles are data files in `crates/a2m-pack-web-ui/profiles/`, read by the web pack ([`a2m-pack-web-ui`](crates/a2m-pack-web-ui.md)), held to a schema by a test, and embedded in the binary. They sit in the crate that embeds them because a crate published to crates.io carries only its own folder ([decision 0529](../decisions/0529-the-program-is-published-to-crates-io-as-29-crates.md)); they were at the repository's root before. Adding a profile changes no Rust. The schema is in the [technical reference](../spec/3-packs/301-the-web-pack.md#platform-profiles).
 
 ## Plug-ins: `plugins/`
 

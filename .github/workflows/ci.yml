@@ -395,6 +395,11 @@ jobs:
       # release; this fails when one is missing (package 5.5).
       - name: Hold the release workflow to every file of a release and its gates
         run: python3 tools/release_files.py workflow
+      # The crates published to crates.io are the program's and those it is
+      # built from, each named by version and holding every file it includes
+      # (decision 0529); the release workflow builds each from its package.
+      - name: Hold the crates published to crates.io to the program's own
+        run: python3 tools/release_files.py crates
       - name: Prove the release check fails on each kind of fault in a release
         run: python3 tools/test_release_files.py
       - name: Prove the notices check fails on a stale notices file

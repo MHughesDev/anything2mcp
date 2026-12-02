@@ -6,13 +6,13 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish.workspace = true
+publish = true
 
 # The dependency list is closed: a test reads this file and refuses any other
 # entry, because nothing here may be able to reach another machine
 # (decision 0243).
 [dependencies]
-a2m-core = { path = "../a2m-core" }
+a2m-core.workspace = true
 serde.workspace = true
 
 # Linux: the route-netlink socket, which speaks only to this machine's kernel.

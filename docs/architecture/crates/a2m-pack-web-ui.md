@@ -20,7 +20,7 @@ Built so far: the `ui` driver for reads and verified writes, with every read in 
 - The drivers for `ui`, `page_http`, and `site_tools`, one `Driver` each, sharing one `Browsers`.
 - Turning a compiled screen into queries and waits for the base: locator order, fingerprints, frame paths, variants.
 - The widget drivers: how each control is set, escalated, and read back.
-- Applying platform profiles: locator priority, rejected identifier patterns, input commit, frame mode, and the support tier's limit on writes. The profiles themselves are data in `a2m-pack-web-browser`, because the probe needs their detection rules too.
+- Applying platform profiles: locator priority, rejected identifier patterns, input commit, frame mode, and the support tier's limit on writes. The profiles themselves are data files in this crate's `profiles/` folder, embedded in the program ([decision 0529](../../decisions/0529-the-program-is-published-to-crates-io-as-29-crates.md)); the probe needs their detection rules too.
 - Rules that recognize, in a page or a response, an edge block, a sign-in page, or an expiry signal. It reports them; it acts on none.
 - The auth providers that need a browser: `form_login`, and `window_login`, `sso_oidc`, and `sso_saml`, in which the person signs in themself in a window of the engine's own browser (all built).
 - The `screens/` schema for web surfaces, the binding fields of its modes, its lowerings, lint rules, and drafting rules.

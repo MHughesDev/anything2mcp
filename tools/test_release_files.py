@@ -243,6 +243,12 @@ class Workflow(unittest.TestCase):
                                                  "needs: [decide, pip-package]"))
         self.assertIn("`publish-pypi` does not wait for `publish-release`", problems)
 
+    def test_a_crates_publish_that_does_not_wait_for_pypi_or_the_packaged_crates_fails(self):
+        problems = self.copy(lambda t: t.replace("needs: [decide, crates-package, publish-release, publish-pypi]",
+                                                 "needs: [decide, publish-release]"))
+        self.assertIn("`publish-crates` does not wait for `publish-pypi`", problems)
+        self.assertIn("`publish-crates` does not wait for `crates-package`", problems)
+
     def test_a_job_that_may_write_and_is_not_a_publish_job_fails(self):
         problems = self.copy(lambda t: t.replace(
             "    name: Gather and check every file of the release\n",
@@ -275,6 +281,71 @@ class Workflow(unittest.TestCase):
             "    name: Gather and check every file of the release\n",
             "    name: Gather and check every file of the release\n    permissions:\n      actions: read\n"))
         self.assertIn("`release-files` holds `actions`, which only `decide` may hold", problems)
+
+
+class Crates(unittest.TestCase):
+    """The crates published to crates.io: the program's and those it is built from, in order (decision 0529)."""
+
+    def workspace(self, crates, shared=None):
+        """A stand-in workspace: {name: (manifest text after [package], {relative file: text})}."""
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        if shared is None:
+            shared = "".join(f'{n} = {{ path = "crates/{n}", version = "0.0.1" }}\n' for n in crates if n != rf.PROGRAM)
+        (root / "Cargo.toml").write_text(f'[workspace]\nmembers = ["crates/*"]\n[workspace.dependencies]\n{shared}')
+        for name, (rest, files) in crates.items():
+            folder = root / "crates" / name
+            (folder / "src").mkdir(parents=True)
+            (folder / "Cargo.toml").write_text(f'[package]\nname = "{name}"\ndescription = "d"\n{rest}')
+            for relative, text in files.items():
+                (folder / relative).parent.mkdir(parents=True, exist_ok=True)
+                (folder / relative).write_text(text)
+        return root
+
+    def plain(self, **overrides):
+        crates = {
+            rf.PROGRAM: ('publish = true\n[dependencies]\nb.workspace = true\n'
+                         '[dev-dependencies]\nstand = { path = "../stand" }\n', {}),
+            "b": ('publish = true\n[target.\'cfg(unix)\'.dependencies]\na = { workspace = true, optional = true }\n', {}),
+            "a": ("publish = true\n", {"src/lib.rs": 'const X: &str = include_str!("../data/x.txt");\n',
+                                       "data/x.txt": "x"}),
+            "stand": ("publish = false\n", {}),
+        }
+        crates.update(overrides)
+        return crates
+
+    def test_the_tree_passes_and_publishes_the_program_last(self):
+        order, problems = rf.crate_problems(REPO)
+        self.assertEqual(problems, [])
+        self.assertEqual(order[-1], rf.PROGRAM)
+        self.assertEqual(order[0], "a2m-core")
+
+    def test_a_workspace_publishes_each_crate_after_those_it_is_built_from(self):
+        order, problems = rf.crate_problems(self.workspace(self.plain()))
+        self.assertEqual(problems, [])
+        self.assertEqual(order, ["a", "b", rf.PROGRAM])
+
+    def test_a_crate_built_in_and_not_published_or_published_and_not_built_in_fails(self):
+        _, problems = rf.crate_problems(self.workspace(self.plain(a=("", {}), stand=("publish = true\n", {}))))
+        self.assertIn("`a` is built into the program and does not say `publish = true`", problems)
+        self.assertIn("`stand` says `publish = true` and the program is not built from it", problems)
+
+    def test_a_crate_named_by_path_alone_or_shared_without_a_version_fails(self):
+        crates = self.plain(b=("publish = true\n[dependencies]\na = { path = \"../a\" }\n", {}))
+        _, problems = rf.crate_problems(self.workspace(crates))
+        self.assertIn("`b` names `a` other than through `[workspace.dependencies]`", problems)
+        _, problems = rf.crate_problems(self.workspace(self.plain(), shared='a = { path = "crates/a" }\n'
+                                                       'b = { path = "crates/b", version = "0.0.1" }\n'))
+        self.assertIn("`[workspace.dependencies]` does not give `a` its path and a version", problems)
+
+    def test_built_code_that_includes_a_file_outside_its_crate_fails_and_test_code_does_not(self):
+        outside = 'const X: &str = include_str!("../../b/Cargo.toml");\n'
+        _, problems = rf.crate_problems(self.workspace(self.plain(a=("publish = true\n", {"src/lib.rs": outside}))))
+        self.assertTrue(any("crates/a/src/lib.rs includes `../../b/Cargo.toml`" in p for p in problems), problems)
+        tests_only = ("pub fn f() {}\n#[cfg(test)]\nmod tests {\n" + outside + "}\n")
+        _, problems = rf.crate_problems(self.workspace(self.plain(a=("publish = true\n", {
+            "src/lib.rs": tests_only, "src/tests/more.rs": outside, "tests/it.rs": outside}))))
+        self.assertEqual(problems, [])
 
 
 SHA = "a" * 40
