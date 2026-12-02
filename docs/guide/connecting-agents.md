@@ -36,6 +36,12 @@ Most clients take a block of this shape; use full paths:
 
 `A2M_HOME` is optional; it places the engine's own folder somewhere other than the default for your user.
 
+## In a cloud agent's container
+
+An agent that runs in a cloud container, such as a Claude Code cloud session on this repository, gets the server from the repository's `.mcp.json`, which the session reads when it starts. It runs `agent/cloud/start.sh`, which, in a cloud container only, makes a project in `~/a2m-cloud`, a vault passphrase of that container's own, and starts `uvx anything2mcp stdio --toolset agent`. Use an environment whose setup script fetches the package ahead of time (`uvx --quiet anything2mcp --version`), so the server starts at once ([decision 0528](../decisions/0528-cloud-sessions-get-the-server-from-the-repositorys-mcp-json.md)).
+
+There, the agent wraps a system, drafts and tries reads, and makes them ready. Nothing can be published or written: a container has no person at a prompt, so the answer is `needs_person`, by design. It reaches only what the container's network allows, not your own machine. On your own machine, `connect` is the way; the launcher does nothing there.
+
 ## Choosing a toolset
 
 | Toolset | Give it to an agent that should |
