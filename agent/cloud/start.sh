@@ -13,7 +13,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
 fi
 export PATH="$HOME/.local/bin:$PATH"
 umask 077
-base="$HOME/.a2m-cloud"
+base="$HOME/a2m-cloud"
 mkdir -p "$base/project"
 if [ ! -s "$base/passphrase" ]; then
   head -c 24 /dev/urandom | base64 | tr -d '/+=\n' > "$base/passphrase"
