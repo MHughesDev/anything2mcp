@@ -3,6 +3,8 @@
 **Give your AI agent tools for the software you already use.**
 
 [![CI](https://github.com/MHughesDev/anything2mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/MHughesDev/anything2mcp/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/anything2mcp?label=PyPI)](https://pypi.org/project/anything2mcp/)
+[![npm](https://img.shields.io/npm/v/anything2mcp?label=npm)](https://www.npmjs.com/package/anything2mcp)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Anything2MCP is an MCP server that gives your AI agent the tools to build MCP tools over the software and systems you already have access to: web applications, HTTP APIs, command-line programs, databases, files, and other MCP servers. It works from your side, through what you can already see and do in that software, so its maker does not have to build anything. Your agent explores the system and drafts the tools; Anything2MCP tests them, serves them to any MCP client, and runs them the same way every time. Nothing goes live, and nothing changes your data, until you approve it.
