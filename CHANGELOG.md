@@ -12,6 +12,8 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Added
 
+- The server can be listed in the official MCP Registry as `io.github.MHughesDev/anything2mcp`: the entry is `server.json`, and the pip package's page names it ([decision 0531](docs/decisions/0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md)).
+- The README opens with a short demonstration against the built-in test application, a three-line install, and answers to the questions people ask first.
 - From this version the program is on crates.io: `cargo install anything2mcp` builds it with every pack, and `cargo binstall anything2mcp --bin anything2mcp` takes the prebuilt program from the release page. The release publishes the 29 crates it is built from, `anything2mcp` and 28 `a2m-*` crates. On Windows, a program built by `cargo install` links the C runtime dynamically, unlike the one in the wheel, the npm package, and the archive ([decision 0529](docs/decisions/0529-the-program-is-published-to-crates-io-as-29-crates.md)).
 - A Claude Code cloud session on this repository gets the `anything2mcp` server at start, through the repository's `.mcp.json` and `agent/cloud/start.sh`: it can wrap a system, scout it, and try and ready reads; publishing still waits for a person on their own machine ([decision 0528](docs/decisions/0528-cloud-sessions-get-the-server-from-the-repositorys-mcp-json.md)).
 - MCP tool lists carry each tool's `outputSchema`, and a call's structured content fits it; tool annotations follow MCP's meaning: a published write is destructive and every published tool is open-world, and a published tool's `_meta` carries its effect class and hazard ([decision 0523](docs/decisions/0523-a-tool-list-carries-each-tools-output-schema-and-hints-true-in-mcps-sense.md)).
@@ -22,6 +24,8 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Fixed
 
+- The page after a person carries out an act, such as a publish, lists what the act gave by name (the version, the tools, whether it is current) instead of showing raw JSON cut off part way; a deeper structure, such as a publish's gate evidence, is named by its size ([decision 0530](docs/decisions/0530-the-page-after-an-act-lists-what-it-gave.md)).
+- On Windows, the approval and act pages say that the Windows Hello prompt can open behind other windows, and that it is then on the taskbar as Windows Security (decision 0530).
 - A release's notes fit GitHub's limit: a changelog section too long for a release page is cut to its opening with a link to the whole section, and its links to the repository's files point at the release's tag. The npm publish names each package file by a path, so npm no longer reads it as a git address.
 - A capture of a page's own requests no longer comes back empty when the browser reports the page's requests after it reports the page parsed: the take waits until the page is idle on the network ([decision 0520](docs/decisions/0520-a-capture-is-taken-once-the-page-is-idle-on-the-network.md)).
 
