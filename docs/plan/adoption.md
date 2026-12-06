@@ -100,6 +100,7 @@ Each package is one branch and one pull request, unless it is the owner's act. "
 | Owner's act | Submitting, and proving the namespace, under the owner's account |
 | Agents' act | Preparing whatever file the listing needs, in the repository, from the brief |
 | Proof | The listing resolves to the published package; the journal records it |
+| State | The brief is [note 40](../research/40-the-mcp-registry-listing.md); the agents' act is done: `server.json` and both packages' markers, held by `tools/versions.py` ([decision 0531](../decisions/0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md)). The owner's act waits for the next version on PyPI |
 
 ### AD6. The pack contribution path
 

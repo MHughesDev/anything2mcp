@@ -2,7 +2,7 @@
 
 <!-- Generated from the repository's README.md by tools/package_pages.py: do not edit between these markers. -->
 
-Anything2MCP is an MCP server that gives your AI agent the tools to build MCP tools over the software and systems you already have access to: web applications, HTTP APIs, command-line programs, databases, files, and other MCP servers. It works from your side, through what you can already see and do in that software, so its maker does not have to build anything. Your agent explores the system and drafts the tools; Anything2MCP tests them, serves them to any MCP client, and runs them the same way every time. Nothing goes live, and nothing changes your data, until you approve it.
+Anything2MCP is an MCP server that gives your AI agent the tools to build MCP tools over the software and systems you already have access to: web applications, HTTP APIs, command-line programs, databases, files, and other MCP servers. Your agent explores the system and drafts the tools; Anything2MCP tests them, serves them to any MCP client, and runs them the same way every time. Nothing goes live, and nothing changes your data, until you approve it.
 
 ## Use it from your agent
 
@@ -47,3 +47,5 @@ When no engine runs, `connect` has the program this wheel installed start one, b
 Most people do not need the client: an agent uses the program through MCP (`anything2mcp stdio`), started by the agent plugin or by `uvx anything2mcp stdio`.
 
 Licensed under the MIT licence.
+
+<!-- mcp-name: io.github.MHughesDev/anything2mcp -->

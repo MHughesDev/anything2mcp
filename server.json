@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.MHughesDev/anything2mcp",
+  "title": "Anything2MCP",
+  "description": "Your agent builds verified MCP tools over software you already use; you approve each one.",
+  "repository": {
+    "url": "https://github.com/MHughesDev/anything2mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "anything2mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        { "type": "positional", "value": "stdio" },
+        { "type": "named", "name": "--toolset", "value": "agent" }
+      ]
+    }
+  ]
+}

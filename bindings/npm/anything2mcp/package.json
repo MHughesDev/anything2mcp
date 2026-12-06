@@ -1,6 +1,7 @@
 {
   "name": "anything2mcp",
   "version": "0.1.0",
+  "mcpName": "io.github.MHughesDev/anything2mcp",
   "description": "Turn existing software and systems into deterministic, verified MCP tools. This package starts the anything2mcp program for your platform and has a thin client of its local engine.",
   "license": "MIT",
   "repository": {

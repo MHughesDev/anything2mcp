@@ -19,7 +19,12 @@ when any of these differs from it:
 - both generated plugin manifests, `agent/claude-code/.claude-plugin/plugin.json` and
   `agent/agent-plugin/plugin.json`, and the version of every plugin in `.claude-plugin/marketplace.json`;
 - every pinned `anything2mcp@x.y.z` or `anything2mcp==x.y.z` in a file under `agent/`, such as an `npx` or
-  `uvx` entry that names the version it starts.
+  `uvx` entry that names the version it starts;
+- the MCP Registry entry, `server.json`: its `version` and the `version` of each package it lists.
+
+The registry entry's `name` is held too, since the registry takes a package as the server's only when the
+package names it: the pip package's page, `bindings/python/README.md`, must carry `mcp-name: <name>`, and the
+npm launcher's `mcpName` must be the name.
 
 A file that is missing, or that cannot be read, is a fault too: unknown means stop. Standard library only.
 """
@@ -37,6 +42,8 @@ PLATFORM_TEMPLATE = "bindings/npm/platform/package.json.template"
 PLUGIN_MANIFESTS = ("agent/claude-code/.claude-plugin/plugin.json", "agent/agent-plugin/plugin.json")
 MARKETPLACE = ".claude-plugin/marketplace.json"
 AGENT = "agent"
+SERVER = "server.json"
+PIP_PAGE = "bindings/python/README.md"
 TEMPLATE_VERSION = '"version": "{{version}}"'
 
 # A pinned version of the program, as an npm or a pip specifier writes it: `anything2mcp@0.1.0`,
@@ -119,6 +126,14 @@ def carried(root):
         return found
     take(MARKETPLACE, marketplace)
 
+    def server():
+        entry = read_json(root, SERVER)
+        found = [(f"{SERVER} `version`", entry["version"])]
+        found += [(f"{SERVER} package `{package['identifier']}`", package["version"])
+                  for package in entry["packages"]]
+        return found
+    take(SERVER, server)
+
     agent = root / AGENT
     if not agent.is_dir():
         faults.append(f"{AGENT}/ is missing")
@@ -133,6 +148,25 @@ def carried(root):
     return places, faults
 
 
+def registry_name(root):
+    """Each fault in how the packages name the MCP Registry entry they belong to."""
+    try:
+        name = read_json(root, SERVER)["name"]
+        page = read(root, PIP_PAGE)
+        launcher = read_json(root, LAUNCHER)
+    except Fault as e:
+        return [str(e)]
+    except (KeyError, TypeError) as e:
+        return [f"{SERVER}: cannot read its `name`: {e!r}"]
+    faults = []
+    # The registry reads the marker only where a space, a tag, or the end of a line follows it.
+    if not re.search(r"mcp-name: " + re.escape(name) + r"(?=\s|<|-->|$)", page, re.MULTILINE):
+        faults.append(f"{PIP_PAGE} does not carry `mcp-name: {name}`, the name in {SERVER}")
+    if launcher.get("mcpName") != name:
+        faults.append(f"{LAUNCHER} `mcpName` is {launcher.get('mcpName')!r}, and {SERVER} names `{name}`")
+    return faults
+
+
 def check(root):
     """Every fault: each place whose version is not the workspace's, and each that could not be read."""
     try:
@@ -140,6 +174,7 @@ def check(root):
     except Fault as e:
         return [str(e)]
     places, faults = carried(root)
+    faults += registry_name(root)
     for place, found in places:
         if found != version:
             faults.append(f"{place} is {found}, and the workspace is {version}; every package carries the same version")
