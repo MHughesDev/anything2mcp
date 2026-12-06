@@ -41,6 +41,7 @@ use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
+use serde_json::Value as Json;
 use tokio::sync::{oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
@@ -58,8 +59,11 @@ const CAPTURE_PAGE: &str = include_str!("pages/capture.html");
 /// How long past a capture's own bound its page stays, so that a person
 /// who presses Stop recording late is told it had ended.
 const CAPTURE_PAGE_MARGIN: Duration = Duration::from_secs(60);
-/// The most characters of what an act came to that its answer page shows.
+/// The most characters of one value of what an act came to that its
+/// answer page shows.
 const RESULT_SHOWN: usize = 2_000;
+/// The most fields of what an act came to that its answer page lists.
+const RESULT_FIELDS: usize = 40;
 
 /// The random bytes in the address's code and in the page's one-time
 /// value.
@@ -365,13 +369,97 @@ fn page(status: StatusCode, html: String) -> Response {
 
 /// A short page that says what happened. Both texts are the engine's own.
 fn answer(status: StatusCode, title: &str, detail: &str) -> Response {
+    answer_with(status, title, detail, "")
+}
+
+/// As [`answer`], with `body` under the sentence: markup made here, from
+/// text escaped first.
+fn answer_with(status: StatusCode, title: &str, detail: &str, body: &str) -> Response {
     page(
         status,
         fill(
             ANSWER_PAGE,
-            &[("title", &escape(title)), ("detail", &escape(detail))],
+            &[
+                ("title", &escape(title)),
+                ("detail", &escape(detail)),
+                ("body", body),
+            ],
         ),
     )
+}
+
+/// What an act came to, as a list a person reads (field test 12, finding
+/// 3): each field of the result by its name, a plain value as text, a list
+/// of plain values one after another, and anything deeper named by its
+/// size, for the program that asked reads the whole result. Nothing is cut
+/// part way through a structure: a value too long is cut with a mark that
+/// says so.
+pub(crate) fn result_fields(result: &Json) -> String {
+    fn shown(text: &str) -> String {
+        let mut chars = text.chars();
+        let kept: String = chars.by_ref().take(RESULT_SHOWN).collect();
+        if chars.next().is_some() {
+            format!("{} \u{2026} (cut here)", escape(&kept))
+        } else {
+            escape(&kept)
+        }
+    }
+    fn plain(value: &Json) -> Option<String> {
+        match value {
+            Json::String(text) => Some(shown(text)),
+            Json::Number(number) => Some(escape(&number.to_string())),
+            Json::Bool(true) => Some("yes".to_owned()),
+            Json::Bool(false) => Some("no".to_owned()),
+            Json::Null | Json::Array(_) | Json::Object(_) => None,
+        }
+    }
+    fn value(value: &Json) -> String {
+        if let Some(text) = plain(value) {
+            return text;
+        }
+        match value {
+            Json::Array(items) if items.is_empty() => "none".to_owned(),
+            Json::Array(items) => match items.iter().map(plain).collect::<Option<Vec<_>>>() {
+                Some(texts) => texts
+                    .iter()
+                    .map(|text| format!("<code>{text}</code>"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                None => format!(
+                    "{} entries, not shown here; the program that asked has them whole.",
+                    items.len()
+                ),
+            },
+            Json::Object(fields) => format!(
+                "{} fields, not shown here; the program that asked has them whole.",
+                fields.len()
+            ),
+            _ => String::new(),
+        }
+    }
+    let Json::Object(fields) = result else {
+        return plain(result).map_or_else(String::new, |text| format!("<p>{text}</p>"));
+    };
+    let mut out = String::from("<dl>");
+    for (name, field) in fields
+        .iter()
+        .filter(|(_, field)| !field.is_null())
+        .take(RESULT_FIELDS)
+    {
+        out.push_str(&format!(
+            "<dt>{}</dt><dd>{}</dd>",
+            escape(name),
+            value(field)
+        ));
+    }
+    if fields.len() > RESULT_FIELDS {
+        out.push_str(&format!(
+            "<dt>And more</dt><dd>{} more fields, not shown here; the program that asked has them whole.</dd>",
+            fields.len() - RESULT_FIELDS
+        ));
+    }
+    out.push_str("</dl>");
+    out
 }
 
 /// The header every refusal of the loopback listener names its failure
@@ -2032,21 +2120,17 @@ fn nothing_done_coded(status: StatusCode, code: &FailureCode, detail: &str) -> (
 
 /// What the act came to, as its answer page says it: the engine's own
 /// words, and the result as text.
-fn act_answer(done: &a2m_actions::Response) -> Response {
+pub(crate) fn act_answer(done: &a2m_actions::Response) -> Response {
     if done.ok {
-        let result = done
-            .result
-            .as_ref()
-            .map(ToString::to_string)
-            .unwrap_or_default();
-        let result: String = result.chars().take(RESULT_SHOWN).collect();
-        answer(
+        let body = done.result.as_ref().map(result_fields).unwrap_or_default();
+        answer_with(
             StatusCode::OK,
             "Done",
             &format!(
-                "`{}` was carried out as you, once. What it gave: {result}. The program that asked can call it again to be told. You can close this page.",
+                "`{}` was carried out as you, once. What it gave is below. The program that asked can call it again to be told. You can close this page.",
                 done.action
             ),
+            &body,
         )
     } else {
         let why = done

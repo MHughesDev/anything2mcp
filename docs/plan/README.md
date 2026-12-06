@@ -7,6 +7,7 @@ This folder holds four kinds of document. The [roadmap](roadmap.md) is the order
 | The order of the build | [build-order.md](build-order.md) | What is left, in eight stages, at three levels: what a person can do at each stage, the packages in order, and the tasks inside each. The file to work from |
 | | [roadmap.md](roadmap.md) | Every work package to version 1.0: what it builds, what it needs, what proves it, and its state |
 | Plans outside the build | [adoption.md](adoption.md) | How the product is to be found, tried, and trusted; its packages enter the roadmap when taken up |
+| | [launch.md](launch.md) | The first public launch: its gates and their state, the weeks, and drafts of every post for the owner |
 | | [network-awareness.md](network-awareness.md) | The design proposal for owner decision 0222, at its first round; not in force |
 | How work is done | [working-method.md](working-method.md) | The loop every slice follows, and the kinds of change to the design |
 | | [design-review-lenses.md](design-review-lenses.md) | How a design review round is run, and the lenses with their last use |

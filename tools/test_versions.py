@@ -19,7 +19,8 @@ class Versions(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix="versions-"))
         self.addCleanup(shutil.rmtree, self.root, True)
-        for relative in (v.CARGO, v.PYPROJECT, v.LAUNCHER, v.PLATFORM_TEMPLATE, v.MARKETPLACE, *v.PLUGIN_MANIFESTS):
+        for relative in (v.CARGO, v.PYPROJECT, v.LAUNCHER, v.PLATFORM_TEMPLATE, v.MARKETPLACE, v.SERVER, v.PIP_PAGE,
+                         *v.PLUGIN_MANIFESTS):
             (self.root / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(REPO / relative, self.root / relative)
         (self.root / v.AGENT / "README.md").write_text("No pin here: anything2mcp@anything2mcp.\n", encoding="utf-8")
@@ -97,6 +98,24 @@ class Versions(unittest.TestCase):
         self.assert_fails("agent/mcp-entry.json pin `anything2mcp@9.9.9` is 9.9.9")
         entry.write_text(json.dumps({"command": "uvx", "args": ["anything2mcp==9.9.9", "stdio"]}), encoding="utf-8")
         self.assert_fails("pin `anything2mcp==9.9.9`")
+
+    def test_the_registry_entry_or_its_package_on_another_version_fails(self):
+        self.edit_json(v.SERVER, lambda e: e.update(version="9.9.9"))
+        self.assert_fails(f"{v.SERVER} `version` is 9.9.9")
+        shutil.copy(REPO / v.SERVER, self.root / v.SERVER)
+        self.edit_json(v.SERVER, lambda e: e["packages"][0].update(version="9.9.9"))
+        self.assert_fails(f"{v.SERVER} package `anything2mcp` is 9.9.9")
+
+    def test_a_package_that_does_not_name_the_registry_entry_fails(self):
+        page = self.root / v.PIP_PAGE
+        text = page.read_text(encoding="utf-8")
+        name = json.loads((REPO / v.SERVER).read_text(encoding="utf-8"))["name"]
+        self.assertIn(f"mcp-name: {name}", text)
+        page.write_text(text.replace(f"mcp-name: {name}", f"mcp-name: {name}."), encoding="utf-8")
+        self.assert_fails(f"does not carry `mcp-name: {name}`")
+        page.write_text(text, encoding="utf-8")
+        self.edit_json(v.LAUNCHER, lambda p: p.update(mcpName="io.github.someone/else"))
+        self.assert_fails("`mcpName` is 'io.github.someone/else'")
 
     def test_a_missing_file_fails(self):
         (self.root / v.PLUGIN_MANIFESTS[1]).unlink()

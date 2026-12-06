@@ -10,6 +10,7 @@ A name is held only when a release is published under it. An account on a regist
 | --- | --- | --- | --- |
 | PyPI | `anything2mcp` | **Not held.** The registry shows no project of this name. The owner reports the registration done; the first publish from the release workflow is the test | Start the release workflow for version 0.1.0, the first version, once the first hour works from a published package ([decision 0242](../decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md)); the manifests say 0.1.0, set on the commit to release, and nothing is published yet. See "Publishing a release" below. It publishes the real pre-alpha wheels and the source distribution, not a placeholder |
 | crates.io | `anything2mcp` and the 28 `a2m-*` crates it is built from | **Not held.** On 2026-12-02 the registry showed none of the 29 names | The steps under "Before the first crates.io publish" below, then the release of 0.1.1, the first version published there ([decision 0529](../decisions/0529-the-program-is-published-to-crates-io-as-29-crates.md), which supersedes point 16 of [decision 0242](../decisions/0242-the-owner-takes-the-recommended-answer-to-every-open-question.md)). Version 0.1.0 is not published there |
+| MCP Registry | `io.github.MHughesDev/anything2mcp` | **Not listed.** The entry is `server.json` at the repository's root; the pip package's page carries `mcp-name: io.github.MHughesDev/anything2mcp`, which the registry reads to take the package as the server's, from version 0.1.1 on (0.1.0 was published without it) | The steps under "Listing in the MCP Registry" below, after 0.1.1 is on PyPI |
 | npm | `anything2mcp` | **Not held.** The registry shows no package of this name | An npm organization named `anything2mcp`, then a first publish by the owner's account once of each of the nine packages (the launcher and the eight `@anything2mcp/<os>-<cpu>` packages); trusted publishing can be configured after it. The workflow now builds, checks, and publishes the nine packages ([decision 0186](../decisions/0186-the-release-workflow-builds-checks-and-publishes-the-npm-packages.md)); it has never run |
 
 The status column is what each registry's public index answered on that date from the build session. It cannot see a private or pending registration.
@@ -63,6 +64,17 @@ The owner makes each of these; the workflow cannot, and an agent does not hold a
 6. **On each of the 29 crates, add a trusted publisher** (the crate's Settings, Trusted Publishing, GitHub): repository owner `MHughesDev`, repository `anything2mcp`, workflow `release.yml`, environment `crates-io`.
 7. **Delete the secret `CARGO_REGISTRY_TOKEN`** from the environment, and revoke the token on crates.io. From the next release, the job gets a token that lasts thirty minutes by trusted publishing, and no token is stored.
 8. Optionally, on each crate, **require trusted publishing**, so that nothing but the workflow can publish it.
+
+## Listing in the MCP Registry
+
+The [MCP Registry](https://github.com/modelcontextprotocol/registry) lists servers by metadata only; it holds no files and points at the package on PyPI. Its entry for this server is `server.json`, and `python3 tools/versions.py --check` holds the entry's versions to the product's and its `name` to the `mcp-name` line of the pip package's page and the npm launcher's `mcpName`, which the registry reads to prove that the package belongs to the entry. The registry was in preview when this was written (2026-12-06), and its schema is dated 2025-12-11; a later schema may change a field.
+
+The owner does this once a version that carries the `mcp-name` line, 0.1.1 or later, is on PyPI:
+
+1. Install `mcp-publisher` from the registry's releases at a pinned version, never `latest`.
+2. **Sign in with GitHub** as the owner of the `MHughesDev` account: `mcp-publisher login github`, and enter the code it shows at the address it gives. A name under `io.github.MHughesDev/` is granted to that account alone.
+3. From the repository's root, on the released commit: `mcp-publisher publish`. A refusal that names the package means its page on PyPI lacks the `mcp-name` line or names another entry.
+4. Mark the entry as listed in the table above. Each later release sets the new version in `server.json` with the others and is published to the registry the same way; a job of the release workflow could do it with GitHub's OIDC, which is not built.
 
 ## Signing, the release page, and what is not built
 

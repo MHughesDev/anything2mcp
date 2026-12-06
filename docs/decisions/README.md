@@ -519,3 +519,5 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0527 | [The agent packages start the server with uvx, from PyPI](0527-the-agent-packages-start-the-server-with-uvx-from-pypi.md) | Accepted |
 | 0528 | [Cloud sessions get the server from the repository's `.mcp.json`](0528-cloud-sessions-get-the-server-from-the-repositorys-mcp-json.md) | Accepted |
 | 0529 | [The program is published to crates.io as 29 crates](0529-the-program-is-published-to-crates-io-as-29-crates.md) | Accepted (point 1 an owner decision) |
+| 0530 | [The page after an act lists what it gave](0530-the-page-after-an-act-lists-what-it-gave.md) | Accepted |
+| 0531 | [The server is listed in the MCP Registry from its pip package](0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md) | Accepted |

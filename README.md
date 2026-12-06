@@ -1,13 +1,25 @@
 # Anything2MCP
 
-**Give your AI agent tools for the software you already use.**
+**Turn the software you already use into MCP tools. The software's maker doesn't have to build anything.**
 
 [![CI](https://github.com/MHughesDev/anything2mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/MHughesDev/anything2mcp/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/anything2mcp?label=PyPI)](https://pypi.org/project/anything2mcp/)
 [![npm](https://img.shields.io/npm/v/anything2mcp?label=npm)](https://www.npmjs.com/package/anything2mcp)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Anything2MCP is an MCP server that gives your AI agent the tools to build MCP tools over the software and systems you already have access to: web applications, HTTP APIs, command-line programs, databases, files, and other MCP servers. It works from your side, through what you can already see and do in that software, so its maker does not have to build anything. Your agent explores the system and drafts the tools; Anything2MCP tests them, serves them to any MCP client, and runs them the same way every time. Nothing goes live, and nothing changes your data, until you approve it.
+![An agent's tools being built over the built-in test order system: the scout drafts and tries reads, the publish gates pass, and a person reads the publish page and approves](docs/assets/demo.gif)
+
+<sub>Real output from the built-in test application, trimmed to fit.</sub>
+
+Anything2MCP is an MCP server that gives your AI agent the tools to build MCP tools over the software and systems you already have access to: web applications, HTTP APIs, command-line programs, databases, files, and other MCP servers. Your agent explores the system and drafts the tools; Anything2MCP tests them, serves them to any MCP client, and runs them the same way every time. Nothing goes live, and nothing changes your data, until you approve it.
+
+```sh
+pip install anything2mcp                              # or: uvx anything2mcp
+mkdir my-tools && cd my-tools && anything2mcp init    # a folder for the tools you build
+anything2mcp connect claude-code --toolset agent      # or cursor, codex, vscode, claude-desktop
+```
+
+Then ask your agent: *"Use anything2mcp to make tools for the system at &lt;address&gt;."* It works with any MCP client; `anything2mcp connect --print` shows the entry for a client with no profile. The [getting-started guide](docs/guide/getting-started.md) takes about ten minutes, and the [questions people ask](#questions-people-ask) are answered below.
 
 ## Why Anything2MCP
 
@@ -114,6 +126,26 @@ Your agent supplies the judgment; an engine on your machine supplies the guarant
 | Desktop applications | The operating system's accessibility interface | Preview: reads on Linux; Windows and macOS reads tested in CI |
 
 "Verified writes" means each write is recorded before it is sent and read back afterwards. Writes are drafted by your agent, not by the scout. The [full catalog](docs/spec/1-product/106-what-it-latches-onto.md) lists what each kind needs and what is refused.
+
+## Questions people ask
+
+**Is this scraping?** It works through the access you already have, openly. The browser runs with its own profile, never your everyday one, and it never spoofs a client, solves a CAPTCHA, gets past multi-factor sign-in, or gets around a licence check. Where a system blocks it, it stops and says so. Where a system has an API or an MCP server, it uses that instead of the pages.
+
+**UI automation breaks when the software changes. What happens then?** The tool stops with a named reason instead of guessing. Each tool is compiled from plain files that say what it expects to find; when the system no longer matches, the call fails closed, and the drift report tells your agent what changed so it can draft the fix for you to approve.
+
+**Does an AI model run when a tool is called?** No. Your agent's judgment is used while it builds a tool. A published tool runs the same steps every time, and nothing in a run calls a model.
+
+**Can a prompt injection make it do something I did not approve?** Text a system returns is handed to your agent as data, marked untrusted, never as an instruction. No input can change where a request goes or which file is read, an agent cannot raise its own autonomy, and every publish and every write waits for you unless you chose otherwise. The design's answers to the OWASP Top 10 lists for LLM and agentic applications are [in spec section 502](docs/spec/5-security/502-defending-against-a-manipulated-agent.md#against-the-owasp-lists), with what each leaves open.
+
+**What does "verified" mean for a write?** The intent is recorded before the write is sent. Afterwards the value is read back from the system and compared. If the answer to a write is lost, it is reconciled before anything is sent again, so nothing is done twice. Where a system gives nothing to read back, the operation is declared irreversible, you approve it as that, and it is never called verified.
+
+**Why not just use the vendor's API?** Use it when there is one: Anything2MCP wraps HTTP APIs and existing MCP servers too, and adds the approvals, the read-back, and the audit log. Most software a person uses at work has no API their agent knows, and no MCP server from its maker.
+
+**Does it send anything home?** Not unless you switch it on. It runs on your machine and keeps secrets in an encrypted vault there; usage export, crash reports, and update checks are all off by default, as `anything2mcp config show` says.
+
+**Am I allowed to use it on any software?** It is a tool for software you are entitled to use. A system's terms, the law, or your organization's policy may restrict automating it; check before using it on real work. See [Use it responsibly](#status-and-limits).
+
+**Why Rust?** One program with nothing else to install, the same behaviour on Windows, macOS, and Linux, and a run path with no garbage collector or interpreter between the ledger and the system.
 
 ## Why you can trust it
 
