@@ -248,7 +248,7 @@ impl PresencePrompt for WindowsHelloPrompt {
             match self.ready().await {
                 Ok(()) => Availability::ready(
                     PromptName::WindowsHello,
-                    "Approvals on this machine ask for Windows Hello: your face, a fingerprint, or your PIN. The prompt names the tool and the first twelve characters of the change, as the page does.",
+                    "Approvals on this machine ask for Windows Hello: your face, a fingerprint, or your PIN. The prompt names the tool and the first twelve characters of the change, as the page does. It can open behind other windows: if this page waits and no prompt shows, look on the taskbar for Windows Security.",
                 ),
                 Err(why) => why,
             }

@@ -1723,3 +1723,59 @@ fn the_act_page_shows_sign_ins_before_tools_and_escapes_and_hides_every_secret_v
         assert!(!page.contains(raw), "{raw}: {page}");
     }
 }
+
+/// The page after an act says what it came to as a list a person reads,
+/// never as a fragment of raw JSON (field test 12, finding 3): a publish's
+/// version and tools by name, its gate evidence named by its size, and text
+/// from the result escaped.
+#[tokio::test]
+async fn the_page_after_an_act_lists_what_it_gave_and_never_shows_cut_json() {
+    let gates: serde_json::Map<String, Json> = (0..300)
+        .map(|n| {
+            (
+                format!("gate_{n}"),
+                json!({"passed": true, "detail": "x".repeat(40)}),
+            )
+        })
+        .collect();
+    let done = Response {
+        ok: true,
+        action: "version.publish".to_owned(),
+        result: Some(json!({
+            "target": "example",
+            "version": "1.0.0",
+            "tools": ["example_api_orders_get", "<b>marked</b>"],
+            "current": true,
+            "gates": gates,
+            "nothing": null,
+            "long": "y".repeat(3_000),
+        })),
+        error: None,
+        warnings: Vec::new(),
+        next: None,
+        exit: a2m_actions::ExitClass::Succeeded,
+        decision: None,
+    };
+    let page = crate::surface::act_answer(&done);
+    assert_eq!(page.status().as_u16(), 200);
+    let bytes = axum::body::to_bytes(page.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let html = String::from_utf8(bytes.to_vec()).unwrap();
+    assert!(html.contains("<dt>version</dt><dd>1.0.0</dd>"), "{html}");
+    assert!(html.contains("<dt>current</dt><dd>yes</dd>"), "{html}");
+    assert!(
+        html.contains(
+            "<code>example_api_orders_get</code>, <code>&lt;b&gt;marked&lt;/b&gt;</code>"
+        ),
+        "{html}"
+    );
+    assert!(
+        html.contains("<dt>gates</dt><dd>300 fields, not shown here"),
+        "{html}"
+    );
+    assert!(!html.contains("<dt>nothing</dt>"), "{html}");
+    assert!(html.contains("(cut here)"), "{html}");
+    assert!(!html.contains("{\""), "no raw JSON on the page: {html}");
+    assert!(!html.contains("gate_0"), "{html}");
+}

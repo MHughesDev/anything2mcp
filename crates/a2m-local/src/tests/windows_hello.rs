@@ -346,6 +346,9 @@ async fn the_prompt_is_raised_only_where_windows_hello_could_ask_and_passes_only
                     (Some(PromptName::WindowsHello), PresenceReason::Ready)
                 );
                 assert!(available.remedy.is_empty());
+                // The prompt can open behind the browser (field test 12,
+                // finding 2): the page says where to look for it.
+                assert!(available.message.contains("taskbar"), "{available:?}");
             } else {
                 assert_eq!(available.kind, PresenceKind::NotAvailable);
             }
