@@ -101,7 +101,7 @@ A lower layer is compiled as a further restriction. A target file, toolset, or w
 
 **Built-in guardrails**, which no configuration can remove. They are compiled into the binary with their own hash and added to every policy set, so no published version lacks them.
 
-- An agent's identity can never approve a run or a publish.
+- An agent's identity can never approve a run or a publish, and can never grant, widen, register, un-suspend, or delegate beyond what it holds ([decision 0532](../../decisions/0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md)).
 - Where policy names an approver, the caller's own confirmation does not count as approval.
 - The author of a version cannot be its only publisher.
 - An `irreversible` operation never runs without a person's approval, and never by standing approval.

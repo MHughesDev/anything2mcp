@@ -521,3 +521,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0529 | [The program is published to crates.io as 29 crates](0529-the-program-is-published-to-crates-io-as-29-crates.md) | Accepted (point 1 an owner decision) |
 | 0530 | [The page after an act lists what it gave](0530-the-page-after-an-act-lists-what-it-gave.md) | Accepted |
 | 0531 | [The server is listed in the MCP Registry from its pip package](0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md) | Accepted |
+| 0532 | [Agents never authorize themselves, and every served MCP server enforces](0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md) | Accepted (points 1 and 2 an owner decision) |

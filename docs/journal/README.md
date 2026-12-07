@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-07 | [The agent authorization specification](2026-12-07-the-agent-authorization-specification.md) | The owner's specification recorded (0532), audited against the design, and its four gaps sent to packages AZ1 to AZ7 |
 | 2026-12-06 | [Preparing the first public launch](2026-12-06-preparing-the-first-public-launch.md) | The page after a publish lists what it gave (0530); the README's first screen, a GIF, and its questions; the MCP Registry entry (0531); the launch plan, with AD2 `demo` as its blocking gate |
 | 2026-12-01 | [0.1.0 published, and five packages merged behind it](2026-12-01-zero-one-zero-published-and-five-packages-merged.md) | 0.1.0 on PyPI and its release page; the release notes' length and the npm path fixed; decisions 0521 to 0526 merged into pull request 42 |
 | 2026-12-01 | [The Windows check, the North Star, and the release commit](2026-12-01-the-windows-check-the-north-star-and-the-release-commit.md) | The owner's Windows check passed and its fixes landed; the North Star restated (0519) with a user guide; 0.1.0 prepared on main and waiting on a green run |

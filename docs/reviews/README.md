@@ -6,6 +6,7 @@ A round is run one lens at a time, by the procedure in the [design review lenses
 
 | Document | What it holds |
 | --- | --- |
+| [agent-authorization-review-2026-12-07.md](agent-authorization-review-2026-12-07.md) | The owner's agent authorization specification of 2026-12-07 against the design and the code, part by part: what is already designed and built, and the four gaps, each sent to a package |
 | [positioning-review-2026-12-01.md](positioning-review-2026-12-01.md) | The audit of the documents and the running system against the owner's statement of what the product is, an MCP server that serves the tools that build tools; what was closed, and the gaps left open, writes first |
 | [coverage-review-2026-11-18.md](coverage-review-2026-11-18.md) | The round by lens 15, coverage: for every way software on a personal computer can be read or changed from outside itself, whether the design has a place for it and whether that place is right; the findings, most important first, each with where it went |
 | [coverage-map.md](coverage-map.md) | The map the coverage review drew: one row per mechanism by which a program on a person's computer can reach other software, and where each falls in the design today |
