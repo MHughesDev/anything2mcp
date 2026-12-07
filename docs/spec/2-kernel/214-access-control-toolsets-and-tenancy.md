@@ -2,7 +2,7 @@
 
 Administrators decide which tools exist for whom. Three pieces do this: principals, roles and grants, and toolsets. This section designs them. Built today: partly; [section 704](../7-project/704-readiness.md) gives the detail.
 
-**Principals.** Everyone and everything that calls Anything2MCP is a principal: a person, a group, an AI agent with its own identity, or an application with an API key. On a company server, people and groups come from the identity provider; nothing is managed twice.
+**Principals.** Everyone and everything that calls Anything2MCP is a principal: a person, a group, an AI agent with its own identity, or an application with an API key. On a company server, people and groups come from the identity provider; nothing is managed twice. On one machine, every agent that reaches the engine as the operating-system user is today one caller; a person is to be able to register each agent as a principal of its own, with a credential they issue and can revoke ([decision 0532](../../decisions/0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md), package AZ2; not built).
 
 **Roles.**
 
@@ -16,7 +16,7 @@ Administrators decide which tools exist for whom. Three pieces do this: principa
 | Auditor | Read audit logs and traces; no calls |
 | Admin | Manage targets, grants, toolsets, sessions, settings, and kill switches |
 
-**Grants** bind a principal to a scope: a target, a module, an operation pattern such as `example_order_*`, a maximum effect class, and an identity kind. Everything is denied unless granted. Grants compile to policies evaluated by the policy engine ([section 212](212-policy-and-approvals.md)).
+**Grants** bind a principal to a scope: a target, a module, an operation pattern such as `example_order_*`, a maximum effect class, and an identity kind. Everything is denied unless granted. Grants compile to policies evaluated by the policy engine ([section 212](212-policy-and-approvals.md)). A grant is to gain an expiry, the environments it covers, and whether it may be delegated; a grant to an agent must expire ([decision 0532](../../decisions/0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md), package AZ1; not built).
 
 **Toolsets** are how created tasks and workflows are exposed to a given set of users. A toolset is a named, versioned selection of pipelines and operations with its own MCP endpoint, such as `/mcp/estimating`.
 

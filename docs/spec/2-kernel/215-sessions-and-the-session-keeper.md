@@ -16,6 +16,8 @@ The keeper lives in `a2m-auth`, with the auth providers that only hold or exchan
 | The agent connects to a server with the person's sign-in | Its token was issued to that person by the identity provider, with their consent, and names them as the subject |
 | The agent has its own identity | The person has delegated to it: an explicit, revocable record naming the agent, the toolset, and an expiry, created while the person was signed in (`delegation.grant`) |
 
+Delegation never widens: an agent may pass to a child agent only a subset of what it was given and may delegate, until no later than its own expiry, and revoking any link ends every link below it; every record carries the chain from the person through each agent ([decision 0532](../../decisions/0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md), packages AZ3 and AZ4; not built).
+
 Nobody else can use the session: not another user, not another user's agent, not a service account, and not an administrator. An administrator can end a person's session (`session.end`) but cannot run anything through it. The audit log records the person and, where there is one, the agent that acted for them.
 
 On a shared server this is enforced in three places. The policy engine refuses any run whose resolved identity is not the caller's own; this is a built-in forbid that cannot be configured away ([section 212](212-policy-and-approvals.md)). The scheduler hands a session only to runs carrying its session owner. The session's saved state is sealed under a key for that owner, so a lease for the wrong owner could not open it anyway ([section 216](216-the-vault-and-its-keys.md)).
