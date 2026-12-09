@@ -247,8 +247,11 @@ fn profile(identity: &str) -> BrowserProfileKey {
     }
 }
 
+/// How long a test gives one step: one page's load, one wait, one call.
+const SOON: Duration = Duration::from_secs(30);
+
 fn soon() -> Deadline {
-    Deadline::after(Duration::from_secs(30))
+    Deadline::after(SOON)
 }
 
 fn environment() -> PageEnvironment {
