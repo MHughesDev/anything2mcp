@@ -235,6 +235,18 @@ impl Control {
         self.set(|settings| settings.event_stream = on)
     }
 
+    /// Lists the tools of the order-entry window, `screen_read` and
+    /// `screen_press`, after the others, or stops listing them.
+    pub fn serve_screens(&self, on: bool) -> Result<(), HarnessError> {
+        self.set(|settings| settings.screens = on)
+    }
+
+    /// Changes the order-entry window as an update of the application
+    /// does. The tool list stays as it was.
+    pub fn change_screen(&self, change: crate::screen::ScreenChange) -> Result<(), HarnessError> {
+        self.set(|settings| settings.screen_changes.push(change))
+    }
+
     /// How many notifications were sent on event streams before the answer
     /// they went with.
     pub fn streamed(&self) -> Result<u64, HarnessError> {

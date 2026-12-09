@@ -526,3 +526,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0534 | [A local service is reached through a discovery file it writes, and proves itself by a pinned key](0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md) | Accepted (design decision) |
 | 0537 | [An MCP mapping sorts an upstream's error codes into the engine's failure classes](0537-an-mcp-mapping-sorts-an-upstreams-error-codes-into-the-engines-failure-classes.md) | Accepted (design decision) |
 | 0538 | [An MCP call names its run and the chain it acts for in its `_meta`, as a label](0538-an-mcp-call-names-its-run-and-the-chain-it-acts-for-in-its-meta-as-a-label.md) | Accepted (design decision) |
+| 0539 | [A screen model sits on an upstream's UI-tree read tool, and a step checks it before it acts](0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md) | Accepted (design decision) |

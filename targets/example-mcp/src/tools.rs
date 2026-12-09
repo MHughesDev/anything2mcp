@@ -204,6 +204,13 @@ pub(crate) fn definitions(settings: &Settings) -> Vec<Value> {
             }
             tool
         })
+        .chain(
+            settings
+                .screens
+                .then(crate::screen::definitions)
+                .into_iter()
+                .flatten(),
+        )
         .collect()
 }
 
@@ -382,8 +389,82 @@ fn as_text_rows(result: &Value) -> Value {
     json!({"content": content, "isError": false})
 }
 
+/// An error result that carries its code in its structured content, as a
+/// server that signals its own codes does.
+fn coded_error(code: &str, text: &str) -> ToolRun {
+    ToolRun {
+        result: json!({
+            "content": [{"type": "text", "text": text}],
+            "structuredContent": {"code": code},
+            "isError": true
+        }),
+        is_error: true,
+        delay_ms: 0,
+    }
+}
+
+/// Runs a tool of the order-entry window: reads it whole, or presses the
+/// one control a strict locator names. Pressing Submit submits the draft;
+/// pressing any other control stores nothing.
+fn run_screen(state: &mut State, call: u64, name: &str, args: &Map<String, Value>) -> ToolRun {
+    let refused = |text: String| ToolRun {
+        result: json!({"content": [{"type": "text", "text": text}], "isError": true}),
+        is_error: true,
+        delay_ms: 0,
+    };
+    let order_id = match required(args, "order_id") {
+        Ok(order_id) => order_id.to_owned(),
+        Err(text) => return refused(text),
+    };
+    let Some(order) = state.truth.store.orders.get(&order_id) else {
+        return refused(format!("There is no order {order_id}."));
+    };
+    let tree = crate::screen::window(order, call, &state.settings.screen_changes);
+    if name == "screen_read" {
+        return ToolRun {
+            result: structured_result(json!({"tree": tree})),
+            is_error: false,
+            delay_ms: 0,
+        };
+    }
+    let Some(target) = args.get("target") else {
+        return refused("The argument target is required.".to_owned());
+    };
+    let target = match crate::screen::Target::of(target) {
+        Ok(target) => target,
+        Err(text) => return refused(text),
+    };
+    let pressed = match crate::screen::locate(&tree, &target) {
+        Ok(found) => found
+            .get("resource_id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        Err(code) => {
+            return coded_error(
+                code,
+                "The target names no one control of the window; nothing was pressed.",
+            );
+        }
+    };
+    if pressed == "submit" {
+        if let Err(text) = state.truth.store.submit(&order_id) {
+            return refused(text);
+        }
+        written(state, call, &order_id, WriteAction::Submitted, None);
+    }
+    ToolRun {
+        result: structured_result(json!({"order_id": order_id, "pressed": pressed})),
+        is_error: false,
+        delay_ms: 0,
+    }
+}
+
 /// Runs a listed tool. A refusal is an error result, and stores nothing.
 pub(crate) fn run(state: &mut State, call: u64, name: &str, args: &Map<String, Value>) -> ToolRun {
+    if matches!(name, "screen_read" | "screen_press") {
+        return run_screen(state, call, name, args);
+    }
     let text_rows = state
         .settings
         .drift

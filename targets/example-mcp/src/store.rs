@@ -67,6 +67,8 @@ pub enum WriteAction {
     Updated,
     /// The record was archived by the tool the `tool_added` drift brings.
     Archived,
+    /// A draft was submitted by pressing Submit in its window.
+    Submitted,
 }
 
 /// One stored write: which call changed which record.
@@ -230,6 +232,22 @@ impl Store {
             }
             other => return Err(format!("The field {other} cannot be changed.")),
         }
+        stored.version += 1;
+        Ok(stored.clone())
+    }
+
+    /// Submits a draft order. A refused submit stores nothing.
+    pub(crate) fn submit(&mut self, order_id: &str) -> Result<StoredOrder, String> {
+        let Some(stored) = self.orders.get_mut(order_id) else {
+            return Err(format!("There is no order {order_id}."));
+        };
+        if stored.status != OrderStatus::Draft {
+            return Err(format!(
+                "Order {order_id} is {} and cannot be submitted.",
+                stored.status.name()
+            ));
+        }
+        stored.status = OrderStatus::Submitted;
         stored.version += 1;
         Ok(stored.clone())
     }

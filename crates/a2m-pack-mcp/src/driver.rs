@@ -29,6 +29,7 @@ use crate::mapping::{
     SurfaceFields, ToolEntry,
 };
 use crate::names;
+use crate::screens::{self, CheckPayload, ScreenSection};
 
 /// What a connection reaches, as the run's own surface states it.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -331,6 +332,8 @@ struct State {
     conn: Arc<Connection>,
     surface: String,
     mapping: Mapping,
+    /// The screen models of the compiled target (decision 0539).
+    screens: ScreenSection,
     listing: Listing,
 }
 
@@ -910,6 +913,140 @@ fn error_failure(
 }
 
 impl McpDriver {
+    /// What a tool said in an error result: its own text, carried apart
+    /// from the product's sentence, redacted, cleaned, and redacted again.
+    fn said(&self, result: &ToolResult) -> String {
+        let said = self.redact.redact(&result.texts.join("\n"));
+        let clean: String = said.chars().filter(|c| !c.is_control()).collect();
+        self.redact.redact(&clean)
+    }
+
+    /// Reads a screen through its model's read tool and checks that the
+    /// element the next step acts through is there once (decision 0539).
+    /// The tree is read here and kept nowhere: only its fingerprint, which
+    /// the pack computes, and the count of the locator's matches are
+    /// recorded. An element its locator does not name exactly once stops
+    /// the step as `screen_changed`, before anything acts on the screen; a
+    /// screen whose structure changed elsewhere is recorded as changed and
+    /// passes.
+    async fn check(
+        &self,
+        state: &mut State,
+        step: &Step,
+        input: &StepInput<'_>,
+    ) -> Result<StepOutcome, StepFailure> {
+        let check: CheckPayload = step.payload.decode().map_err(unsent)?;
+        let deadline = step_deadline(step, input);
+        let missing = || {
+            unsent(codes::compiled_target_unreadable(
+                "the screen or element a step checks is not in the compiled target",
+            ))
+        };
+        let screen = state
+            .screens
+            .screens
+            .get(&check.at.screen)
+            .filter(|screen| screen.surface == check.surface)
+            .cloned()
+            .ok_or_else(missing)?;
+        let locator = screen
+            .elements
+            .get(&check.at.element)
+            .cloned()
+            .ok_or_else(missing)?;
+        let tool = screen.read.tool.clone();
+        let (entry, definition) = self
+            .ready(state, &check.surface, &tool, false, deadline)
+            .await?;
+        if entry.locator.is_some() {
+            return Err(unsent(codes::not_granted(format!(
+                "The screen read tool `{}` was not called: its mapping says it takes a locator, so it acts.",
+                codes::shown(&tool)
+            ))));
+        }
+        let arguments = arguments(&entry, &tool, input)?;
+        fits(&definition.input_schema, &arguments)
+            .map_err(|why| unsent(codes::arguments_invalid(&tool, why)))?;
+        let result = state
+            .conn
+            .client
+            .call_tool(
+                &tool,
+                arguments,
+                Some(attribution(state.run, input.chain, self.redact.as_ref())),
+                deadline,
+            )
+            .await?;
+        if result.is_error {
+            return Err(StepFailure::answered(error_failure(
+                &tool,
+                &entry,
+                state.mapping.errors.as_ref(),
+                &result,
+            ))
+            .with_said(self.said(&result)));
+        }
+        let mismatch = || StepFailure::answered(codes::schema_mismatch(&tool));
+        let content = if entry.result == RESULT_JSON_TEXT {
+            result
+                .texts
+                .iter()
+                .find(|text| !text.trim().is_empty())
+                .and_then(|text| serde_json::from_str::<Json>(text).ok())
+        } else {
+            result.structured.clone()
+        }
+        .ok_or_else(mismatch)?;
+        if let Some(schema) = &definition.output_schema
+            && entry.result != RESULT_JSON_TEXT
+        {
+            fits(schema, &content).map_err(|_| mismatch())?;
+        }
+        let mut root = &content;
+        for member in &screen.read.tree {
+            root = root
+                .as_object()
+                .and_then(|object| object.get(member))
+                .ok_or_else(mismatch)?;
+        }
+        let nodes = screens::read_tree(root).ok_or_else(mismatch)?;
+        let found = digest_text(&screens::fingerprint(&nodes));
+        let matches = screens::count(&nodes, &locator);
+        if !locator.holds(matches) {
+            return Err(StepFailure::answered(codes::screen_changed(
+                &check.at.screen,
+                &check.at.element,
+                &codes::shown(&canonical(&locator.to_json())),
+                matches,
+                &found,
+            )));
+        }
+        // Whether the screen changed where the step does not act: the
+        // warning of a run that goes on.
+        let elsewhere = match &screen.fingerprint {
+            None => "unpinned",
+            Some(pinned) if *pinned == found => "unchanged",
+            Some(_) => "changed",
+        };
+        let acting = Acting {
+            means: vec![
+                Detail::new("step", "check_screen"),
+                Detail::new("screen", &check.at.screen),
+                Detail::new("element", &check.at.element),
+                Detail::new("tool", &tool),
+            ],
+            measured: vec![
+                Detail::new("screen_fingerprint", &found),
+                Detail::new("screen_elsewhere", elsewhere),
+                Detail::new("matches", matches.to_string()),
+            ],
+        };
+        Ok(StepOutcome::Done(Observed {
+            captures: vec![Capture::acting(&acting)],
+            ..Observed::default()
+        }))
+    }
+
     /// Turns a tool's result into what the step observed.
     fn observe(
         &self,
@@ -961,13 +1098,9 @@ impl McpDriver {
             return if absent {
                 Ok(StepOutcome::Absent(observed(Values::new(), None)))
             } else {
-                // What the tool said is its own text: carried apart from the
-                // product's sentence, redacted, cleaned, and redacted again.
-                let said = self.redact.redact(&result.texts.join("\n"));
-                let clean: String = said.chars().filter(|c| !c.is_control()).collect();
                 Err(
                     StepFailure::answered(error_failure(tool, entry, errors, result))
-                        .with_said(self.redact.redact(&clean)),
+                        .with_said(self.said(result)),
                 )
             };
         }
@@ -1042,25 +1175,30 @@ impl McpDriver {
         Ok(StepOutcome::Done(observed(values, assigned_key)))
     }
 
-    async fn call(
+    /// The mapped tool `tool` of the step's surface, checked as every call
+    /// is before it is sent: named by the mapping for calls, a write only
+    /// from a step that commits, never one that runs free text, and pinned
+    /// to the definition the server lists now, read again where the step
+    /// needs a fresher list. Nothing is sent to the tool here.
+    async fn ready(
         &self,
         state: &mut State,
-        step: &Step,
-        input: &StepInput<'_>,
-    ) -> Result<StepOutcome, StepFailure> {
-        let call: CallPayload = step.payload.decode().map_err(unsent)?;
-        let deadline = step_deadline(step, input);
+        surface: &str,
+        tool: &str,
+        commits: bool,
+        deadline: Deadline,
+    ) -> Result<(ToolEntry, ToolDefinition), StepFailure> {
         let refused = |why: &str| {
             unsent(codes::not_granted(format!(
                 "The call to the upstream tool `{}` was refused before it was sent: {why}.",
-                codes::shown(&call.tool)
+                codes::shown(tool)
             )))
         };
         // Only what the mapping names is reachable.
-        if call.surface != state.surface {
+        if surface != state.surface {
             return Err(refused("the step belongs to another surface"));
         }
-        let Some(entry) = state.mapping.tools.get(&call.tool).cloned() else {
+        let Some(entry) = state.mapping.tools.get(tool).cloned() else {
             return Err(refused("the surface's mapping does not name the tool"));
         };
         if state.mapping.purpose == "discovery" {
@@ -1068,7 +1206,7 @@ impl McpDriver {
                 "the surface's mapping is for discovery, and its tools are never called",
             ));
         }
-        if entry.writes() && !step.commits {
+        if entry.writes() && !commits {
             return Err(refused(
                 "the tool is mapped as a write and the step is not one that commits",
             ));
@@ -1086,7 +1224,7 @@ impl McpDriver {
         // gives notice, and when it is older than the setting allows where
         // it gives none.
         let notice = state.conn.client.take_list_changed();
-        let again = step.commits
+        let again = commits
             || if state.conn.client.gives_notice() {
                 notice
             } else {
@@ -1103,17 +1241,17 @@ impl McpDriver {
                 .map_err(|failure| unsent(failure.failure))?;
             state.listing = Listing::of(listed);
         }
-        match state.pin(&call.tool) {
+        match state.pin(tool) {
             Some(Pin::Matches) => {}
             Some(Pin::Changed) => {
                 return Err(unsent(codes::tool_changed(
-                    &call.tool,
+                    tool,
                     "has another definition than the one its mapping pins",
                 )));
             }
             Some(Pin::Gone) => {
                 return Err(unsent(codes::tool_changed(
-                    &call.tool,
+                    tool,
                     "is no longer on the server's list",
                 )));
             }
@@ -1121,9 +1259,9 @@ impl McpDriver {
                 return Err(refused("its mapping entry pins no digest"));
             }
         }
-        let Some(definition) = state.listing.tools.get(&call.tool).cloned() else {
+        let Some(definition) = state.listing.tools.get(tool).cloned() else {
             return Err(unsent(codes::tool_changed(
-                &call.tool,
+                tool,
                 "is no longer on the server's list",
             )));
         };
@@ -1132,7 +1270,61 @@ impl McpDriver {
                 "its whole input is one string, and its mapping entry does not say, with `free_text: false`, that a person found the server does not run it",
             ));
         }
-        let arguments = arguments(&entry, &call.tool, input)?;
+        Ok((entry, definition))
+    }
+
+    async fn call(
+        &self,
+        state: &mut State,
+        step: &Step,
+        input: &StepInput<'_>,
+    ) -> Result<StepOutcome, StepFailure> {
+        let call: CallPayload = step.payload.decode().map_err(unsent)?;
+        let deadline = step_deadline(step, input);
+        let refused = |why: &str| {
+            unsent(codes::not_granted(format!(
+                "The call to the upstream tool `{}` was refused before it was sent: {why}.",
+                codes::shown(&call.tool)
+            )))
+        };
+        let (entry, definition) = self
+            .ready(state, &call.surface, &call.tool, step.commits, deadline)
+            .await?;
+        let mut arguments = arguments(&entry, &call.tool, input)?;
+        // The element's locator, from the screen model and nowhere else,
+        // in the one argument the mapping names for it (decision 0539).
+        match (entry.locator.as_deref(), &call.screen) {
+            (None, None) => {}
+            (Some(argument), Some(at)) => {
+                let locator = state
+                    .screens
+                    .screens
+                    .get(&at.screen)
+                    .and_then(|screen| screen.elements.get(&at.element))
+                    .ok_or_else(|| {
+                        refused("the screen element it acts through is not in the compiled target")
+                    })?;
+                let Json::Object(members) = &mut arguments else {
+                    return Err(refused("its arguments are not an object"));
+                };
+                if members.contains_key(argument) {
+                    return Err(refused(
+                        "the step states the argument that takes the element's locator",
+                    ));
+                }
+                members.insert(argument.to_owned(), locator.to_json());
+            }
+            (Some(_), None) => {
+                return Err(refused(
+                    "the tool takes a locator, and the step acts through no screen's element",
+                ));
+            }
+            (None, Some(_)) => {
+                return Err(refused(
+                    "the step acts through a screen's element, and the tool's mapping names no argument for its locator",
+                ));
+            }
+        }
         fits(&definition.input_schema, &arguments)
             .map_err(|why| unsent(codes::arguments_invalid(&call.tool, why)))?;
         let result = state
@@ -1198,6 +1390,7 @@ impl Driver for McpDriver {
                 .surfaces
                 .remove(surface.name.as_str())
                 .unwrap_or_default();
+            let screens = ScreenSection::of(cx.compiled_target).map_err(unsent)?;
             let key = ConnKey {
                 target: cx.surface.target.as_str().to_owned(),
                 environment: cx.surface.environment.as_str().to_owned(),
@@ -1217,6 +1410,7 @@ impl Driver for McpDriver {
                 conn,
                 surface: surface.name.as_str().to_owned(),
                 mapping,
+                screens,
                 listing,
             }))
         })
@@ -1252,6 +1446,9 @@ impl Driver for McpDriver {
                     captures: vec![Capture::acting(&acting)],
                     ..Observed::default()
                 }));
+            }
+            if step.kind == names::CHECK_SCREEN {
+                return self.check(state, step, input).await;
             }
             self.call(state, step, input).await
         })

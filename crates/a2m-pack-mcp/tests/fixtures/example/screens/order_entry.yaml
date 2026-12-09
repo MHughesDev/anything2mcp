@@ -1,0 +1,15 @@
+# The order-entry window of one order, as the server's `screen_read` returns
+# it. The locators of its controls live here and nowhere else (rule 8).
+screen: order_entry
+surface: screens
+read:
+  tool: screen_read
+  args: [order_id]
+  tree: [tree]
+# The window's structure when this model was written: the set of each
+# node's parent role, role, and resource id. Names, counts, and bounds are
+# left out, so the clock and the list of lines do not change it.
+fingerprint: "sha256:ed006ec1ddd23f5ae7eb6560899cd4553ef7260eb5dc37fc4367d39fc5a38571"
+elements:
+  submit: {role: button, name: Submit, resource_id: submit}
+  cancel: {role: button, name: Cancel, resource_id: cancel}

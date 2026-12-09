@@ -14,6 +14,9 @@ surfaces:
     program: "/opt/example/bin/example-mcp"
     digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
     environment: {EXAMPLE_MCP_STATE: "/var/lib/example-mcp"}
+  screens:
+    kind: mcp
+    address: "http://127.0.0.1:9/mcp"
 environments:
   test:
     kind: test

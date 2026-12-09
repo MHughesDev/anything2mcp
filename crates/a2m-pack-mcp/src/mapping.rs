@@ -288,6 +288,12 @@ pub(crate) struct ToolEntry {
     /// query, or a prompt, so the tool is never called. Nothing when no one
     /// has said: a tool whose whole input is one string is then not called.
     pub free_text: Option<bool>,
+    /// The argument that takes a strict locator of a screen's element,
+    /// `{role, name, resource_id?, nth?}`, filled by the driver from the
+    /// screen model and never from the binding (decision 0539). A tool with
+    /// one is called only through a screen's element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locator: Option<String>,
 }
 
 impl ToolEntry {
@@ -423,6 +429,11 @@ pub(crate) struct CallPayload {
     /// other output may be absent (decision 0315). Left out when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub certain: Vec<String>,
+    /// The screen and element whose locator the driver puts in the tool's
+    /// `locator` argument (decision 0539). Left out when the step acts
+    /// through none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<crate::screens::ScreenUse>,
 }
 
 fn tool_schema() -> JsonSchema {
@@ -444,6 +455,7 @@ fn tool_schema() -> JsonSchema {
         .optional("stamp", JsonSchema::text())
         .optional("key_args", JsonSchema::list(JsonSchema::text()))
         .optional("free_text", JsonSchema::bool())
+        .optional("locator", JsonSchema::text())
 }
 
 /// The schema of one mapping document.
@@ -513,6 +525,7 @@ pub(crate) fn tool_entry(entry: &Located<Doc>) -> ToolEntry {
         stamp: text("stamp"),
         key_args: texts(entry.get("key_args")),
         free_text: entry.get("free_text").and_then(|flag| flag.as_bool()),
+        locator: text("locator"),
     }
 }
 

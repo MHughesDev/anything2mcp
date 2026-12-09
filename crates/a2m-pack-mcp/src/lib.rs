@@ -40,6 +40,7 @@ mod json;
 mod lower;
 mod mapping;
 mod names;
+mod screens;
 mod service;
 mod sse;
 
@@ -53,9 +54,10 @@ pub use discover::{McpDescriber, McpTools};
 pub use driver::McpDriver;
 pub use json::{ToolDefinition, definition_digest};
 pub use names::{
-    CALL_TOOL, LIST_TOOLS, MAPPING_KIND, Names, PACK, SURFACE_KIND, auth_provider, mapping_kind,
-    surface_kind,
+    CALL_TOOL, CHECK_SCREEN, LIST_TOOLS, MAPPING_KIND, Names, PACK, SURFACE_KIND, auth_provider,
+    mapping_kind, surface_kind,
 };
+pub use screens::{SCREEN_KIND, screen_fingerprint};
 
 /// The pack's manifest, as it is embedded in the program.
 pub const MANIFEST: &str = include_str!("../anything2mcp-provider.toml");
@@ -99,6 +101,7 @@ impl Pack for McpPack {
         let mut compiler = CompilerRegistrations::new()
             .surface_kind(mapping::surface_kind_spec())
             .file_kind(Arc::new(mapping::MappingKind::new()))
+            .file_kind(Arc::new(screens::ScreenKind::new()))
             .lowering(Arc::new(lower::McpLowering::new(names.mode.clone())))
             .drafting_rule(Arc::new(discover::ToolToMapping::new(names.clone())))
             .drafting_rule(Arc::new(draft::ToolToRead::new(names.clone())));

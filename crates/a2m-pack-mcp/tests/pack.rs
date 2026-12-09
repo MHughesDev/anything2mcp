@@ -52,7 +52,10 @@ fn a_registry_with_only_this_pack_builds_and_its_digest_is_stable() {
     let set = one.compiler_set();
     assert_eq!(
         set.file_kinds().collect::<Vec<_>>(),
-        [&(a2m_pack_mcp::MAPPING_KIND, a2m_pack_mcp::SURFACE_KIND)]
+        [
+            &(a2m_pack_mcp::MAPPING_KIND, a2m_pack_mcp::SURFACE_KIND),
+            &(a2m_pack_mcp::SCREEN_KIND, a2m_pack_mcp::SURFACE_KIND)
+        ]
     );
     let codes: Vec<String> = set
         .lint_codes()
@@ -205,9 +208,14 @@ fn an_output_is_certain_only_where_the_mapping_makes_it_so() {
 #[tokio::test]
 async fn the_fixture_pins_are_the_stands_definitions() {
     let stand = HttpStand::start().await.unwrap();
+    // With the order-entry window's tools listed, whose pins are in the
+    // mapping of the surface `screens`.
+    stand.control().serve_screens(true).unwrap();
     let pins = common::listed_pins(&stand.url()).await;
-    let mapping =
-        std::fs::read_to_string(fixture_root().join("mappings").join("orders.yaml")).unwrap();
+    let mapping = ["orders.yaml", "screens.yaml"]
+        .iter()
+        .map(|file| std::fs::read_to_string(fixture_root().join("mappings").join(file)).unwrap())
+        .collect::<String>();
     let wrong: Vec<String> = pins
         .iter()
         .filter(|(tool, _)| tool != "orders_delete")

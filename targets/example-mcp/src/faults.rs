@@ -223,6 +223,14 @@ pub struct Settings {
     /// JSON, as the protocol's reference servers do by default.
     #[serde(default)]
     pub event_stream: bool,
+    /// List the tools of the order-entry window, `screen_read` and
+    /// `screen_press`, after the others.
+    #[serde(default)]
+    pub screens: bool,
+    /// The changes made to the order-entry window, in the order they were
+    /// set.
+    #[serde(default)]
+    pub screen_changes: Vec<crate::screen::ScreenChange>,
 }
 
 impl Default for Settings {
@@ -239,6 +247,8 @@ impl Default for Settings {
             drift: Vec::new(),
             announce: 0,
             event_stream: false,
+            screens: false,
+            screen_changes: Vec::new(),
         }
     }
 }

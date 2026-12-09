@@ -6,6 +6,9 @@
 //! No sentence here quotes anything an upstream server said: its text is
 //! untrusted and never becomes part of a failure (spec section 502).
 //!
+//! `screen_changed` stops a step before it acts through an element its
+//! screen no longer holds once (decision 0539).
+//!
 //! Its `busy` codes are `service_not_running` and `upstream_busy`, the
 //! second sorted so by a mapping from the upstream's own code (decision
 //! 0537).
@@ -30,6 +33,9 @@ a2m_core::failure_codes! {
     UPSTREAM_DRIFT = Drift, "upstream_drift",
         meaning "The tool answered with its own error result, whose code the surface's mapping sorts as `drift`: what the step names no longer matches the system, such as an element that went stale (decision 0537). Nothing was done.",
         next "Read the system again, compare it with the target's files, and publish a repair.";
+    SCREEN_CHANGED = Drift, "screen_changed",
+        meaning "Before a step acted through a screen's element, the screen's read tool returned a tree in which the element's locator does not name exactly one node: the control was renamed, removed, or doubled (decision 0539). Nothing was pressed.",
+        next "Read the screen again, compare it with its model in `screens/`, and publish a repair of the element's locator.";
     UPSTREAM_REFUSED = Policy, "upstream_refused",
         meaning "The tool answered with its own error result, whose code the surface's mapping sorts as `policy`: a person or a rule of the upstream refused, such as an approval that was denied (decision 0537). Nothing was done.",
         next "Ask whoever decides on the upstream; the same call is not made again unchanged.";
@@ -181,6 +187,29 @@ pub(crate) fn sorted(tool: &str, code: &str, class: &str) -> Failure {
         ),
         _ => rejected(&tool),
     }
+}
+
+/// A screen's element whose locator named `found` nodes of the tree its
+/// read tool returned, not exactly one (decision 0539). The sentence says
+/// the model's own words and what the pack counted and computed; nothing
+/// the server wrote.
+pub(crate) fn screen_changed(
+    screen: &str,
+    element: &str,
+    locator: &str,
+    found: usize,
+    fingerprint: &str,
+) -> Failure {
+    Failure::new(
+        FailureClass::Drift,
+        SCREEN_CHANGED,
+        format!(
+            "The screen `{}` no longer holds its element `{}` once: its locator {locator} matched {found} node(s) of the tree the screen's read tool returned, whose fingerprint is {fingerprint}. Nothing was pressed.",
+            shown(screen),
+            shown(element)
+        ),
+        "Read the screen again, compare it with its model in `screens/`, and publish a repair of the element's locator.",
+    )
 }
 
 pub(crate) fn rejected(tool: &str) -> Failure {

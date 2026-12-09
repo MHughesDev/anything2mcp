@@ -18,6 +18,9 @@ pub const MAPPING_KIND: FileKindName = FileKindName::fixed("mapping");
 pub const CALL_TOOL: StepKind = StepKind::fixed("call_tool");
 /// The step kind that lists the server's tools and calls none.
 pub const LIST_TOOLS: StepKind = StepKind::fixed("list_tools");
+/// The step kind that reads a screen through its read tool and checks that
+/// the element the next step acts through is there once (decision 0539).
+pub const CHECK_SCREEN: StepKind = StepKind::fixed("check_screen");
 
 /// The verbs the mode offers, where the server has a tool and the mapping
 /// names it. `call` is the verb of a binding that states none.
@@ -53,6 +56,9 @@ pub(crate) const EFFECT_UNDERSTATED: LintCode = LintCode::fixed("mcp.effect_unde
 pub(crate) const BINDING_INCOMPLETE: LintCode = LintCode::fixed("mcp.binding_incomplete");
 pub(crate) const UNTRUSTED_UNMARKED: LintCode = LintCode::fixed("mcp.untrusted_unmarked");
 pub(crate) const MAPPING_CONFLICT: LintCode = LintCode::fixed("mcp.mapping_conflict");
+/// A binding's screen, element, or locator that does not fit its tool or
+/// its screen model (decision 0539).
+pub(crate) const SCREEN_BINDING: LintCode = LintCode::fixed("mcp.screen_binding");
 
 /// The surface kind `mcp`.
 #[must_use]

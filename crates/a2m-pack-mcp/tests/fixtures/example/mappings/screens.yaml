@@ -1,0 +1,34 @@
+# The order-entry window of the `example` server: a tool that reads it as a
+# UI tree and a tool that presses one control a strict locator names
+# (decision 0539). The window's model is `screens/order_entry.yaml`.
+surface: screens
+server: {name: example-mcp, version: "1.0.0"}
+purpose: tools
+# A press whose locator matches nothing, or several controls, is the
+# server's refusal: the window no longer matches its model.
+errors:
+  code: [code]
+  classes:
+    no_match: drift
+    several_matches: drift
+tools:
+  orders_get:
+    digest: "sha256:945f610cfadfb8a9656a1702f1ce4c5a8dbb403f6b6d2246a3ac46836312ec44"
+    effect: read
+    absent_error: "There is no order"
+    key_args: [order_id]
+    untrusted_fields: [customer, note, reference]
+    free_text: false
+  screen_read:
+    digest: "sha256:7291d0df07524b8d64c4014d3d5b2ec1e61cfcef6927b239849a8ffcfcbb7816"
+    effect: read
+    # Reviewed: its one string is an order's identifier; it runs nothing.
+    free_text: false
+  screen_press:
+    digest: "sha256:822c25929119cf3fcc94aba1912edb1ceac4f56a30088c61064a6e06fcd46dcb"
+    effect: write
+    read_back: orders_get
+    key_args: [order_id]
+    # The argument that takes the element's locator, which the screen's
+    # model gives; no binding states it.
+    locator: target
