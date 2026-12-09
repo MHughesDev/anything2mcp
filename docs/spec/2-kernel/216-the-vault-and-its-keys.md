@@ -34,6 +34,7 @@ Encryption is layered, so that most keys never need to leave the machine and rot
 | --- | --- | --- |
 | Windows, macOS, or Linux desktop | The operating system's credential store: Credential Manager, Keychain, or Secret Service | A maintained Rust crate family covers all three ([research note 15](../../research/15-traces-and-key-stores.md)). This build has no Secret Service back end ([decision 0123](../../decisions/0123-the-linux-secret-service-back-end-is-left-out-until-its-store-crate-is-maintained.md)), so a Linux desktop takes the row below |
 | Server | An external key service or secrets manager; the root key is used there and never exported | Preferred for every server deployment shape |
+| Any machine where an application runs the engine for its person | A key of 32 bytes the host application gives at start: on the engine's standard input, or from a keychain entry the person names | Chosen in the installation's settings, `vault.backend = "host_key"`. The root is derived from the key by keyed BLAKE2b, with no salt; the key is never written by the engine and is registered with the redactor. As strong as where the host keeps it ([decision 0536](../../decisions/0536-the-vault-takes-its-root-key-from-a-key-its-host-gives.md)) |
 | Linux with no desktop session | Secret Service is usually absent. Use an external service, or a key derived from a passphrase supplied at start | The passphrase route is reported as weaker. Where the build has an operating-system key store, choosing it is an explicit opt-in in the installation's settings; where the build has none, it is the default, because there is nothing stronger to move off ([decision 0220](../../decisions/0220-a-first-run-on-linux-needs-no-administrators-file.md)) |
 | Home server, Linux with no desktop session (the next release) | Sealed to the TPM with `systemd-creds` where there is one; otherwise a root-key file only an administrator can read, refused when any other account can read it or its folder | Designed by [decision 0497](../../decisions/0497-the-home-server-shape-is-the-next-release-and-a-person-approves-there-with-a-passkey.md); not built. `doctor` reports the key file as weaker than the TPM |
 
@@ -82,7 +83,7 @@ If a key is suspected of being exposed, rotating it is not enough: the sessions 
 
 ## Interface
 
-Key stores sit behind one small interface with three operations: wrap a key, unwrap a key, and report health. Back ends: the operating system's store, cloud key services, a secrets manager, and the passphrase route. New back ends are plug-ins.
+Key stores sit behind one small interface with three operations: wrap a key, unwrap a key, and report health. Back ends: the operating system's store, cloud key services, a secrets manager, the passphrase route, and the host-key route. New back ends are plug-ins.
 
 A person's stored secrets are set with `secret.set` or `secret.request` and removed with `secret.remove`, each for the caller's person alone. Removing a secret that a target's sign-in names, in a published version or in the project's drafts, is a person's act, shown which sign-in uses it; every removal is in the audit log before and after ([decision 0535](../../decisions/0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md)). No action reads a value back.
 

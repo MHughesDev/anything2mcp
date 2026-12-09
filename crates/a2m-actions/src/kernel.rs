@@ -683,6 +683,13 @@ impl Kernel {
                 // 0220).
                 let failure = if health.store.strength == a2m_vault::StoreStrength::Passphrase {
                     a2m_vault::PassphraseKeyStore::not_given(crate::paths::PASSPHRASE_VARIABLE)
+                } else if health.store.strength == a2m_vault::StoreStrength::HostKey {
+                    // The host-key route names why it was not taken: no key,
+                    // a key that is not one, or a keychain that does not
+                    // answer (decision 0536).
+                    health.store_failure.clone().unwrap_or_else(|| {
+                        a2m_vault::HostKeyStore::not_given(crate::paths::HOST_KEY_VARIABLE)
+                    })
                 } else {
                     codes::busy(
                         a2m_vault::codes::KEY_STORE_UNREACHABLE,

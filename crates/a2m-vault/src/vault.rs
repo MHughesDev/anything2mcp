@@ -48,6 +48,9 @@ pub struct VaultHealth {
     pub store_health: StoreHealth,
     /// The redactor's registered set against its bound.
     pub redactor: RedactorHealth,
+    /// Why the store does not answer, where it says
+    /// ([`KeyStore::why_unreachable`]).
+    pub store_failure: Option<Failure>,
 }
 
 impl Vault {
@@ -75,11 +78,17 @@ impl Vault {
         records: Arc<dyn KeyRecords>,
         random: Arc<dyn RandomSource>,
     ) -> Self {
+        // What the store was handed to find its root is masked from the
+        // start, before anything could print it (decision 0536).
+        let redactor = Arc::new(Redactor::new());
+        for secret in store.handed_secrets() {
+            redactor.register(&secret);
+        }
         Self {
             store,
             records,
             random,
-            redactor: Arc::new(Redactor::new()),
+            redactor,
             keys: Mutex::new(BTreeMap::new()),
             newest: Mutex::new(BTreeMap::new()),
         }
@@ -255,6 +264,7 @@ impl Vault {
             store: self.store.describe(),
             store_health: self.store.health().await,
             redactor: self.redactor.health(),
+            store_failure: self.store.why_unreachable(),
         }
     }
 

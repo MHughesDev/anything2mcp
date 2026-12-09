@@ -24,7 +24,7 @@ mod switches;
 mod trust;
 pub mod wire;
 
-pub use engine::{Engine, EngineOptions, PASSPHRASE_VARIABLE, action_registry};
+pub use engine::{Engine, EngineOptions, HOST_KEY_VARIABLE, PASSPHRASE_VARIABLE, action_registry};
 pub use local::{LocalEngine, PRESENCE_LINE, StopAsk, StopBy};
 pub use person::{ProcessTerminal, Terminal, TerminalSurface};
 
