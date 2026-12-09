@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-09 | [The start gate, the discovery profile, and what a long call says](2026-12-09-the-start-gate-the-discovery-profile-and-what-a-long-call-says.md) | Six follow-ups: the start gate held only to a first answer (0134), a discovery under a session prepared in the discovery profile (0547), `long_running` made true (0548), progress from a call's discoveries (0549), the canary test following its run (0550), and offline tests tied to their runtime (0546) |
 | 2026-12-09 | [The door waits for a discovery, and a job stops with its runtime](2026-12-09-the-door-waits-for-a-discovery-and-a-job-stops-with-its-runtime.md) | Two follow-ups of the tests under load: the MCP door follows only a call whose answer is its run (0545), and a job in hand stops when its runtime ends, with no panic (0546) |
 | 2026-12-09 | [The tests under load, and what their failures were](2026-12-09-the-tests-under-load-and-what-their-failures-were.md) | The nightly's three failures traced to a wait counted before a browser's start, actions answering from a discovery still running, and a discovery's second browser start (0543, 0544) |
 | 2026-12-09 | [Dependency advisories and the macOS permission step](2026-12-09-dependency-advisories-and-the-macos-permission-step.md) | `serde_json` past three advisories and `serde` off a yanked release; the macOS permission step stops the permission service by process and shows it in the log |
