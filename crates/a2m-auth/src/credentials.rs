@@ -86,6 +86,24 @@ impl StoredCredentials {
             .await
     }
 
+    /// Removes what is stored under `reference` for one identity of one
+    /// workspace. Nothing is opened. `true` when something was there; a
+    /// second call finds nothing and answers `false`.
+    ///
+    /// # Errors
+    ///
+    /// The store's failures.
+    pub async fn remove(
+        &self,
+        workspace: &WorkspaceId,
+        identity: &Identity,
+        reference: &CredentialRef,
+    ) -> Result<bool, Failure> {
+        self.store
+            .remove_credential(*workspace, identity.to_string(), reference.clone())
+            .await
+    }
+
     /// Whether something is stored under `reference` for one identity of
     /// one workspace. Nothing is opened: what is stored stays sealed, and
     /// no secret is read to answer.

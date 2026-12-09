@@ -84,6 +84,8 @@ If a key is suspected of being exposed, rotating it is not enough: the sessions 
 
 Key stores sit behind one small interface with three operations: wrap a key, unwrap a key, and report health. Back ends: the operating system's store, cloud key services, a secrets manager, and the passphrase route. New back ends are plug-ins.
 
+A person's stored secrets are set with `secret.set` or `secret.request` and removed with `secret.remove`, each for the caller's person alone. Removing a secret that a target's sign-in names, in a published version or in the project's drafts, is a person's act, shown which sign-in uses it; every removal is in the audit log before and after ([decision 0535](../../decisions/0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md)). No action reads a value back.
+
 ## Not covered yet
 
 - Binding a runner's identity key to hardware.

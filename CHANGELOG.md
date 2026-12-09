@@ -12,6 +12,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Added
 
+- `target remove` and `secret remove` (with their MCP tools, REST routes, and client methods) remove a target and a stored secret through the engine, recorded in the audit log. Taking a published target out of service, or removing a secret a target's sign-in uses, waits for the person, who is shown what it affects; drafts that were never published and an unused secret an agent may remove ([decision 0535](docs/decisions/0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md)).
 - The server can be listed in the official MCP Registry as `io.github.MHughesDev/anything2mcp`: the entry is `server.json`, and the pip package's page names it ([decision 0531](docs/decisions/0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md)).
 - The README opens with a short demonstration against the built-in test application, a three-line install, and answers to the questions people ask first.
 - From this version the program is on crates.io: `cargo install anything2mcp` builds it with every pack, and `cargo binstall anything2mcp --bin anything2mcp` takes the prebuilt program from the release page. The release publishes the 29 crates it is built from, `anything2mcp` and 28 `a2m-*` crates. On Windows, a program built by `cargo install` links the C runtime dynamically, unlike the one in the wheel, the npm package, and the archive ([decision 0529](docs/decisions/0529-the-program-is-published-to-crates-io-as-29-crates.md)).

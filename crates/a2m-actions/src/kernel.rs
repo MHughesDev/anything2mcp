@@ -1307,3 +1307,22 @@ pub(crate) fn note_published(
     )?;
     Ok(())
 }
+
+/// Takes `target` out of the published targets of `workspace`, so that no
+/// tool of it is served (decision 0535). Its versions stay in the store as
+/// records; a later publish of a target of the same name puts it back.
+/// `true` when it was among them.
+pub(crate) fn forget_published(
+    tx: &mut Tx<'_>,
+    workspace: &WorkspaceId,
+    target: &TargetName,
+) -> Result<bool, Failure> {
+    let removed = tx.tables(Owner::Actions).execute(
+        "DELETE FROM actions_targets WHERE workspace_id = ?1 AND target = ?2",
+        &[
+            SqlValue::from(workspace.to_string()),
+            SqlValue::from(target.as_str()),
+        ],
+    )?;
+    Ok(removed > 0)
+}

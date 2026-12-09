@@ -118,6 +118,7 @@ mod tests {
     mod pass_two;
     mod probe;
     mod reach;
+    mod removals;
     mod renewal;
     mod runs;
     mod second;

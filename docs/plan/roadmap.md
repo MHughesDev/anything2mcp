@@ -554,6 +554,14 @@ Added on 2026-12-07 on the owner's direction of that day, an agent authorization
 | AZ6 | Every per-system MCP server enforces through the decider: a call through `stdio --target <name>` is decided like any other, by the caller's grants, the agent's registration and delegations, and the approvals, and no route reaches a system around it | `a2m-mcp`, `anything2mcp` (tests) | PS1, AZ2 | A call through a per-system server by a revoked agent, for a tool its grant does not cover, or for a write with no approval, is refused, and the test stand stored nothing | ready |
 | AZ7 | The specification's acceptance criteria, each a test: verifiable identities, central assignment and revocation, refusal of unauthorized direct requests, no self-elevation, no child beyond its delegation, expiring capabilities, no early execution of an approval-required operation, auditable decisions, and failing closed when the decider fails | `anything2mcp` (tests) | AZ4, AZ6 | Each criterion names its test in the audit's table, and every test passes on the three systems | ready |
 
+## A local service wrapped by Anything2MCP (issue 49)
+
+Added on 2026-12-09 on the owner's direction of that day: a local service that serves devices over MCP stops carrying automations of its own, and Anything2MCP wraps it and owns them ([decision 0535](../decisions/0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md), point 1). [Issue 49](https://github.com/MHughesDev/anything2mcp/issues/49) lists six generic gaps; a row is numbered by its item there, and each item's row is added by the package that builds it.
+
+| # | Package | Crates | Needs | Proof | State |
+| --- | --- | --- | --- | --- | --- |
+| LW3 | `target.remove` and `secret.remove`, defined once in the registry with all four faces; a removal that takes a published target out of service, or a secret a sign-in names, is a person's act shown what it affects; each removal is in the audit log before and after | `a2m-actions`, `a2m-auth` | None | The registry test finds both actions' four faces; a removal is recorded twice and read back; the published and in-use cases answer `needs_person` and remove nothing until the press; a caller without the role, or another person's secret, removes nothing; a held write lock or a link in the folder removes nothing | done |
+
 ## What can run at once
 
 Lanes that do not share a crate. Within a lane, packages run in order.
