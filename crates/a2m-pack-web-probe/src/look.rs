@@ -330,7 +330,7 @@ impl Core {
     pub(crate) async fn watching_tab(
         &self,
         scope: &DiscoveryScope<'_>,
-        deadline: Deadline,
+        wait: Duration,
     ) -> Result<WatchTab, Failure> {
         let (surface, _) = Self::start(scope)?;
         let origins = Origins::of([&surface]);
@@ -347,7 +347,7 @@ impl Core {
                 WATCHING_NOTICE,
                 &origins,
                 &start,
-                deadline,
+                wait,
             )
             .await
             .map_err(|error| failure(&error))

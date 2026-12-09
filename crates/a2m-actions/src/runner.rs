@@ -6,7 +6,7 @@
 //! heartbeats, and the engine stops acting before the lease runs out.
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use a2m_core::{
@@ -21,7 +21,7 @@ use a2m_logs::CaptureLevel;
 use a2m_policy::{ActingFor, GroupName, PrincipalKind, PrincipalRef, ToolsetName};
 use a2m_sched::{BudgetKey, JobEnd, JobLease, RunnerOffer, RunnerTerms, Slots};
 use serde_json::{Value as Json, json};
-use tokio::sync::{Semaphore, watch};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
@@ -41,6 +41,11 @@ const CLAIM_WAIT: Duration = Duration::from_secs(30);
 /// The slots kept for the session keeper's jobs, beside the ones a runner
 /// loop is started with.
 const KEEPER_SLOTS: u32 = 1;
+
+/// How long the end of a runtime waits for a job in hand to stop. A job
+/// stops at its next wait, which comes at once unless a step holds its
+/// thread; past this the runtime ends without waiting for it.
+const JOB_STOP_WAIT: Duration = Duration::from_secs(10);
 
 /// The most rate budgets noted as set. Past it the notes are dropped, and a
 /// budget is set once more the next time its surface is used.
@@ -310,6 +315,64 @@ pub(crate) fn run_call(tx: &mut Tx<'_>, run: &RunRow) -> Result<Option<RunCall>,
     }))
 }
 
+/// A job's tie to the runtime that drives it (decision 0546), held by a
+/// task of that runtime. A runtime that ends drops its tasks before it shuts
+/// down its timers and connections: the tie is then dropped, tells its job
+/// to stop, and waits until the job's thread has let go of its work. A job
+/// so never waits on a timer or a connection of a runtime that has ended,
+/// which panics. The job's own end ends the task, and the tie finds the job
+/// stopped already.
+struct JobTie {
+    stop: Option<oneshot::Sender<()>>,
+    stopped: Arc<Stopped>,
+}
+
+impl Drop for JobTie {
+    fn drop(&mut self) {
+        drop(self.stop.take());
+        self.stopped.wait(JOB_STOP_WAIT);
+    }
+}
+
+/// Whether a job's thread has let go of its work.
+#[derive(Default)]
+struct Stopped {
+    done: Mutex<bool>,
+    changed: Condvar,
+}
+
+impl Stopped {
+    fn set(&self) {
+        *lock(&self.done) = true;
+        self.changed.notify_all();
+    }
+
+    /// Waits until the job has stopped, or `bound` has passed.
+    fn wait(&self, bound: Duration) {
+        let done = lock(&self.done);
+        let _waited = self
+            .changed
+            .wait_timeout_while(done, bound, |done| !*done)
+            .unwrap_or_else(PoisonError::into_inner);
+    }
+}
+
+/// What a job's thread lets go of last, however the thread ends: by its
+/// job's end, by a panic, or unrun, when the runtime ended before it began.
+/// It marks the job stopped and ends the job's tie, so that a tie never
+/// waits for a job that will not stop.
+struct Release {
+    stopped: Arc<Stopped>,
+    tie: JoinHandle<()>,
+}
+
+impl Drop for Release {
+    fn drop(&mut self) {
+        self.stopped.set();
+        self.tie.abort();
+    }
+}
+
 /// What the kernel keeps about its runner loop.
 pub(crate) struct RunnerState {
     pub(crate) task: Mutex<Option<JoinHandle<()>>>,
@@ -454,21 +517,7 @@ impl Kernel {
                     let Ok(permit) = Arc::clone(&permits).acquire_owned().await else {
                         return;
                     };
-                    // The engine's future is not `Send`: a driver's prepared
-                    // state is held across its waits and may not be shared
-                    // between threads. So a job runs on a thread of its
-                    // own, driven by this same runtime, whose timers and
-                    // connections it goes on using.
-                    let runtime = tokio::runtime::Handle::current();
-                    let job = tokio::task::spawn_blocking({
-                        let kernel = kernel.clone();
-                        move || {
-                            runtime.block_on(kernel.work(lease, terms));
-                            drop(kernel);
-                            drop(permit);
-                        }
-                    });
-                    kernel.hold_job(job);
+                    kernel.run_job(lease, terms, permit);
                 }
             }
         });
@@ -503,16 +552,7 @@ impl Kernel {
                     let Ok(permit) = Arc::clone(&kept).acquire_owned().await else {
                         return;
                     };
-                    let runtime = tokio::runtime::Handle::current();
-                    let job = tokio::task::spawn_blocking({
-                        let kernel = kernel.clone();
-                        move || {
-                            runtime.block_on(kernel.work(lease, terms));
-                            drop(kernel);
-                            drop(permit);
-                        }
-                    });
-                    kernel.hold_job(job);
+                    kernel.run_job(lease, terms, permit);
                 }
             }
         });
@@ -621,6 +661,50 @@ impl Kernel {
             task.abort();
             let _ = task.await;
         }
+    }
+
+    /// Runs one claimed job to its end, and keeps its thread in hand.
+    ///
+    /// The engine's future is not `Send`: a driver's prepared state is
+    /// held across its waits and may not be shared between threads. So a
+    /// job runs on a thread of its own, driven by this same runtime, whose
+    /// timers and connections it goes on using. The runtime's end does not
+    /// stop that thread, so the job is tied to the runtime by a task of it
+    /// (see [`JobTie`]): when the runtime ends, and only then, the job stops
+    /// at its next wait and lets go of its work, before the runtime's
+    /// timers and connections are shut down (decision 0546). A job so
+    /// stopped leaves its run as a process that ended would leave it: its
+    /// lease runs out, and the next start of the runner loop declares it
+    /// lost (decision 0416).
+    fn run_job(&self, lease: JobLease, terms: RunnerTerms, permit: OwnedSemaphorePermit) {
+        let runtime = tokio::runtime::Handle::current();
+        let (stop, stopping) = oneshot::channel::<()>();
+        let stopped = Arc::new(Stopped::default());
+        let tie = runtime.spawn({
+            let tie = JobTie {
+                stop: Some(stop),
+                stopped: Arc::clone(&stopped),
+            };
+            async move {
+                let _tie = tie;
+                std::future::pending::<()>().await;
+            }
+        });
+        let kernel = self.clone();
+        let release = Release { stopped, tie };
+        let job = tokio::task::spawn_blocking(move || {
+            runtime.block_on(async {
+                tokio::select! {
+                    biased;
+                    _ = stopping => {}
+                    () = kernel.work(lease, terms) => {}
+                }
+            });
+            drop(kernel);
+            drop(permit);
+            drop(release);
+        });
+        self.hold_job(job);
     }
 
     /// Keeps the thread of a job in hand, and lets go of those that ended.

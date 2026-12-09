@@ -167,12 +167,29 @@ async fn an_asserted_read_is_tried_only_as_its_person_confirmed_it() {
         .no_proxy()
         .build()
         .unwrap();
-    let try_list = || {
-        run(
+    // A try answers once its wait is over: on a busy machine the run may
+    // still be `running`, and its `next` is `run.get`. Follow it to its end.
+    let try_list = || async {
+        let (mut code, mut tried) = run(
             home_path,
             project_path,
             &["draft", "try", "example", "--tool", LIST],
         )
+        .await;
+        let give_up = std::time::Instant::now() + std::time::Duration::from_secs(600);
+        while tried["result"]["status"] == "running" {
+            assert!(
+                std::time::Instant::now() < give_up,
+                "the try did not end: {tried}"
+            );
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+            let id = tried["result"]["run_id"]
+                .as_str()
+                .unwrap_or_else(|| panic!("a running try names its run: {tried}"))
+                .to_owned();
+            (code, tried) = run(home_path, project_path, &["run", "get", &id]).await;
+        }
+        (code, tried)
     };
     let stops = |tried: &Json| {
         assert_eq!(tried["result"]["status"], "failed", "{tried}");
