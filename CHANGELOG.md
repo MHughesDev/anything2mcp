@@ -24,6 +24,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Fixed
 
+- `auth.detect`, `target.probe`, and `discover.run` no longer answer from a discovery that is still running on a slow or busy machine: unless the call says `wait_seconds`, they wait for each discovery to its end, as long as its discoverers may take, as the scout does ([decision 0543](docs/decisions/0543-a-wait-is-counted-from-what-it-waits-for-and-a-discovery-is-answered-once-it-has-ended.md)). A capture's window no longer fails to load its first page when its browser was slow to start.
 - The page after a person carries out an act, such as a publish, lists what the act gave by name (the version, the tools, whether it is current) instead of showing raw JSON cut off part way; a deeper structure, such as a publish's gate evidence, is named by its size ([decision 0530](docs/decisions/0530-the-page-after-an-act-lists-what-it-gave.md)).
 - On Windows, the approval and act pages say that the Windows Hello prompt can open behind other windows, and that it is then on the taskbar as Windows Security (decision 0530).
 - A release's notes fit GitHub's limit: a changelog section too long for a release page is cut to its opening with a link to the whole section, and its links to the repository's files point at the release's tag. The npm publish names each package file by a path, so npm no longer reads it as a git address.
