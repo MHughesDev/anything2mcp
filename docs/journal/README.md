@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-09 | [Wrapping a local service: error classes, the chain, and screen models](2026-12-09-wrapping-a-local-service-error-classes-the-chain-and-screen-models.md) | WL9, WL10, and WL7 done in the MCP pack (0537, 0538, 0539): an upstream's codes sorted into classes, the run and chain in `_meta`, and screen models checked before a step acts |
 | 2026-12-09 | [Wrapping a local service: event streams and a stable address](2026-12-09-wrapping-a-local-service-event-streams-and-a-stable-address.md) | Issue 49's six gaps as WL1 to WL6; WL1, the MCP pack reads an answer sent as an event stream (0533) |
 | 2026-12-07 | [The agent authorization specification](2026-12-07-the-agent-authorization-specification.md) | The owner's specification recorded (0532), audited against the design, and its four gaps sent to packages AZ1 to AZ7 |
 | 2026-12-06 | [Preparing the first public launch](2026-12-06-preparing-the-first-public-launch.md) | The page after a publish lists what it gave (0530); the README's first screen, a GIF, and its questions; the MCP Registry entry (0531); the launch plan, with AD2 `demo` as its blocking gate |
