@@ -25,6 +25,8 @@ One running system serves many agents and applications at the same time. A sched
 
 **Desktop limits.** A desktop application usually has one window and one input focus, so desktop runs on one application are always serialized. The same holds for anything a mode's manifest marks as held alone by one write, such as a device link.
 
+**A thing an input names.** An input of an operation or a pipeline marked `exclusive: <resource>`, such as a device's id, names one thing that one run holds at a time, by its normalized value, in one target and environment. Every job of the run carries it, reads included. A second run on the same value waits its turn behind the first and stops as `busy`, `resource_in_use` when its queue wait runs out; a run on another value goes ahead. The end of a run frees it; a run that stops in doubt, or whose lease is lost, passes it to its reconcile until that ends; a rest frees it and the resume takes it again in turn ([decision 0540](../../decisions/0540-an-input-can-name-an-exclusive-resource-that-one-run-holds-at-a-time.md)).
+
 **Rate limits.** Each surface has a request budget, set from the system's documented limit or a conservative default. Calls over budget wait in the queue rather than hitting the system.
 
 ## Open points

@@ -788,6 +788,18 @@ handler!(
         let given = given_source(kernel, &call, &found).await?;
         let store = kernel.store()?;
         let principal = &call.caller.principal;
+        // What the run holds alone, named before anything is kept: an input
+        // that names a device and has no value that can be read is refused
+        // here, and no run is ever handed out without what it names.
+        let exclusive = kernel
+            .held_alone(
+                principal.workspace,
+                &found.compiled_target,
+                &name,
+                &environment,
+                (effect != EffectClass::Read, &input),
+            )
+            .await?;
         let identity = (principal.principal.kind == PrincipalKind::Person)
             .then_some(Identity::Person(principal.principal.id));
         // The source is stored before the run is admitted, under a name
@@ -929,15 +941,6 @@ handler!(
             .await?;
         let work_target = run.target.clone();
         let work_environment = environment.clone();
-        let exclusive = kernel
-            .held_alone(
-                principal.workspace,
-                &found.compiled_target,
-                &name,
-                &environment,
-                effect != EffectClass::Read,
-            )
-            .await?;
         let admitted = kernel
             .sched()?
             .submit(Submission {
@@ -1846,13 +1849,14 @@ handler!(
         let compiled_target = kernel
             .compiled_target_by_hash(&row.target, &row.target_version)
             .await?;
+        let input = kernel.run_input(&row).await?;
         let exclusive = kernel
             .held_alone(
                 row.workspace,
                 &compiled_target,
                 &row.tool_name,
                 &row.environment,
-                row.effect != EffectClass::Read,
+                (row.effect != EffectClass::Read, &input),
             )
             .await?;
         let give_up = tokio::time::Instant::now() + wait_of(&call);
@@ -2220,11 +2224,18 @@ handler!(
         // a sign-in is taken up again, once, so that a trial made again
         // after the person signed in reads through the session.
         if row.state == RunState::NeedsLogin && row.created_at < asked_at {
+            let exclusive = crate::runner::named_by_inputs(
+                row.workspace,
+                &compiled_target,
+                &row.tool_name,
+                &row.environment,
+                &input,
+            )?;
             let queued = kernel
                 .sched()?
                 .resume(Enqueue {
                     run,
-                    job: requirements(&row, JobKind::Try, Vec::new()),
+                    job: requirements(&row, JobKind::Try, exclusive),
                     priority: Priority::Interactive,
                     health: sched_health(kernel),
                     queue_wait: None,
@@ -2449,6 +2460,15 @@ pub(crate) async fn submit_trial_kept(
     );
     let store = kernel.store()?;
     let principal = &call.caller.principal;
+    // A trial of a read on a device holds the device as a run of the
+    // published read would (decision 0540).
+    let exclusive = crate::runner::named_by_inputs(
+        principal.workspace,
+        &found.compiled_target,
+        &name,
+        &environment,
+        input,
+    )?;
     let stored = store
         .blobs()
         .put(NewBlob {
@@ -2502,7 +2522,7 @@ pub(crate) async fn submit_trial_kept(
                     reads: 4,
                     writes: 0,
                 },
-                exclusive: Vec::new(),
+                exclusive,
                 max_step: Duration::from_secs(30),
                 writes: false,
                 verify_after_loss: false,

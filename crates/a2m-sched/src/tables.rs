@@ -994,9 +994,18 @@ fn blocked(
     spoken_for: &BTreeSet<ResourceKey>,
 ) -> Result<Option<Blocked>, Failure> {
     let me = job.id.to_string();
-    let resource_busy =
-        job.requirements.exclusive.iter().any(|key| {
-            holds.get(key).is_some_and(|holder| *holder != me) || spoken_for.contains(key)
+    // A key the job holds already is its own, whoever waits for it: a
+    // reconcile is given what its lost or stopped job held, and the run that
+    // waits for that key behind it must not keep it from the reconcile that
+    // frees it (decision 0540). A key nobody holds goes to the first in the
+    // queue that wants it.
+    let resource_busy = job
+        .requirements
+        .exclusive
+        .iter()
+        .any(|key| match holds.get(key) {
+            Some(holder) => *holder != me,
+            None => spoken_for.contains(key),
         });
     if resource_busy {
         return Ok(Some(Blocked::Resource));

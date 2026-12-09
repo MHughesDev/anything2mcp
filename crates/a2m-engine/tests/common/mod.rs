@@ -1485,6 +1485,7 @@ fn input(name: &str, field_type: u32, ty: ValueType, required: bool) -> Compiled
         default: None,
         description: String::new(),
         precondition: false,
+        exclusive: None,
     }
 }
 

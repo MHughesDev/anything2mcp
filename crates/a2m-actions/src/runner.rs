@@ -576,40 +576,78 @@ impl Kernel {
     /// What a job of `tool` must hold alone for as long as it is leased:
     /// one key for every surface a write of the tool may be made on, of
     /// the kind the write's mode declares (one run at a time on one file,
-    /// one link, one surface). A read holds nothing. The scheduler takes
-    /// all of a job's keys in the transaction that leases it, or none, so
-    /// two jobs never wait for each other; the keys are sorted all the
-    /// same, which is the scheduler's order.
+    /// one link, one surface); and, whatever the tool does, one key for
+    /// the resource each of its inputs marked `exclusive` names by its
+    /// value in `input` (decision 0540), so that two runs never send
+    /// inputs to one device at once. A read with no such input holds
+    /// nothing. The scheduler takes all of a job's keys in the transaction
+    /// that leases it, or none, so two jobs never wait for each other; the
+    /// keys are sorted all the same, which is the scheduler's order.
     ///
     /// # Errors
     ///
     /// `busy`/`engine_degraded` when the engine cannot be made; the
-    /// scheduler's refusal of a key.
+    /// scheduler's refusal of a key; `input`/`schema_invalid` when an input
+    /// that names a resource has no value or one its field type refuses,
+    /// so that no run is ever handed out without the resource it names.
     pub(crate) async fn held_alone(
         &self,
         row_workspace: a2m_core::WorkspaceId,
         compiled_target: &a2m_core::CompiledTarget,
         tool: &a2m_core::OperationName,
         environment: &a2m_core::Environment,
-        writes: bool,
+        (writes, input): (bool, &Values),
     ) -> Result<Vec<a2m_sched::ResourceKey>, Failure> {
-        if !writes {
-            return Ok(Vec::new());
-        }
-        let engine = self.engine().await?;
-        let mut keys = Vec::new();
-        for need in engine.exclusive_needs(compiled_target, tool) {
-            keys.push(a2m_sched::ResourceKey::held_alone(
-                need.kind.as_str(),
-                row_workspace,
-                &compiled_target.header.target,
-                environment,
-                need.surface.as_str(),
-            )?);
+        let mut keys = named_by_inputs(row_workspace, compiled_target, tool, environment, input)?;
+        if writes {
+            let engine = self.engine().await?;
+            for need in engine.exclusive_needs(compiled_target, tool) {
+                keys.push(a2m_sched::ResourceKey::held_alone(
+                    need.kind.as_str(),
+                    row_workspace,
+                    &compiled_target.header.target,
+                    environment,
+                    need.surface.as_str(),
+                )?);
+            }
         }
         keys.sort();
         keys.dedup();
         Ok(keys)
+    }
+
+    /// What a check of a watch or a canary holds alone (decision 0540):
+    /// the resources its read's inputs name by the fixed input it was
+    /// asked with, in the published version it runs. A read on a device
+    /// moves the device's screen as any run does.
+    ///
+    /// # Errors
+    ///
+    /// The version cannot be read, the input cannot be opened, or an input
+    /// that names a resource has no value that can be read.
+    pub(crate) async fn check_holds(
+        &self,
+        workspace: a2m_core::WorkspaceId,
+        (target, version): (&a2m_core::TargetName, &a2m_core::Digest),
+        environment: &a2m_core::Environment,
+        operation: &a2m_core::OperationName,
+        input: Option<BlobRef>,
+    ) -> Result<Vec<a2m_sched::ResourceKey>, Failure> {
+        let compiled_target = self.compiled_target_by_hash(target, version).await?;
+        let input = self.stored_values(input).await?.unwrap_or_default();
+        named_by_inputs(workspace, &compiled_target, operation, environment, &input)
+    }
+
+    /// The input a run was called with, as it was stored: what a resume
+    /// names its resources by. Empty when the run kept none.
+    pub(crate) async fn run_input(&self, row: &RunRow) -> Result<Values, Failure> {
+        let store = self.store()?;
+        let kept = row.clone();
+        let call = store.read(move |tx| run_call(tx, &kept)).await?;
+        Ok(self
+            .stored_values(call.map(|call| call.input))
+            .await?
+            .unwrap_or_default())
     }
 
     pub(crate) async fn stop_runner_loop(&self) {
@@ -1371,4 +1409,66 @@ impl Kernel {
         let opened = self.store()?.blobs().get(&blob).await?;
         Ok(Some(decode_values(opened.expose())?))
     }
+}
+
+/// The keys of the resources the inputs of `tool` marked `exclusive` name
+/// by their values in `input` (decision 0540): each value as the engine
+/// will take it, the caller's or the input's default, normalized by its
+/// field type, so that two spellings of one device are one key.
+///
+/// # Errors
+///
+/// `input`/`schema_invalid` for an input that names a resource and has no
+/// value, or one its field type refuses; the scheduler's refusal of a key.
+pub(crate) fn named_by_inputs(
+    workspace: a2m_core::WorkspaceId,
+    compiled_target: &a2m_core::CompiledTarget,
+    tool: &a2m_core::OperationName,
+    environment: &a2m_core::Environment,
+    input: &Values,
+) -> Result<Vec<a2m_sched::ResourceKey>, Failure> {
+    let unnamed = |name: &str| {
+        codes::input(
+            codes::SCHEMA_INVALID,
+            format!(
+                "The input `{name}` names the resource a run holds alone, and it has no value that can be read as its type."
+            ),
+            "Give the input a value of its type and call the tool again.",
+        )
+    };
+    let mut keys = Vec::new();
+    for declared in compiled_target.exclusive_inputs(tool) {
+        let Some(resource) = &declared.exclusive else {
+            continue;
+        };
+        let raw = input
+            .get(&declared.name)
+            .filter(|value| !value.is_null())
+            .or(declared.default.as_ref())
+            .ok_or_else(|| unnamed(&declared.name))?;
+        let normalizer = compiled_target
+            .field_type(declared.field_type)
+            .and_then(|field_type| field_type.normalizer)
+            .and_then(|index| compiled_target.expression(index));
+        let value = match normalizer {
+            Some(expr) => {
+                a2m_expr::Normalizer::load(expr)
+                    .and_then(|normalizer| normalizer.normalize(raw))
+                    .map_err(|_| unnamed(&declared.name))?
+                    .normalized
+            }
+            None => raw.clone(),
+        };
+        if !value.has_type(&declared.ty) {
+            return Err(unnamed(&declared.name));
+        }
+        keys.push(a2m_sched::ResourceKey::of_input(
+            workspace,
+            &compiled_target.header.target,
+            environment,
+            resource,
+            &value,
+        )?);
+    }
+    Ok(keys)
 }

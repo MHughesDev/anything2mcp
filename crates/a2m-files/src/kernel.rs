@@ -93,7 +93,8 @@ fn inputs() -> JsonSchema {
             .optional("description", JsonSchema::text())
             .optional("required", JsonSchema::bool())
             .optional("default", JsonSchema::scalar())
-            .optional("precondition", JsonSchema::bool()),
+            .optional("precondition", JsonSchema::bool())
+            .optional("exclusive", JsonSchema::name()),
     )
 }
 
