@@ -13,6 +13,8 @@ axum.workspace = true
 # The stream trait an event stream's body is made from; already in the tree
 # of axum.
 futures-core.workspace = true
+# Signs a challenge with the stand's service key (decision 0534).
+ring.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

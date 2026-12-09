@@ -115,6 +115,9 @@ pub struct Truth {
     /// answer they went with.
     #[serde(default)]
     pub streamed: u64,
+    /// How many challenges to prove the service's key were answered.
+    #[serde(default)]
+    pub proofs: u64,
     /// Every start of the stdio program over this state folder, oldest
     /// first, as the program itself saw it.
     #[serde(default)]

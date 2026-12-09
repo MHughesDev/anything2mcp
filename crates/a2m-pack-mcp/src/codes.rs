@@ -57,6 +57,22 @@ a2m_core::failure_codes! {
     TLS_NOT_ENABLED = Input, "tls_not_enabled",
         meaning "The server is reached over HTTPS, and this build cannot make HTTPS requests.",
         next "Reach the server over plain HTTP on a loopback address, or use a build with TLS.";
+    SERVICE_NOT_RUNNING = Busy, "service_not_running",
+        meaning "The local service a surface names by its discovery file is not running: the file is not there, or nothing answers at the address it names (decision 0534). Nothing is sent. The desktop pack gives the same code for an application that owns no bus name.",
+        next "Start the local service, which writes its discovery file as it starts, then try again.",
+        passes not_by_itself;
+    DISCOVERY_FILE_UNREADABLE = UnknownVariant, "discovery_file_unreadable",
+        meaning "The local service's discovery file cannot be read, is longer than 4 KiB, or is not a JSON object of `version` 1, `url`, and `service_key` alone (decision 0534). Nothing is sent.",
+        next "Check that the service writes its discovery file in the format of spec section 304.";
+    SERVICE_ADDRESS_NOT_LOOPBACK = Policy, "service_address_not_loopback",
+        meaning "The local service's discovery file names an address that is not plain `http` to `127.0.0.1` or `[::1]`, with no user part, query, or fragment (decision 0534). Nothing is sent.",
+        next "Make the service listen on 127.0.0.1 or ::1 and write that address, with its port, under `url` in its discovery file.";
+    SERVICE_KEY_CHANGED = Drift, "service_key_changed",
+        meaning "The local service's discovery file names another key than the one the published target pins under `service_key` (decision 0534). Nothing is sent.",
+        next "If the service was set up again and its new key is the one to trust, write it under the surface's `service_key` and publish; otherwise stop the program that wrote the file.";
+    SERVICE_NOT_PROVEN = Policy, "service_not_proven",
+        meaning "The program at the address a discovery file names did not sign a fresh challenge with the key the published target pins: another program holds the address (decision 0534). No MCP request is sent to it.",
+        next "Stop whatever program holds that address and start the local service again, so that it writes its discovery file afresh.";
     NOT_BUILT = Input, "not_built",
         meaning "A part of the pack's design that this build does not carry out.",
         next "See the build order in the design of the crate `a2m-pack-mcp` for what is built.";

@@ -523,3 +523,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0531 | [The server is listed in the MCP Registry from its pip package](0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md) | Accepted |
 | 0532 | [Agents never authorize themselves, and every served MCP server enforces](0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md) | Accepted (points 1 and 2 an owner decision) |
 | 0533 | [The MCP pack reads an answer sent as an event stream, up to its response](0533-the-mcp-pack-reads-an-answer-sent-as-an-event-stream-up-to-its-response.md) | Accepted (design decision; supersedes in part 0109) |
+| 0534 | [A local service is reached through a discovery file it writes, and proves itself by a pinned key](0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md) | Accepted (design decision) |

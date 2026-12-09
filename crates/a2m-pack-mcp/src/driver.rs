@@ -33,8 +33,16 @@ use crate::names;
 /// What a connection reaches, as the run's own surface states it.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum FarEnd {
-    /// A remote server, at the surface's address in the run's environment.
+    /// A remote server, at the surface's address in the run's environment,
+    /// or a local service at the address its discovery file named once the
+    /// service proved it holds the pinned key.
     Http { address: String },
+    /// A local service named by its discovery file, before the file is
+    /// read (decision 0534). `prepare` resolves it to `Http` at every pass.
+    Service {
+        file: String,
+        key: crate::service::ServiceKey,
+    },
     /// A local server program, as the surface declares it.
     Program {
         path: String,
@@ -55,6 +63,40 @@ impl FarEnd {
     /// for a check.
     fn of(cx: &PrepareContext<'_>, fields: &SurfaceFields) -> Result<Self, StepFailure> {
         let address = cx.surface.surface.address.as_str();
+        if let Some(file) = crate::service::discovery_path(address) {
+            // The compiler refuses each of these (`mcp.service_unpinned`);
+            // the driver is the second line behind it.
+            let key = fields
+                .service_key
+                .as_deref()
+                .and_then(crate::service::ServiceKey::parse);
+            let (Some(key), None, true) = (
+                key,
+                fields.program.as_deref(),
+                crate::service::path_is_usable(file),
+            ) else {
+                return Err(unsent(codes::compiled_target_unreadable(
+                    "a surface named by a discovery file gives its absolute path, pins the service's key, and names no program",
+                )));
+            };
+            if !cx.destinations.contains(address) {
+                return Err(unsent(codes::not_granted(
+                    "The discovery file of the local service is not among the addresses this run may reach.",
+                )));
+            }
+            return Ok(Self::Service {
+                file: file.to_owned(),
+                key,
+            });
+        }
+        // A key pins a service named by its discovery file. An environment
+        // that gives such a surface a plain address in place of the file
+        // would leave the key unchecked, so it is refused, not ignored.
+        if fields.service_key.is_some() {
+            return Err(unsent(codes::not_granted(
+                "The run's environment gives a surface that pins a local service's key an address that is not a discovery file, so the key could not be checked.",
+            )));
+        }
         if let Some(program) = fields.program.as_deref() {
             if address != LOCAL_ADDRESS {
                 return Err(unsent(codes::compiled_target_unreadable(
@@ -517,8 +559,14 @@ impl McpDriver {
                 return self.open_local(cx, fields, path).await;
             }
             // `FarEnd::of` checked the address against the run's
-            // destinations.
+            // destinations, or the service named by its discovery file
+            // proved itself at it.
             FarEnd::Http { address } => address,
+            FarEnd::Service { .. } => {
+                return Err(unsent(codes::compiled_target_unreadable(
+                    "a local service was not resolved before its connection was opened",
+                )));
+            }
         };
         let link = HttpLink::new(
             address,
@@ -1044,7 +1092,16 @@ impl Driver for McpDriver {
             let fields = SurfaceFields::of(surface).map_err(unsent)?;
             // Checked for every run, before any connection is taken: what
             // the surface names now, and whether this run may reach it.
-            let far_end = FarEnd::of(cx, &fields)?;
+            let far_end = match FarEnd::of(cx, &fields)? {
+                // Read and proven at every pass, whether or not a connection
+                // to the address is open: a port that moved opens another,
+                // and another program at the address is refused before any
+                // MCP request (decision 0534).
+                FarEnd::Service { file, key } => FarEnd::Http {
+                    address: crate::service::resolve(&file, &key, cx.deadline).await?,
+                },
+                far_end => far_end,
+            };
             // A credential never crosses an unencrypted link to another
             // machine unless the surface accepts it (decision 0188). Checked
             // here for every pass, whether or not a connection is open, and

@@ -241,6 +241,11 @@ impl Control {
         self.with(|state| state.truth.streamed)
     }
 
+    /// How many challenges to prove the service's key the stand answered.
+    pub fn proofs(&self) -> Result<u64, HarnessError> {
+        self.with(|state| state.truth.proofs)
+    }
+
     /// Forgets every HTTP session, as a server does when it restarts. The
     /// next request that names one is answered with 404.
     pub fn expire_sessions(&self) -> Result<(), HarnessError> {

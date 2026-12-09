@@ -40,6 +40,7 @@ mod json;
 mod lower;
 mod mapping;
 mod names;
+mod service;
 mod sse;
 
 use std::sync::Arc;

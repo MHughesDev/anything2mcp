@@ -53,7 +53,22 @@ fn invalid(what: &str) -> Failure {
 
 /// The identity of what was observed: the server's address, or the local
 /// server program by its content.
-fn subject(address: &str, listing: &Json) -> Result<Subject, Failure> {
+fn subject(surface: &a2m_core::CompiledSurface, listing: &Json) -> Result<Subject, Failure> {
+    let address = surface.address.as_str();
+    // A local service named by its discovery file is known by the key it
+    // proved it holds, whichever port it listens on (decision 0534).
+    if crate::service::discovery_path(address).is_some() {
+        let key = crate::mapping::SurfaceFields::of(surface)
+            .ok()
+            .and_then(|fields| fields.service_key)
+            .filter(|key| crate::service::ServiceKey::parse(key).is_some())
+            .ok_or_else(|| invalid("the local service's surface pins no key"))?;
+        return Ok(Subject::File {
+            digest: a2m_core::Digest::of(key.as_bytes()),
+            format: "mcp_service_key".to_owned(),
+            part: None,
+        });
+    }
     if address == LOCAL_ADDRESS {
         let digest = listing
             .get("program_digest")
@@ -121,7 +136,7 @@ impl Discoverer for McpTools {
                 .and_then(|listing| listing.as_text())
                 .and_then(|text| serde_json::from_str(text).ok())
                 .ok_or_else(|| invalid("the driver returned no tool list"))?;
-            let subject = subject(&scope.surface.surface.address, &listing)?;
+            let subject = subject(&scope.surface.surface, &listing)?;
             let produced_by = || ProducedBy {
                 provider: names::PACK.to_owned(),
                 version: env!("CARGO_PKG_VERSION").to_owned(),

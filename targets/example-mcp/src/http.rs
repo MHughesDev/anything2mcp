@@ -15,7 +15,7 @@ use axum::body::{Body, Bytes};
 use axum::extract::connect_info::Connected;
 use axum::extract::{ConnectInfo, State as Shared};
 use axum::http::header::{ALLOW, AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE, WWW_AUTHENTICATE};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::serve::{IncomingStream, Listener};
@@ -27,6 +27,7 @@ use tokio::net::{TcpListener, TcpStream};
 use crate::protocol::{
     self, INVALID_REQUEST, Incoming, Outcome, PROTOCOL_VERSION_HEADER, Reply, Streamed,
 };
+use crate::service::{PROOF_PATH, Proving};
 use crate::state::{Backing, Conn, Credential, State, Transport};
 
 /// The path of the MCP endpoint.
@@ -143,6 +144,8 @@ struct App {
     backing: Arc<Backing>,
     /// The scheme, host, and port the stand is reached at.
     base: Arc<str>,
+    /// The key it proves it holds, when it is started as a service.
+    proving: Option<Arc<Proving>>,
 }
 
 /// What to answer, decided while the state was held.
@@ -394,12 +397,48 @@ async fn resource_metadata(Shared(app): Shared<App>) -> Json<Value> {
     }))
 }
 
+/// The challenge in a query, when there is exactly one.
+fn challenge(uri: &Uri) -> Option<&str> {
+    let mut found = None;
+    for pair in uri.query()?.split('&') {
+        if let Some(value) = pair.strip_prefix("challenge=") {
+            if found.is_some() {
+                return None;
+            }
+            found = Some(value);
+        }
+    }
+    found
+}
+
+/// Answers a challenge with the signature over it, as a service started
+/// with a key does. A stand started without one has no such path.
+async fn prove(Shared(app): Shared<App>, uri: Uri) -> Response {
+    let Some(proving) = &app.proving else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Some(challenge) = challenge(&uri) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let origin = proving.origin.as_deref().unwrap_or(&app.base);
+    let signature = proving.key.sign(origin, challenge);
+    if app.backing.with(|state| state.truth.proofs += 1).is_err() {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    }
+    Json(json!({"signature": signature})).into_response()
+}
+
 /// Serves a stand on the listener until the task is stopped.
-pub(crate) async fn serve(listener: TcpListener, backing: Arc<Backing>) -> io::Result<()> {
+pub(crate) async fn serve(
+    listener: TcpListener,
+    backing: Arc<Backing>,
+    proving: Option<Proving>,
+) -> io::Result<()> {
     let base = format!("http://{}", listener.local_addr()?);
     let app = App {
         backing,
         base: base.into(),
+        proving: proving.map(Arc::new),
     };
     let router = Router::new()
         .route(
@@ -408,6 +447,7 @@ pub(crate) async fn serve(listener: TcpListener, backing: Arc<Backing>) -> io::R
         )
         .route(RESOURCE_METADATA_PATH, get(resource_metadata))
         .route(RESOURCE_METADATA_ROOT_PATH, get(resource_metadata))
+        .route(PROOF_PATH, get(prove))
         .with_state(app);
     axum::serve(
         StandListener(listener),
