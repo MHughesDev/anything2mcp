@@ -2763,10 +2763,14 @@ handler!(
             .await?;
             runs.push((surface.clone(), run));
         }
+        // Each discovery is waited for to its end, as the scout waits for
+        // one (decision 0543): the answer counts what it found.
+        let waits = super::scout::discovery_waits(kernel, &compiled_target);
         let mut shown = Vec::new();
         let mut all_ended = true;
         for (surface, run) in runs {
-            let row = kernel.wait_for_rest(run, wait_of(&call)).await?;
+            let wait = waits.get(&surface).copied().unwrap_or(Duration::ZERO);
+            let row = kernel.wait_for_rest(run, wait).await?;
             all_ended &= row.state.is_final();
             let mut entry = serde_json::Map::new();
             entry.insert("surface".to_owned(), json!(surface.as_str()));
