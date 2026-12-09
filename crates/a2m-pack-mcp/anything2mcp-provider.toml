@@ -176,7 +176,7 @@ code = "service_address_not_loopback"
 
 [[failure_codes]]
 class = "drift"
-code = "service_key_changed"
+code = "service_identity_changed"
 
 [[failure_codes]]
 class = "policy"

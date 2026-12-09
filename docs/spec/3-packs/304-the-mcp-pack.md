@@ -36,14 +36,14 @@ surfaces:
   local_service:
     kind: mcp
     address: 'discovery:/home/someone/.local/state/example-service/mcp.json'
-    service_key: "ed25519:<64 lower-case hexadecimal digits>"
+    service_identity: "ed25519:<64 lower-case hexadecimal digits>"
 ```
 
 The path is absolute, names its file directly, and is not on a network share; such a surface names no program, and only such a surface pins a key (`mcp.service_unpinned`). An environment may give the surface another `discovery:` path, never a plain address. At every prepare, before any MCP request, the driver:
 
-1. **Reads the file:** a JSON object of `version` 1, `url`, and `service_key`, nothing else, at most 4 KiB. Missing: `service_not_running`. Anything else wrong with it: `discovery_file_unreadable`.
+1. **Reads the file:** a JSON object of `version` 1, `url`, and `service_identity`, nothing else, at most 4 KiB. Missing: `service_not_running`. Anything else wrong with it: `discovery_file_unreadable`.
 2. **Takes the address only on loopback:** `url` is plain `http` to `127.0.0.1` or `[::1]`, written as an IP address, with no user part, query, or fragment; the port is 80 when none is written. Otherwise `service_address_not_loopback`.
-3. **Compares the key:** the file's `service_key` must be the pinned one; otherwise `service_key_changed`, which only a publish of the new key resolves.
+3. **Compares the key:** the file's `service_identity` must be the pinned one; otherwise `service_identity_changed`, which only a publish of the new key resolves.
 4. **Asks for the proof:** `GET <origin>/.well-known/anything2mcp-proof?challenge=<c>`, with `c` 32 fresh random bytes as 64 lower-case hexadecimal digits, no credential, no redirect, and no proxy. The origin is `http://`, the host as a URL writes it (`127.0.0.1`, `[::1]`), `:`, and the port, always stated. The service answers 200 with `{"signature": "<128 lower-case hexadecimal digits>"}`, at most 1 KiB: its Ed25519 signature over the UTF-8 text `anything2mcp-proof:1`, a line feed, the origin, a line feed, and `c`. Anything else, or a signature that does not check, is `service_not_proven`; nothing answering is `service_not_running`.
 
 The service's whole contract is therefore: hold an Ed25519 key pair whose public half the person pins once, write the file at the path the target names each time it starts, listen on loopback, and answer the challenge. Every failure above is unsent. The proof and the requests after it go over separate connections, so a program that takes the port in the moment between them receives that prepare's requests; the decision records it as the residual risk.
@@ -212,7 +212,7 @@ Hazards come from operations ([section 213](../2-kernel/213-effects-hazards-and-
 | `busy` | `service_not_running` | A local service's discovery file is not there, or nothing answers at the address it names ([decision 0534](../../decisions/0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md)); nothing was sent |
 | `unknown_variant` | `discovery_file_unreadable` | A discovery file that cannot be read, is longer than 4 KiB, or is not the format above; nothing was sent |
 | `policy` | `service_address_not_loopback` | A discovery file names an address that is not plain `http` to `127.0.0.1` or `[::1]`; nothing was sent |
-| `drift` | `service_key_changed` | A discovery file names another key than the pinned one; nothing was sent |
+| `drift` | `service_identity_changed` | A discovery file names another key than the pinned one; nothing was sent |
 | `policy` | `service_not_proven` | The program at a discovered address did not sign the challenge with the pinned key over the origin it was reached at; no MCP request was sent to it |
 | `input` | `tls_not_enabled`, `not_built`, `payload_unreadable` | An `https://` surface in a build without the feature `tls`; a part of this design that is not built; a compiled target compiled by another build of the pack |
 

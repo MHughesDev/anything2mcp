@@ -216,7 +216,7 @@ pub(crate) struct SurfaceFields {
     /// The Ed25519 key of the local service a discovery file names, as
     /// `ed25519:` and 64 hexadecimal digits (decision 0534).
     #[serde(default)]
-    pub service_key: Option<String>,
+    pub service_identity: Option<String>,
 }
 
 /// Whether an address is plain `http` to an address that is not a loopback

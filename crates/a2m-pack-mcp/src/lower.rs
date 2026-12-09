@@ -1082,13 +1082,13 @@ impl LintRule for Rule {
                     let why = match (crate::service::discovery_path(surface.address), key) {
                         (None, None) => return None,
                         (None, Some(_)) => {
-                            "pins a service's key under `service_key`, and its address is not `discovery:` and the path of a discovery file, so nothing would check the key"
+                            "pins a service's key under `service_identity`, and its address is not `discovery:` and the path of a discovery file, so nothing would check the key"
                         }
                         (Some(path), _) if !crate::service::path_is_usable(path) => {
                             "is named by a discovery file whose path is not absolute, steps back with `..`, or is on another machine's share"
                         }
                         (Some(_), None) => {
-                            "is named by a discovery file and pins no key of the service under `service_key`"
+                            "is named by a discovery file and pins no key of the service under `service_identity`"
                         }
                         (Some(_), Some(key)) if crate::service::ServiceKey::parse(key).is_none() => {
                             "pins a key that is not `ed25519:` and 64 lower-case hexadecimal digits"
@@ -1101,7 +1101,7 @@ impl LintRule for Rule {
                     Some(problem(
                         &surface.doc.at,
                         format!("The surface `{}` {why}.", surface.name),
-                        "Give the address as `discovery:` and the absolute path of the file the service writes, and pin the service's public key, as its discovery file names it, under `service_key`.",
+                        "Give the address as `discovery:` and the absolute path of the file the service writes, and pin the service's public key, as its discovery file names it, under `service_identity`.",
                     ))
                 })
                 .collect(),
