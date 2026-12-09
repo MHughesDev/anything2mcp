@@ -40,6 +40,9 @@ use serde_json::{Value as Json, json};
 
 const PLACEHOLDER: &str = "http://127.0.0.1:4010";
 const GET: &str = "example_line_item_get";
+/// How long the canary's check is waited on, when it says nothing, before
+/// the engine tends once more: a pass, and never a bound on the check.
+const TEND_AGAIN: Duration = Duration::from_millis(250);
 const UPDATE: &str = "example_line_item_update";
 /// The screen model of the form, in the project's draft.
 const SCREEN: &str = "targets/example/screens/line_item.yaml";
@@ -801,7 +804,14 @@ impl Stand {
     }
 
     /// The canary's person confirms it on the page they were shown, then
-    /// the clock moves by `by` and the engine tends until its check ends.
+    /// the clock moves by `by`, which brings its first check due, and the
+    /// engine tends until the check has ended and the canary has recorded
+    /// it. The check is followed as it goes, by its run: however long a
+    /// loaded machine makes its read, the run ends by its own bounds, its
+    /// step's and its browser start's, as a discovery is waited for to its
+    /// end (decisions 0543 and 0550). A check that does not begin at the
+    /// first pass, or is not recorded at the first pass after its run has
+    /// ended, fails by name.
     async fn confirmed_canary(&self, id: &str, by: Duration) -> Json {
         let ask = self
             .pages
@@ -820,19 +830,44 @@ impl Stand {
         let done = self.desk().carry_out(ask.act, proof).await.unwrap();
         assert!(done.ok, "{done:?}");
         self.clock.advance(by);
-        let started = std::time::Instant::now();
-        while started.elapsed() < CHECK_WAIT {
-            self.world.engine.kernel().tend().await;
-            let canary = self.canary_of(id).await;
-            if canary["checks"] == 1 && canary["state"] != "running" {
-                return canary;
+        let kernel = self.world.engine.kernel();
+        kernel.tend().await;
+        // The check began as the one run of the canary's read: nothing
+        // else reads through it here.
+        let runs = self.world.ok(&["run", "list", "--tool", GET]).await;
+        let [check] = runs["runs"].as_array().unwrap().as_slice() else {
+            panic!("the canary's check did not begin at the pass it came due: {runs}");
+        };
+        let run: RunId = check["run_id"].as_str().unwrap().parse().unwrap();
+        let person = self
+            .world
+            .engine
+            .caller(a2m_actions::FrontDoor::Command, false);
+        let mut seen = a2m_actions::Followed::default();
+        loop {
+            let page = kernel
+                .next_events_from(
+                    &person.principal,
+                    run,
+                    seen,
+                    a2m_actions::EVENTS_PAGE,
+                    TEND_AGAIN,
+                )
+                .await
+                .unwrap();
+            if page.settled() {
+                break;
             }
-            tokio::time::sleep(Duration::from_millis(20)).await;
+            seen = page.followed();
+            kernel.tend().await;
         }
-        panic!(
-            "the canary's check never ended in {CHECK_WAIT:?}: {}",
-            self.canary_of(id).await
+        kernel.tend().await;
+        let canary = self.canary_of(id).await;
+        assert!(
+            canary["checks"] == 1 && canary["state"] != "running",
+            "the canary did not record its check once its run had ended: {canary}"
         );
+        canary
     }
 }
 

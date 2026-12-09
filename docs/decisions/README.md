@@ -529,3 +529,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0547 | [A discovery is prepared in the discovery profile, with or without a session](0547-a-discovery-is-prepared-in-the-discovery-profile-with-or-without-a-session.md) | Accepted (design decision) |
 | 0548 | [`long_running` says an action may take long, and only a run's answer names its `run_id`](0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md) | Accepted (design decision) |
 | 0549 | [A call tells the door the runs it waits for, and the door follows them](0549-a-call-tells-the-door-the-runs-it-waits-for-and-the-door-follows-them.md) | Accepted (design decision) |
+| 0550 | [The canary test follows its check by its run](0550-the-canary-test-follows-its-check-by-its-run.md) | Accepted (design decision) |
