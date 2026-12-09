@@ -80,13 +80,21 @@ pub struct Request {
     pub caller: Caller,                // Principal, client label, FrontDoor, toolset, is_agent
     pub idempotency_key: Option<String>,
     pub project: Option<PathBuf>,      // as stated; the dispatcher checks it before any handler
+    runs: Option<RunTap>,              // told each run the call waits for (decision 0549)
 }
 impl Request {
     pub fn new(action: &str, input: serde_json::Value, caller: Caller) -> Request;
     pub fn in_project(self, project: impl Into<PathBuf>) -> Request;
     /// What every door calls with the `ProjectFolder` its mount put on the request.
     pub fn in_project_folder(self, project: Option<&ProjectFolder>) -> Request;
+    /// The call tells `tap` the identifier of each run it starts, or is given back, and
+    /// waits for before it answers: every discovery, in `submit_discovery`. A step and
+    /// `action.run` hand the call's tap on. The MCP door follows what it is told.
+    pub fn telling_runs_to(self, tap: RunTap) -> Request;
 }
+/// Where a call tells the runs it waits for: a sender of `RunId`s; `RunTap::new` gives
+/// the reader beside it.
+pub struct RunTap(/* a channel */);
 /// The project folder a request works in, as a door's mount states it. A statement,
 /// never trusted: see "The project folder" below.
 pub struct ProjectFolder(/* a path */);

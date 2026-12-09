@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use a2m_actions::{
     BuiltInToolset, Caller, ErrorBody, Followed, Kernel, McpResultFace, ProjectFolder, Request,
-    Response, RunEvents, ToolAnnotationsFace, mcp_tools,
+    Response, RunEvents, RunTap, ToolAnnotationsFace, mcp_tools,
 };
 use a2m_core::{FailureClass, OperationName, RunId, RunState};
 use a2m_policy::ToolsetName;
@@ -212,6 +212,9 @@ pub(crate) struct Following {
     /// What the call that started the run answered: the answer, should
     /// nothing better be had.
     started: Option<Box<Rendered>>,
+    /// Whether its notes name the run: a call may wait for several runs
+    /// of its own at once (decision 0549).
+    named: bool,
 }
 
 impl Following {
@@ -224,7 +227,24 @@ impl Following {
             verified: 0,
             failed: 0,
             started: None,
+            named: false,
         }
+    }
+
+    /// A run the call itself started, or was given back, and waits for
+    /// before it answers, such as a probe's discovery: followed from its
+    /// first event for as long as the call is, and named in each note
+    /// (decision 0549).
+    pub(crate) fn of_the_call(run: RunId) -> Self {
+        Self {
+            named: true,
+            ..Self::new(run, Followed::default(), Duration::from_secs(LONGEST_WAIT))
+        }
+    }
+
+    /// Whether the run is one the call itself waits for.
+    pub(crate) const fn named(&self) -> bool {
+        self.named
     }
 
     /// Whether the run may still say something within the caller's wait.
@@ -250,7 +270,11 @@ impl Following {
                 "state_changed" => {
                     let to = event.detail["to"].as_str();
                     if let Some(state) = to.and_then(|name| name.parse::<RunState>().ok()) {
-                        notes.push(format!("The run is now `{state}`."));
+                        notes.push(if self.named {
+                            format!("The run `{}` is now `{state}`.", self.run)
+                        } else {
+                            format!("The run is now `{state}`.")
+                        });
                     }
                 }
                 "step_started" => {
@@ -300,10 +324,26 @@ impl Core {
         key: Option<&str>,
         asker: &Asker,
     ) -> Response {
+        self.dispatch_telling(action, input, key, None, asker).await
+    }
+
+    /// The same, telling `runs` each run the call waits for before it
+    /// answers, when it is given.
+    async fn dispatch_telling(
+        &self,
+        action: &str,
+        input: Json,
+        key: Option<&str>,
+        runs: Option<RunTap>,
+        asker: &Asker,
+    ) -> Response {
         self.dispatched.fetch_add(1, Ordering::Relaxed);
         let mut request = Request::new(action, input, asker.caller.clone())
             .in_project_folder(asker.project.as_ref());
         request.idempotency_key = key.map(str::to_owned);
+        if let Some(runs) = runs {
+            request = request.telling_runs_to(runs);
+        }
         self.kernel.dispatch(request).await
     }
 
@@ -463,9 +503,19 @@ impl Core {
     /// Makes the call, whole: one dispatch, answered when the action is
     /// done. The input is validated by the dispatcher against the full
     /// schema, whatever a list showed.
-    pub(crate) async fn call(&self, route: Route, asker: &Asker) -> Called {
+    ///
+    /// Given `runs`, the call tells it each run it starts and waits for
+    /// before it answers, so that they can be followed meanwhile (decision
+    /// 0549).
+    pub(crate) async fn call(&self, route: Route, runs: Option<RunTap>, asker: &Asker) -> Called {
         let response = self
-            .dispatch_keyed(&route.action, route.input, route.key.as_deref(), asker)
+            .dispatch_telling(
+                &route.action,
+                route.input,
+                route.key.as_deref(),
+                runs,
+                asker,
+            )
             .await;
         self.called(&response, route.published)
     }
@@ -578,6 +628,33 @@ impl Core {
             Stand::Settling
         };
         following.notes(&page)
+    }
+
+    /// What a run of the call said since it was last read, without a
+    /// wait: what is told of it before the call's answer, once the call
+    /// has answered (decision 0549).
+    pub(crate) async fn caught_up(&self, following: &mut Following, asker: &Asker) -> Vec<String> {
+        let mut notes = Vec::new();
+        loop {
+            let page = self
+                .kernel
+                .events(
+                    &asker.caller.principal,
+                    following.run,
+                    following.seen.after,
+                    EVENTS,
+                )
+                .await;
+            let Ok(page) = page else {
+                return notes;
+            };
+            let more = !page.events.is_empty();
+            following.seen = page.followed();
+            notes.extend(following.notes(&page));
+            if !more {
+                return notes;
+            }
+        }
     }
 
     /// The answer to a call whose run was followed.

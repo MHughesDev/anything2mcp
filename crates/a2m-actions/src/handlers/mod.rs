@@ -66,6 +66,7 @@ pub(crate) async fn step(
             caller: call.caller.clone(),
             idempotency_key: None,
             project: call.project.clone(),
+            runs: call.runs.clone(),
         })
         .await
 }

@@ -1126,7 +1126,6 @@ async fn a_probe_and_a_sign_in_detection_with_progress_are_answered_once_their_d
     let world = World::ready().await;
     let service = world.service("build", McpSettings::local());
     let http = Http::new(service.clone());
-    let token = json!("p");
     // Each discovery's read is held in the driver until the test lets it
     // go, once one has begun: no discovery can end before then.
     let gate = std::sync::Arc::new(Gate {
@@ -1145,9 +1144,9 @@ async fn a_probe_and_a_sign_in_detection_with_progress_are_answered_once_their_d
     });
 
     // Neither action's answer is a run: each answers from what its
-    // discoveries found. Asked for progress, each is answered as the same
-    // call without progress is, once its discoveries have ended, whether
-    // the call says how long to wait or leaves it to the action.
+    // discoveries found, once they have ended, whether the call says how
+    // long to wait or leaves it to the action. Asked for progress, each
+    // says what its discoveries do while it is waited for (decision 0549).
     for (id, name, arguments) in [
         (1, "a2m_target_probe", json!({"target": "example"})),
         (
@@ -1162,25 +1161,65 @@ async fn a_probe_and_a_sign_in_detection_with_progress_are_answered_once_their_d
             "tools/call",
             json!({"name": name, "arguments": arguments, "_meta": {"progressToken": "p"}}),
         );
-        let reply = tokio::spawn({
-            let http = http.clone();
-            async move { http.post(&message).await }
-        });
+        let mut events = http.open(&message).await;
         reads.recv().await.expect("a discovery reached its read");
+        // While the discovery's read is held, the door has said that the
+        // call waits for its run, and that the run is being worked on.
+        let mut notes = Vec::new();
+        while !notes
+            .last()
+            .is_some_and(|note: &String| note.ends_with("is now `running`."))
+        {
+            let event = events.next().await.expect("the stream goes on");
+            assert_eq!(event["method"], "notifications/progress", "{name}: {event}");
+            notes.push(event["params"]["message"].as_str().unwrap().to_owned());
+        }
         gate.set(true);
-        let reply = reply.await.unwrap();
-        let (notes, answer) = notes_of(reply.messages, &token);
+        let answer = loop {
+            let event = events.next().await.expect("the stream goes on");
+            if event["method"] != "notifications/progress" {
+                break event;
+            }
+            notes.push(event["params"]["message"].as_str().unwrap().to_owned());
+        };
+        assert!(events.next().await.is_none(), "{name}: the answer ends it");
         let found = &answer["result"]["structuredContent"];
         assert_eq!(found["complete"], true, "{name}: {answer}");
-        // Dispatched as it was written, and nothing followed.
-        assert_eq!(
-            notes,
-            [
-                "The call was handed to the engine.",
-                "The call was answered."
-            ],
-            "{name}"
-        );
+        // Each note names a run the answer names, and each such run is
+        // said to be waited for, then followed to its end before the
+        // answer.
+        let runs: Vec<&str> = found["runs"]
+            .as_object()
+            .unwrap()
+            .values()
+            .map(|run| run.as_str().unwrap())
+            .collect();
+        assert!(!runs.is_empty(), "{name}: {found}");
+        assert_eq!(notes.first().unwrap(), "The call was handed to the engine.");
+        assert_eq!(notes.last().unwrap(), "The call was answered.");
+        for run in &runs {
+            let of_it: Vec<&String> = notes.iter().filter(|note| note.contains(run)).collect();
+            assert_eq!(
+                of_it.first().map(|note| note.as_str()),
+                Some(format!("The call waits for the run `{run}`.").as_str()),
+                "{name}: {notes:?}"
+            );
+            let last = of_it
+                .last()
+                .and_then(|note| note.strip_prefix(&format!("The run `{run}` is now `")))
+                .and_then(|state| state.strip_suffix("`."))
+                .and_then(|state| state.parse::<a2m_core::RunState>().ok());
+            assert!(
+                last.is_some_and(a2m_core::RunState::is_final),
+                "{name}: {notes:?}"
+            );
+        }
+        for note in &notes[1..notes.len() - 1] {
+            assert!(
+                runs.iter().any(|run| note.contains(run)),
+                "{name}: every other note is of a discovery: {notes:?}"
+            );
+        }
         let surfaces = found["surfaces"].as_array().unwrap();
         if name == "a2m_target_probe" {
             let identified = surfaces

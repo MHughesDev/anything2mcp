@@ -65,7 +65,7 @@ pub use def::{
 };
 pub use dispatch::{
     Call, Caller, ErrorBody, ExitClass, FrontDoor, Next, Output, Principal, ProjectFolder, Request,
-    Response,
+    Response, RunTap,
 };
 pub use events::{EVENTS_PAGE, Followed, RunEventView, RunEvents, RunsInHand};
 pub use faces::{
