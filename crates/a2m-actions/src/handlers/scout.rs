@@ -93,6 +93,32 @@ struct Look {
     signs_in_with: Option<String>,
 }
 
+/// How long a call waits for a discovery it started, when its caller does
+/// not say: to the discovery's end, as long as the discoverers that suit
+/// its surface may take by their manifests, and 30 seconds more for the
+/// job around them (decision 0189, point 3). An answer is made from what
+/// the discovery found, so one made before it ends says nothing, and how
+/// soon a discovery ends depends on the machine: a browser's start waits
+/// for every other start in the process (decision 0543).
+fn discovery_wait(discoverers: &[Json]) -> Duration {
+    let declared: u64 = discoverers
+        .iter()
+        .filter_map(|discoverer| discoverer["bounds"]["seconds"].as_u64())
+        .sum();
+    Duration::from_secs(declared.saturating_add(30))
+}
+
+/// [`discovery_wait`] for each surface of a compiled target, by name.
+pub(super) fn discovery_waits(
+    kernel: &Kernel,
+    compiled_target: &CompiledTarget,
+) -> BTreeMap<SurfaceName, Duration> {
+    Look::of(kernel, compiled_target)
+        .into_iter()
+        .map(|look| (look.name, discovery_wait(&look.discoverers)))
+        .collect()
+}
+
 impl Look {
     fn of(kernel: &Kernel, compiled_target: &CompiledTarget) -> Vec<Self> {
         let registry = kernel.providers();
@@ -291,17 +317,15 @@ async fn identify(
     for look in looks {
         // The scout waits for a discovery to its end, as long as its
         // discoverers may take by their manifests, and never leaves one in
-        // hand behind it (see `TRIAL_BOUND`); `target.probe` waits as its
-        // caller asked.
-        let wait = if to_its_end {
-            let declared: u64 = look
-                .discoverers
-                .iter()
-                .filter_map(|discoverer| discoverer["bounds"]["seconds"].as_u64())
-                .sum();
-            Duration::from_secs(declared.saturating_add(30))
-        } else {
-            wait_of(call)
+        // hand behind it (see `TRIAL_BOUND`); `target.probe` and
+        // `auth.detect` wait the same unless their caller says how long
+        // (decision 0543).
+        let whole = discovery_wait(&look.discoverers);
+        let wait = match call.int("wait_seconds") {
+            Some(seconds) if !to_its_end => {
+                Duration::from_secs(u64::try_from(seconds).unwrap_or(0))
+            }
+            _ => whole,
         };
         let mut entry = json!({
             "surface": look.name.as_str(),

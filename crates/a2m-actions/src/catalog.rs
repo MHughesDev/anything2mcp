@@ -724,7 +724,7 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
         act("target.probe", "The platform, framework, support tier, and surfaces at an address or in a running application. Read only.", BUILDER, Build, "5", Observe)
             .pos("target", TEXT, TARGET)
             .opt("surface", TEXT, "One surface. Every surface when left out.")
-            .opt("wait_seconds", FieldType::Int { min: 0, max: 600 }, "How long to wait for each run to end before returning.")
+            .opt("wait_seconds", FieldType::Int { min: 0, max: 600 }, "How long to wait for each run to end before returning. Left out, each discovery is waited for to its end, as long as its discoverers may take by their manifests.")
             .long_running()
             .done(),
         act("target.status", "The target's build state and the next action to take. With no target, every target of the project: what waits, and on whom, the person or the agent, each with its next step.", BUILDER, Build, "5", Inspect)
@@ -747,7 +747,7 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
         act("auth.detect", "The sign-in method of a surface, with evidence, and a recommended identity kind. Read only.", BUILDER, Build, "2", Observe)
             .pos("target", TEXT, TARGET)
             .opt("surface", TEXT, "The surface to look at.")
-            .opt("wait_seconds", FieldType::Int { min: 0, max: 600 }, "How long to wait for each run to end before returning.")
+            .opt("wait_seconds", FieldType::Int { min: 0, max: 600 }, "How long to wait for each run to end before returning. Left out, each discovery is waited for to its end, as long as its discoverers may take by their manifests.")
             .long_running()
             .done(),
         act("screen.snapshot", "A compact snapshot of what a surface shows now, with stable references to its elements.", BUILDER, Build, "1", Observe)

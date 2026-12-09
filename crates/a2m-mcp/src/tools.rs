@@ -35,6 +35,9 @@ const PAGE: usize = 20;
 const WAIT_FIELD: &str = "wait_seconds";
 /// The input field that names the run an action continues.
 const RUN_FIELD: &str = "run_id";
+/// The action that reads one run, whose answer is the answer to a call
+/// whose run was followed to its end.
+const RUN_READ: &str = "run.get";
 /// How long an action waits for its run when the call does not say, in
 /// seconds, as the action registry has it.
 const DEFAULT_WAIT: u64 = 60;
@@ -165,8 +168,8 @@ pub(crate) const KEY_META: &str = "anything2mcp/idempotency_key";
 /// How a call's run is followed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Follows {
-    /// The call has no run to follow, or does not wait for one: it is
-    /// dispatched whole.
+    /// The call has no run to follow, does not wait for one, or answers
+    /// with something other than its run: it is dispatched whole.
     Nothing,
     /// The call starts a run and waits for it this long. It is started
     /// without the wait, and the run is followed in its place.
@@ -421,15 +424,27 @@ impl Core {
                 true,
             )
         };
-        // An action that waits for a run says so in its input. A wait that
-        // is not what the schema takes is left for the dispatcher to
-        // refuse, and a call that asks for no wait gets none.
-        let waits = registry.find(&action).is_some_and(|def| {
-            def.input
-                .fields
-                .iter()
-                .any(|field| field.name == WAIT_FIELD)
-        });
+        // A call is followed while it waits only when its action waits for
+        // one run and answers with that run, as `run.get` gives it:
+        // `tool.call` and `run.resume`. Only such a call, started without
+        // its wait, names its run at once, and only its answer is the
+        // run's. An action that waits for runs and answers from what they
+        // found, such as `target.probe` or `auth.detect`, is dispatched as
+        // it was written: started without its wait, it would answer from a
+        // discovery that had barely begun (decision 0545). A wait that is
+        // not what the schema takes is left for the dispatcher to refuse,
+        // and a call that asks for no wait gets none.
+        let waits = registry
+            .find(&action)
+            .zip(registry.find(RUN_READ))
+            .is_some_and(|(def, read)| {
+                def.output == read.output
+                    && def
+                        .input
+                        .fields
+                        .iter()
+                        .any(|field| field.name == WAIT_FIELD)
+            });
         let wait = match input.get(WAIT_FIELD) {
             None => Some(DEFAULT_WAIT),
             Some(given) => given.as_u64().filter(|seconds| *seconds <= LONGEST_WAIT),
@@ -592,7 +607,7 @@ impl Core {
             .await
         } else {
             self.dispatch(
-                "run.get",
+                RUN_READ,
                 json!({RUN_FIELD: following.run.to_string()}),
                 asker,
             )

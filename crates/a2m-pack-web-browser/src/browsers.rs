@@ -553,7 +553,7 @@ pub(crate) struct Shared {
     pub(crate) settings: BrowserSettings,
     open: Mutex<BTreeMap<BrowserProfileKey, Arc<BrowserInner>>>,
     /// One launch at a time, so that a profile is never started twice.
-    launching: tokio::sync::Mutex<()>,
+    pub(crate) launching: tokio::sync::Mutex<()>,
     /// Browsers whose launch was dropped after their program started,
     /// before they were recorded in `open`, each with the stop begun for
     /// it where a runtime ran. The next launch and the shutdown finish
@@ -1999,6 +1999,14 @@ impl Observer {
     /// screens the page shows, by structure, from the moment it opens. It
     /// has no method that presses, types, navigates, or sends.
     ///
+    /// `wait` is the first address's: how long its `goto` may take,
+    /// counted once the window's browser has started and the tab is open.
+    /// The start is not counted in it. A start waits for every other start
+    /// of a browser in the process, one at a time, and is bounded by
+    /// [`BrowserSettings::launch_deadline`]; on a busy machine it can take
+    /// longer than any wait for one page, which a deadline made before it
+    /// would have spent before the page was asked for (decision 0543).
+    ///
     /// # Errors
     ///
     /// [`BrowserError::ForeignOrigin`] when `start` is not on `origins`;
@@ -2011,7 +2019,7 @@ impl Observer {
         notice: &str,
         origins: &Origins,
         start: &WatchStart,
-        deadline: Deadline,
+        wait: Duration,
     ) -> Result<WatchTab, BrowserError> {
         if !origins.allows(start.address()) {
             return Err(BrowserError::ForeignOrigin(start.address().origin()));
@@ -2035,7 +2043,7 @@ impl Observer {
             None,
         )
         .await?;
-        WatchTab::open(page, browser, start, deadline).await
+        WatchTab::open(page, browser, start, Deadline::after(wait)).await
     }
 
     /// Whether a browser program is installed. Starts nothing.

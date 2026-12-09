@@ -108,7 +108,7 @@ async fn a_watching_tab_records_every_method_by_structure_and_the_engine_sends_n
                 "Watching example (test) for the person",
                 &own,
                 &start,
-                soon(),
+                SOON,
             )
             .await,
     );
@@ -401,4 +401,49 @@ fn a_watching_tab_has_no_method_that_acts() {
         assert!(!file.contains("for WatchTab {\n    async fn goto"));
         assert!(!file.contains("impl Look for WatchTab"));
     }
+}
+
+/// The wait a watching tab is given is its first page's, counted once its
+/// window's browser has started (decision 0543). Here the start is held
+/// back, by another start of the same browsers holding the way, until the
+/// whole wait has passed: the tab still goes to its first address, and
+/// its page loads. A deadline made before the start, as one was, had
+/// passed before the page was asked for, and the tab failed as `timeout`
+/// with nothing sent.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_watching_tab_whose_browser_starts_late_still_gives_its_first_page_the_whole_wait() {
+    let Some(screen) = screen() else {
+        return;
+    };
+    let app = TestApp::start().await.unwrap();
+    let stand = Stand::new("watching-late", screen.settings(), &[]);
+    let observer = stand.browsers.observer();
+    let own = Origins::of([&Address::new(&app.url("/")).unwrap()]);
+    let start = WatchStart::new(&Address::new(&app.url(ROWS_PAGE)).unwrap(), &own).unwrap();
+
+    let held = stand.browsers.shared.launching.lock().await;
+    let asked = tokio::time::Instant::now();
+    let opening = tokio::spawn(async move {
+        observer
+            .watching_tab(
+                &profile("person"),
+                &environment(),
+                "Watching example (test) for the person",
+                &own,
+                &start,
+                SOON,
+            )
+            .await
+    });
+    // The start is held until the wait given has passed in full.
+    tokio::time::sleep_until(asked + SOON).await;
+    assert!(!opening.is_finished());
+    drop(held);
+    let tab = must(opening.await.unwrap());
+    assert!(tab.is_open());
+    assert_eq!(
+        must(tab.page.as_the_page(&state_is("Loaded."), soon()).await),
+        "ok"
+    );
+    assert!(tab.blocked().is_empty());
 }
