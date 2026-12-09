@@ -1120,6 +1120,92 @@ async fn progress_says_what_the_run_does_for_a_read_a_write_that_rests_and_its_r
     assert_eq!(service.dispatched(), before + 1);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_probe_and_a_sign_in_detection_with_progress_are_answered_once_their_discovery_has_ended()
+{
+    let world = World::ready().await;
+    let service = world.service("build", McpSettings::local());
+    let http = Http::new(service.clone());
+    let token = json!("p");
+    // Each discovery's read is held in the driver until the test lets it
+    // go, once one has begun: no discovery can end before then.
+    let gate = std::sync::Arc::new(Gate {
+        open: std::sync::Mutex::new(false),
+        changed: std::sync::Condvar::new(),
+    });
+    let (began, mut reads) = tokio::sync::mpsc::unbounded_channel();
+    world.hooks.on_step({
+        let gate = std::sync::Arc::clone(&gate);
+        move |kind| {
+            if kind == "get_item" {
+                let _unread = began.send(());
+                gate.pass();
+            }
+        }
+    });
+
+    // Neither action's answer is a run: each answers from what its
+    // discoveries found. Asked for progress, each is answered as the same
+    // call without progress is, once its discoveries have ended, whether
+    // the call says how long to wait or leaves it to the action.
+    for (id, name, arguments) in [
+        (1, "a2m_target_probe", json!({"target": "example"})),
+        (
+            2,
+            "a2m_auth_detect",
+            json!({"target": "example", "wait_seconds": 600}),
+        ),
+    ] {
+        gate.set(false);
+        let message = m(
+            id,
+            "tools/call",
+            json!({"name": name, "arguments": arguments, "_meta": {"progressToken": "p"}}),
+        );
+        let reply = tokio::spawn({
+            let http = http.clone();
+            async move { http.post(&message).await }
+        });
+        reads.recv().await.expect("a discovery reached its read");
+        gate.set(true);
+        let reply = reply.await.unwrap();
+        let (notes, answer) = notes_of(reply.messages, &token);
+        let found = &answer["result"]["structuredContent"];
+        assert_eq!(found["complete"], true, "{name}: {answer}");
+        // Dispatched as it was written, and nothing followed.
+        assert_eq!(
+            notes,
+            [
+                "The call was handed to the engine.",
+                "The call was answered."
+            ],
+            "{name}"
+        );
+        let surfaces = found["surfaces"].as_array().unwrap();
+        if name == "a2m_target_probe" {
+            let identified = surfaces
+                .iter()
+                .find(|surface| surface["state"] == "identified")
+                .unwrap_or_else(|| panic!("one surface answers: {found}"));
+            assert_eq!(
+                identified["findings_by_kind"]["call"]["discovered"], 1,
+                "{found}"
+            );
+        } else {
+            assert!(
+                surfaces
+                    .iter()
+                    .any(|surface| surface["observed"] == "answered"),
+                "{found}"
+            );
+        }
+        // Every discovery of this call has ended: what each said as it
+        // began is read before the next call.
+        while reads.try_recv().is_ok() {}
+    }
+    assert_eq!(service.dispatched(), 2);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_call_made_again_with_its_key_is_the_same_run_and_one_write() {
     let world = World::ready().await;
