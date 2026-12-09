@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-09 | [The door waits for a discovery, and a job stops with its runtime](2026-12-09-the-door-waits-for-a-discovery-and-a-job-stops-with-its-runtime.md) | Two follow-ups of the tests under load: the MCP door follows only a call whose answer is its run (0545), and a job in hand stops when its runtime ends, with no panic (0546) |
 | 2026-12-09 | [The tests under load, and what their failures were](2026-12-09-the-tests-under-load-and-what-their-failures-were.md) | The nightly's three failures traced to a wait counted before a browser's start, actions answering from a discovery still running, and a discovery's second browser start (0543, 0544) |
 | 2026-12-07 | [The agent authorization specification](2026-12-07-the-agent-authorization-specification.md) | The owner's specification recorded (0532), audited against the design, and its four gaps sent to packages AZ1 to AZ7 |
 | 2026-12-06 | [Preparing the first public launch](2026-12-06-preparing-the-first-public-launch.md) | The page after a publish lists what it gave (0530); the README's first screen, a GIF, and its questions; the MCP Registry entry (0531); the launch plan, with AD2 `demo` as its blocking gate |
