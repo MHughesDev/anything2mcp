@@ -524,3 +524,5 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0532 | [Agents never authorize themselves, and every served MCP server enforces](0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md) | Accepted (points 1 and 2 an owner decision) |
 | 0533 | [The MCP pack reads an answer sent as an event stream, up to its response](0533-the-mcp-pack-reads-an-answer-sent-as-an-event-stream-up-to-its-response.md) | Accepted (design decision; supersedes in part 0109) |
 | 0534 | [A local service is reached through a discovery file it writes, and proves itself by a pinned key](0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md) | Accepted (design decision) |
+| 0535 | [A target and a stored secret are removed through the registry](0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md) | Accepted (point 1 an owner decision) |
+| 0536 | [The vault takes its root key from a key its host gives](0536-the-vault-takes-its-root-key-from-a-key-its-host-gives.md) | Accepted |
