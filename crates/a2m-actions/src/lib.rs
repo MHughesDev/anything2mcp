@@ -61,7 +61,7 @@ pub use acts::{
 pub use def::{
     ActionDef, ActionName, BoxFuture, BuiltInToolset, Effect, Faces, Field, FieldType, Handler,
     HandlerFn, HealthNeed, Input, Listed, PersonNeed, ResourceTemplate, RestAlias, RunsIn, Shape,
-    Who,
+    WAIT_FIELD, Who,
 };
 pub use dispatch::{
     Call, Caller, ErrorBody, ExitClass, FrontDoor, Next, Output, Principal, ProjectFolder, Request,

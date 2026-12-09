@@ -527,3 +527,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0545 | [The MCP door follows only a call whose answer is its run](0545-the-mcp-door-follows-only-a-call-whose-answer-is-its-run.md) | Accepted (design decision) |
 | 0546 | [A job in hand stops when the runtime that drives it ends](0546-a-job-in-hand-stops-when-the-runtime-that-drives-it-ends.md) | Accepted (design decision) |
 | 0547 | [A discovery is prepared in the discovery profile, with or without a session](0547-a-discovery-is-prepared-in-the-discovery-profile-with-or-without-a-session.md) | Accepted (design decision) |
+| 0548 | [`long_running` says an action may take long, and only a run's answer names its `run_id`](0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md) | Accepted (design decision) |

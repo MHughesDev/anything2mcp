@@ -209,7 +209,7 @@ A toolset's list is the same for every caller connected to it; rights are checke
 | `error` | `isError`, and one text item: the class, code, message, fix, and whether a retry is safe, as one JSON object. No structured content |
 | Text from the target | Inside fields marked untrusted, already cut and stripped by the dispatcher |
 
-**Long jobs.** A long-running action returns its `run_id` at once. A client that supports the Tasks extension gets a task whose `tasks/get` is answered by `run.get` and whose cancel is `run.cancel`; that is not built.
+**Long jobs.** A call whose answer is its run returns its `run_id` once the run rests or ends or the call's wait is over, at once with `wait_seconds` 0; the door's test of such a call is the registry's, `ActionDef::answers_with_its_run` ([decision 0548](../../decisions/0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md)). A client that supports the Tasks extension gets a task whose `tasks/get` is answered by `run.get` and whose cancel is `run.cancel`; that is not built.
 
 **Progress** is sent only to a caller that asked, and says what the call's run does ([decision 0151](../../decisions/0151-the-doors-take-up-the-action-registrys-second-pass.md)).
 

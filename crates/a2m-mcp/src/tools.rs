@@ -32,7 +32,7 @@ use crate::settings::{Listing, McpSettings};
 const PAGE: usize = 20;
 
 /// The input field that says how long an action waits for its run.
-const WAIT_FIELD: &str = "wait_seconds";
+const WAIT_FIELD: &str = a2m_actions::WAIT_FIELD;
 /// The input field that names the run an action continues.
 const RUN_FIELD: &str = "run_id";
 /// The action that reads one run, whose answer is the answer to a call
@@ -436,15 +436,7 @@ impl Core {
         // and a call that asks for no wait gets none.
         let waits = registry
             .find(&action)
-            .zip(registry.find(RUN_READ))
-            .is_some_and(|(def, read)| {
-                def.output == read.output
-                    && def
-                        .input
-                        .fields
-                        .iter()
-                        .any(|field| field.name == WAIT_FIELD)
-            });
+            .is_some_and(a2m_actions::ActionDef::answers_with_its_run);
         let wait = match input.get(WAIT_FIELD) {
             None => Some(DEFAULT_WAIT),
             Some(given) => given.as_u64().filter(|seconds| *seconds <= LONGEST_WAIT),

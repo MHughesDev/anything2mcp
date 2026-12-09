@@ -90,7 +90,8 @@ fn unavailable() -> JsonSchema {
 }
 
 /// The shape of a run, as `tool.call`, `run.get`, and `run.resume` return it.
-fn run_output() -> JsonSchema {
+/// The answer of `run.get`, and of every action whose answer is its run.
+pub(crate) fn run_output() -> JsonSchema {
     JsonSchema::object()
         .required("run_id", text())
         .required("tool", text())
