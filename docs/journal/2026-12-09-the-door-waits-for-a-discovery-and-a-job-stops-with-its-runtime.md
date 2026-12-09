@@ -14,6 +14,8 @@ Over MCP, a call that asks for progress is answered as the same call without it:
   - `a_probe_and_a_sign_in_detection_with_progress_are_answered_once_their_discovery_has_ended` (`crates/a2m-mcp/src/tests/door.rs`). Before: it failed at its first assertion, `complete` false, both surfaces `working`, no findings, and printed two "being shutdown" panics after it. After: passes, five runs in five.
   - `a_discovery_in_hand_when_its_runtime_ends_stops_with_no_panic` (`crates/a2m-actions/src/tests/kernel.rs`), which counts the panics on the threads of a runtime it ends with a discovery held in the driver and the kernel dropped, not closed. Before: two panics, "A Tokio 1.x context was found, but it is being shutdown." After: none, ten runs in ten.
 
+- **A product test that read a trial still running as its result.** On a loaded Windows runner (the no-TLS leg of pull request 50), `asserted_confirm::an_asserted_read_is_tried_only_as_its_person_confirmed_it` failed with `status: running` where it expected `failed`: `draft.try` answers once its wait of 60 seconds is over, with `run.get` as its `next`, and the trial had not ended. The test now follows the run with `run get` until it ends, as the answer says to. The product's answer was right; the test was wrong.
+
 ## Proof run here, on Linux
 
 - `cargo fmt --all --check`: clean. `cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings`: clean. `python3 tools/docs_audit.py`: no findings.
