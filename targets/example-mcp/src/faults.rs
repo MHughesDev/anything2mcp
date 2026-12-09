@@ -64,6 +64,14 @@ pub enum FaultKind {
         /// The structured content to answer with.
         content: serde_json::Value,
     },
+    /// Do nothing and answer with an error result whose structured content
+    /// is this, as a server that signals its own error codes does: a
+    /// device held by a person, an element gone stale, an approval denied.
+    /// Nothing runs and nothing is stored. Applies to `tools/call` only.
+    ToolError {
+        /// The structured content of the error result.
+        content: serde_json::Value,
+    },
     /// Do nothing and answer with this HTTP status. Applies over HTTP only.
     HttpStatus {
         /// The HTTP status to answer with.

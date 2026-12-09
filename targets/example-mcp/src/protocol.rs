@@ -364,6 +364,18 @@ fn call_tool(
             format!("Unknown tool: {name}"),
         ));
     }
+    if let Some(FaultKind::ToolError { content }) = fault {
+        record.outcome = CallOutcome::ErrorResult;
+        state.truth.calls.push(record);
+        return Ok(Executed {
+            result: json!({
+                "content": [{"type": "text", "text": "The call was refused."}],
+                "structuredContent": content,
+                "isError": true
+            }),
+            delay_ms: 0,
+        });
+    }
     let mut run = tools::run(state, seq, name, arguments);
     record.outcome = if run.is_error {
         CallOutcome::ErrorResult

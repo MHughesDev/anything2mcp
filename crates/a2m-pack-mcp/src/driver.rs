@@ -25,8 +25,8 @@ use crate::json::{
     from_json, parse_digest, to_json, unchecked_keywords,
 };
 use crate::mapping::{
-    CallPayload, LOCAL_ADDRESS, Mapping, RESULT_JSON_TEXT, RESULT_TEXT, Section, SurfaceFields,
-    ToolEntry,
+    CallPayload, ErrorClasses, LOCAL_ADDRESS, Mapping, RESULT_JSON_TEXT, RESULT_TEXT, Section,
+    SurfaceFields, ToolEntry,
 };
 use crate::names;
 
@@ -844,6 +844,37 @@ fn json_text(entry: &ToolEntry, texts: &[String]) -> Option<Json> {
     }
 }
 
+/// The failure for a tool's own error result: the class the surface's
+/// mapping sorts its code into, or `rejected` (decision 0537). The code is
+/// read from the result's structured content, or, for a tool whose result
+/// is JSON as text, from its first text item that is a JSON object.
+fn error_failure(
+    tool: &str,
+    entry: &ToolEntry,
+    errors: Option<&ErrorClasses>,
+    result: &ToolResult,
+) -> a2m_core::Failure {
+    let from_text = || {
+        (entry.result == RESULT_JSON_TEXT)
+            .then(|| {
+                result
+                    .texts
+                    .iter()
+                    .find(|text| !text.trim().is_empty())
+                    .and_then(|text| serde_json::from_str::<Json>(text).ok())
+            })
+            .flatten()
+    };
+    let content = result.structured.clone().or_else(from_text);
+    match (errors, content) {
+        (Some(errors), Some(content)) => match errors.sort(&content) {
+            Some((code, class)) => codes::sorted(tool, code, class),
+            None => codes::rejected(tool),
+        },
+        _ => codes::rejected(tool),
+    }
+}
+
 impl McpDriver {
     /// Turns a tool's result into what the step observed.
     fn observe(
@@ -851,6 +882,7 @@ impl McpDriver {
         step: &Step,
         tool: &str,
         entry: &ToolEntry,
+        errors: Option<&ErrorClasses>,
         definition: &ToolDefinition,
         result: &ToolResult,
     ) -> Result<StepOutcome, StepFailure> {
@@ -899,8 +931,10 @@ impl McpDriver {
                 // product's sentence, redacted, cleaned, and redacted again.
                 let said = self.redact.redact(&result.texts.join("\n"));
                 let clean: String = said.chars().filter(|c| !c.is_control()).collect();
-                Err(StepFailure::answered(codes::rejected(tool))
-                    .with_said(self.redact.redact(&clean)))
+                Err(
+                    StepFailure::answered(error_failure(tool, entry, errors, result))
+                        .with_said(self.redact.redact(&clean)),
+                )
             };
         }
         let mut values = if entry.result == RESULT_TEXT {
@@ -1072,7 +1106,14 @@ impl McpDriver {
             .client
             .call_tool(&call.tool, arguments, deadline)
             .await?;
-        self.observe(step, &call.tool, &entry, &definition, &result)
+        self.observe(
+            step,
+            &call.tool,
+            &entry,
+            state.mapping.errors.as_ref(),
+            &definition,
+            &result,
+        )
     }
 }
 

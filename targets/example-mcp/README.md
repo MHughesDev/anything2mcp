@@ -135,6 +135,7 @@ A fault is set for the next matching request (`Fault::once`) or until cleared (`
 | `InjectText` | A tool result with one more text block, holding the instruction text | Yes |
 | `ResultOffSchema` | A tool result whose structured content does not fit the output schema | Yes |
 | `ResultStructured { content }` | A tool result whose structured content is the one the test gives, whether or not the tool has an output schema | Yes |
+| `ToolError { content }` | An error result (`isError: true`) whose structured content is the one the test gives, such as `{"code": "held_by_person"}`, as a server that signals its own error codes does ([decision 0537](../../docs/decisions/0537-an-mcp-mapping-sorts-an-upstreams-error-codes-into-the-engines-failure-classes.md)). The call is recorded as an error result | No |
 | `HttpStatus { status }` | An HTTP status, such as 503 or 429. HTTP only | No |
 | `CutStream` | The event stream opens and carries what goes before the answer, then ends with no answer. HTTP with event streams on only | Yes: the write is stored |
 | `PadStream { bytes }` | A `notifications/message` log message of about that many bytes on the event stream before the answer. HTTP with event streams on only | Yes |

@@ -6,7 +6,9 @@
 //! No sentence here quotes anything an upstream server said: its text is
 //! untrusted and never becomes part of a failure (spec section 502).
 //!
-//! The pack has no `busy` code.
+//! Its `busy` codes are `service_not_running` and `upstream_busy`, the
+//! second sorted so by a mapping from the upstream's own code (decision
+//! 0537).
 
 use a2m_core::{Failure, FailureClass, FailureCode};
 use a2m_provider::StepFailure;
@@ -19,8 +21,18 @@ a2m_core::failure_codes! {
         meaning "A result does not fit the pinned output schema.",
         next "Read the record back before anything is written again; then run discovery and compare the tool's definition with its mapping.";
     APP_VALIDATION_ERROR = Rejected, "app_validation_error",
-        meaning "The tool answered a well-formed call with its own error result.",
+        meaning "The tool answered a well-formed call with its own error result, and the surface's mapping sorts the error's code into no other class, or the error carries none.",
         next "Look at what the tool said, which is shown apart as untrusted text, and correct the input.";
+    UPSTREAM_BUSY = Busy, "upstream_busy",
+        meaning "The tool answered with its own error result, whose code the surface's mapping sorts as `busy`: what the tool acts on is held by a person, leased, paused for agents, or cooling down (decision 0537). Nothing was done.",
+        next "Wait, then run the tool again; the run is queued again on its own.",
+        passes by_itself;
+    UPSTREAM_DRIFT = Drift, "upstream_drift",
+        meaning "The tool answered with its own error result, whose code the surface's mapping sorts as `drift`: what the step names no longer matches the system, such as an element that went stale (decision 0537). Nothing was done.",
+        next "Read the system again, compare it with the target's files, and publish a repair.";
+    UPSTREAM_REFUSED = Policy, "upstream_refused",
+        meaning "The tool answered with its own error result, whose code the surface's mapping sorts as `policy`: a person or a rule of the upstream refused, such as an approval that was denied (decision 0537). Nothing was done.",
+        next "Ask whoever decides on the upstream; the same call is not made again unchanged.";
     UNEXPECTED_STATUS = UnknownVariant, "unexpected_status",
         meaning "The server answered with something the protocol or the mapping did not foresee: an unforeseen protocol error, a status, a body that is not a response, a revision this build does not speak.",
         next "Check the server and its mapping, and run discovery on the surface.";
@@ -134,6 +146,41 @@ pub(crate) fn schema_mismatch(tool: &str) -> Failure {
         ),
         "Read the record back before anything is written again; then run discovery and compare the tool's definition with its mapping.",
     )
+}
+
+/// The tool's own error result, whose `code` the surface's mapping sorts
+/// into `class` (decision 0537). The code is the mapping's text, which the
+/// error result matched exactly; nothing the server wrote is said.
+pub(crate) fn sorted(tool: &str, code: &str, class: &str) -> Failure {
+    let tool = shown(tool);
+    let code = shown(code);
+    match class {
+        "busy" => Failure::new(
+            FailureClass::Busy,
+            UPSTREAM_BUSY,
+            format!(
+                "The upstream tool `{tool}` answered with the error code `{code}`, which its mapping sorts as busy; nothing was done."
+            ),
+            "Wait, then run the tool again; the run is queued again on its own.",
+        ),
+        "drift" => Failure::new(
+            FailureClass::Drift,
+            UPSTREAM_DRIFT,
+            format!(
+                "The upstream tool `{tool}` answered with the error code `{code}`, which its mapping sorts as drift; nothing was done."
+            ),
+            "Read the system again, compare it with the target's files, and publish a repair.",
+        ),
+        "policy" => Failure::new(
+            FailureClass::Policy,
+            UPSTREAM_REFUSED,
+            format!(
+                "The upstream tool `{tool}` answered with the error code `{code}`, which its mapping sorts as a refusal; nothing was done."
+            ),
+            "Ask whoever decides on the upstream; the same call is not made again unchanged.",
+        ),
+        _ => rejected(&tool),
+    }
 }
 
 pub(crate) fn rejected(tool: &str) -> Failure {

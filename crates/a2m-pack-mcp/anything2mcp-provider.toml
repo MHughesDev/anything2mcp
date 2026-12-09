@@ -62,6 +62,18 @@ class = "rejected"
 code = "app_validation_error"
 
 [[failure_codes]]
+class = "busy"
+code = "upstream_busy"
+
+[[failure_codes]]
+class = "drift"
+code = "upstream_drift"
+
+[[failure_codes]]
+class = "policy"
+code = "upstream_refused"
+
+[[failure_codes]]
 class = "unknown_variant"
 code = "unexpected_status"
 

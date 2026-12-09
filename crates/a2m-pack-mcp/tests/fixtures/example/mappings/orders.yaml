@@ -3,6 +3,17 @@
 surface: orders
 server: {name: example-mcp, version: "1.0.0"}
 purpose: tools
+# The server's own error codes, sorted into the engine's failure classes
+# (decision 0537). A code not listed here stays `rejected`.
+errors:
+  code: [code]
+  classes:
+    held_by_person: busy
+    leased: busy
+    agents_paused: busy
+    cooldown: busy
+    element_stale: drift
+    approval_denied: policy
 tools:
   orders_get:
     digest: "sha256:945f610cfadfb8a9656a1702f1ce4c5a8dbb403f6b6d2246a3ac46836312ec44"
