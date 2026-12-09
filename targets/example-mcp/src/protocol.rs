@@ -353,6 +353,7 @@ fn call_tool(
         arguments: Value::Object(arguments.clone()),
         outcome: CallOutcome::UnknownTool,
         fault: fault.cloned(),
+        meta: params.get("_meta").cloned(),
     };
     let listed = tools::definitions(&state.settings)
         .iter()

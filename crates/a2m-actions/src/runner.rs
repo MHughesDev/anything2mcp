@@ -965,6 +965,15 @@ impl Kernel {
             tool,
             environment: Some(row.environment.clone()),
             identity: Some(Identity::Person(row.principal)),
+            // Who the run acts for, as a label a driver may hand to the
+            // system (decision 0538). No agent is told apart on one machine
+            // yet (package AZ2), so the chain holds none.
+            chain: Some(a2m_provider::PrincipalChain {
+                person: row.principal,
+                agents: Vec::new(),
+                client: row.client_label.clone(),
+                tool: row.tool_name.clone(),
+            }),
             input,
             source,
             snapshot: self.snapshot(&row).await?,

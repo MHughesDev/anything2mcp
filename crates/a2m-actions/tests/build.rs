@@ -333,6 +333,7 @@ impl a2m_provider::Discoverer for CallsDiscoverer {
                 key: None,
                 stamp: None,
                 deadline: scope.deadline,
+                chain: None,
             };
             let refused = port.act(&stand_step("send", true), &input).await;
             assert!(refused.is_err(), "the sandbox sends no step that saves");

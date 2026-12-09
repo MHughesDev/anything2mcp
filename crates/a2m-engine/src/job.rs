@@ -254,6 +254,10 @@ pub struct JobSpec {
     pub environment: Option<Environment>,
     /// Who the system sees, for the diff.
     pub identity: Option<Identity>,
+    /// Who the run acts for, from the person through each agent to the
+    /// tool, which a driver may hand to the system as a label (decision
+    /// 0538). `None` where the caller of the engine does not say.
+    pub chain: Option<a2m_provider::PrincipalChain>,
     /// The stored input.
     pub input: Values,
     /// The bytes of the source input, read once and stored by the caller.

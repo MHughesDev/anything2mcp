@@ -122,6 +122,7 @@ A definition's digest is taken over its canonical form, with SHA-256: one JSON t
 - **Every failure says whether the call was sent.** A lost connection, or a lost program, after a write call was sent is `possible_commit`. The supervisor reports whether a request on a lost connection ran.
 - **A write is verified only by the read tool.** A write with no mapped read tool is `irreversible`.
 - A step marked as a lookup may report a record absent.
+- **Each call names its run and the chain it acts for, as a label.** Every `tools/call` carries `_meta` with `anything2mcp/run_id`, the run's id, and `anything2mcp/principal_chain`, the list from the outside in: `{"kind": "person", "id"}`, one `{"kind": "agent", "id"}` per agent link (none until agents are told apart), `{"kind": "client", "label"}`, redacted, and `{"kind": "tool", "name"}`, the served tool. A step given no chain sends the run id alone; `tools/list` carries neither. It lets a server's own record say which run and person a call was for; it is never authorization, and the server must not decide by it ([decision 0538](../../decisions/0538-an-mcp-call-names-its-run-and-the-chain-it-acts-for-in-its-meta-as-a-label.md))
 
 ## Change detection
 

@@ -525,3 +525,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0533 | [The MCP pack reads an answer sent as an event stream, up to its response](0533-the-mcp-pack-reads-an-answer-sent-as-an-event-stream-up-to-its-response.md) | Accepted (design decision; supersedes in part 0109) |
 | 0534 | [A local service is reached through a discovery file it writes, and proves itself by a pinned key](0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md) | Accepted (design decision) |
 | 0537 | [An MCP mapping sorts an upstream's error codes into the engine's failure classes](0537-an-mcp-mapping-sorts-an-upstreams-error-codes-into-the-engines-failure-classes.md) | Accepted (design decision) |
+| 0538 | [An MCP call names its run and the chain it acts for in its `_meta`, as a label](0538-an-mcp-call-names-its-run-and-the-chain-it-acts-for-in-its-meta-as-a-label.md) | Accepted (design decision) |

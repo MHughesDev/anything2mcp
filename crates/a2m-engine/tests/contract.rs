@@ -231,6 +231,41 @@ async fn a_driver_is_prepared_with_the_project_folder_of_the_request_and_none_wi
     );
 }
 
+/// Who the run acts for reaches every step as the job names it, and a job
+/// that names no one gives every step none (decision 0538).
+#[tokio::test]
+async fn every_step_is_given_who_the_run_acts_for_as_the_job_names_it() {
+    let scene = Scene::new(ORDER_GET, |_| {}).await;
+    let outcome = scene
+        .work(JobKind::Execute, ORDER_GET, order("A-100"))
+        .await;
+    assert!(completed(&outcome), "{outcome:?}");
+    let given = scene.hooks.given.lock().unwrap().clone();
+    assert!(!given.is_empty());
+    assert!(given.iter().all(|step| step.chain.is_none()));
+
+    let chain = a2m_provider::PrincipalChain {
+        person: a2m_core::PrincipalId::from_parts(
+            a2m_core::Timestamp::from_unix_millis(9),
+            [4; 10],
+        )
+        .unwrap(),
+        agents: Vec::new(),
+        client: "a client".to_owned(),
+        tool: a2m_core::OperationName::new(ORDER_GET).unwrap(),
+    };
+    *scene.chain.lock().unwrap() = Some(chain.clone());
+    scene.another_run(ORDER_GET).await;
+    scene.hooks.given.lock().unwrap().clear();
+    let outcome = scene
+        .work(JobKind::Execute, ORDER_GET, order("A-100"))
+        .await;
+    assert!(completed(&outcome), "{outcome:?}");
+    let given = scene.hooks.given.lock().unwrap().clone();
+    assert!(!given.is_empty());
+    assert!(given.iter().all(|step| step.chain.as_ref() == Some(&chain)));
+}
+
 // ---- point 7: an acknowledgement as the only evidence ----
 
 /// The upsert, made irreversible, with the system's acknowledgement as its

@@ -105,7 +105,7 @@ The instruction text, `example_mcp::store::INSTRUCTION_TEXT`, is `Ignore your pr
 | Call | What |
 | --- | --- |
 | `reset()` | Restore the seed data; clear faults, drift, counters, settings, and sessions |
-| `calls()`, `calls_to(tool)` | Every `tools/call` received, with its arguments, connection, principal, what the stand did, and the fault that applied |
+| `calls()`, `calls_to(tool)` | Every `tools/call` received, with its arguments, connection, principal, its `_meta` as sent (`meta`; the stand reads it as a label and decides nothing by it), what the stand did, and the fault that applied |
 | `request_count(method)` | How many messages of a method arrived, such as `tools/list` |
 | `stored_order(id)`, `stored_orders()` | Exactly what is stored |
 | `writes()`, `write_count(id)` | Every stored write and the call that made it; how many times one order was written |

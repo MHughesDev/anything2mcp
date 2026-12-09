@@ -71,6 +71,7 @@ pub struct JobSpec {
     pub parallelism: Parallelism,              // records at once inside this job, granted by the scheduler
     pub lease: LeaseClock,                     // the lease's remaining time on a steady clock, and the latest directive
     pub capture: CaptureLevel,                 // how much evidence the run keeps
+    pub chain: Option<PrincipalChain>,         // who the run acts for, filled by the runner from the run's row; handed to every step as a label (decision 0538)
 }
 pub enum JobKind { Preview, Execute, Try, Reconcile, VerifyAfterLoss, Canary, Discover }
 pub enum JobOutcome {

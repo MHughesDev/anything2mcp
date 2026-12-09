@@ -325,6 +325,8 @@ fn pin_of(entry: &ToolEntry, listed: Option<&ToolDefinition>) -> Pin {
 
 /// What `prepare` acquired for one run.
 struct State {
+    /// The run, which every call names to the server (decision 0538).
+    run: a2m_core::RunId,
     key: ConnKey,
     conn: Arc<Connection>,
     surface: String,
@@ -726,6 +728,38 @@ fn passed(listed: &[String]) -> Vec<String> {
     pass
 }
 
+/// The `_meta` key under which a call names its run (decision 0538).
+pub(crate) const META_RUN: &str = "anything2mcp/run_id";
+/// The `_meta` key under which a call names who the run acts for.
+pub(crate) const META_CHAIN: &str = "anything2mcp/principal_chain";
+
+/// What a call tells the server of who it is made for, in its `_meta`
+/// (decision 0538): the run, and the chain from the person through each
+/// agent and the client to the tool. Labels for the server to show; they
+/// authorize nothing. The client's label is the run's own record of it,
+/// passed through the redactor again.
+fn attribution(
+    run: a2m_core::RunId,
+    chain: Option<&a2m_provider::PrincipalChain>,
+    redact: &dyn Redact,
+) -> Json {
+    let mut meta = serde_json::Map::new();
+    meta.insert(META_RUN.to_owned(), Json::String(run.to_string()));
+    if let Some(chain) = chain {
+        let mut links = vec![json!({"kind": "person", "id": chain.person.to_string()})];
+        links.extend(
+            chain
+                .agents
+                .iter()
+                .map(|agent| json!({"kind": "agent", "id": agent.to_string()})),
+        );
+        links.push(json!({"kind": "client", "label": redact.redact(&chain.client)}));
+        links.push(json!({"kind": "tool", "name": chain.tool.as_str()}));
+        meta.insert(META_CHAIN.to_owned(), Json::Array(links));
+    }
+    Json::Object(meta)
+}
+
 /// The earlier of the step's own timeout and the run's deadline.
 fn step_deadline(step: &Step, input: &StepInput<'_>) -> Deadline {
     let own = Deadline::after(Duration::from_millis(u64::from(step.timeout_ms)));
@@ -1104,7 +1138,12 @@ impl McpDriver {
         let result = state
             .conn
             .client
-            .call_tool(&call.tool, arguments, deadline)
+            .call_tool(
+                &call.tool,
+                arguments,
+                Some(attribution(state.run, input.chain, self.redact.as_ref())),
+                deadline,
+            )
             .await?;
         self.observe(
             step,
@@ -1173,6 +1212,7 @@ impl Driver for McpDriver {
             let listing = Listing::of(conn.client.list_tools(cx.deadline).await?);
             conn.client.take_list_changed();
             Ok(Prepared::new(State {
+                run: cx.run,
                 key,
                 conn,
                 surface: surface.name.as_str().to_owned(),
