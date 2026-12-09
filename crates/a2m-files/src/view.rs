@@ -595,7 +595,7 @@ impl<'a> LowerContext<'a> {
     pub fn secret_name(&self, doc: &Located<Doc>) -> Result<ExprIndex, Diagnostic> {
         let text = expr_text(doc).unwrap_or_default();
         let text = text.trim();
-        let constant = [b'\'', b'"'].into_iter().any(|quote| {
+        let constant = b"'\"".iter().copied().any(|quote| {
             let bytes = text.as_bytes();
             bytes.len() >= 2
                 && bytes[0] == quote
