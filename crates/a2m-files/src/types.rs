@@ -315,7 +315,9 @@ pub(crate) fn rule_of(
     let allowed = keys_of(base);
     for entry in doc.entries() {
         let key = entry.key.value.as_str();
-        if !allowed.contains(&key) && !["base", "sensitivity", "untrusted"].contains(&key) {
+        if !allowed.contains(&key)
+            && !["base", "sensitivity", "untrusted", "secret_name"].contains(&key)
+        {
             problems.push(Diagnostic::error(
                 kernel(codes::UNKNOWN_KEY),
                 Stage::Validate,

@@ -1283,6 +1283,24 @@ impl<'a> Compiler<'a> {
                         self.hold_label_to_its_bounds(name, &pair.label, &entry.value.at);
                     }
                 }
+                // A secret's name is one of a list the target's files vet:
+                // a choice, whose codes are the names (decision 0541).
+                if let Some(marked) = entry.value.get("secret_name")
+                    && marked.as_bool() == Some(true)
+                {
+                    if matches!(rule, a2m_expr::FieldRule::Choice { .. }) {
+                        self.model.secret_names.insert(name.to_owned());
+                    } else {
+                        self.error(
+                            codes::SECRET_NAME_UNVETTED,
+                            Stage::Resolve,
+                            &marked.at,
+                            format!("The field type `{name}` is marked `secret_name`, and its base is not `choice`: any text could then name a secret."),
+                            "Make it `base: choice` with `codes:` listing each secret's name a caller may give, and nothing else.".to_owned(),
+                        );
+                        continue;
+                    }
+                }
                 let made =
                     types::compiled_of(name, &rule, labels, &mut self.model.exprs.borrow_mut());
                 match made {
@@ -2038,9 +2056,11 @@ impl<'a> Compiler<'a> {
     }
 
     /// Holds what a pipeline gives a step for an input of the step's
-    /// operation that names an exclusive resource (decision 0540): only,
-    /// and whole, its own input that is marked the same way, so the
-    /// resource a pipeline's run holds is the one its steps use. A step that leaves an exclusive input out is
+    /// operation that names an exclusive resource (decision 0540) or a
+    /// secret's name (decision 0541): only, and whole, its own input that
+    /// is marked the same way, so the resource a pipeline's run holds is
+    /// the one its steps use, and no value read from the system or a row
+    /// chooses a secret. A step that leaves an exclusive input out is
     /// refused too: its operation's default would name a resource the run
     /// does not hold. Whether it held.
     fn carried_whole(
@@ -2053,9 +2073,10 @@ impl<'a> Compiler<'a> {
         let mut fine = true;
         for input in &operation.inputs {
             let compiled = &input.compiled;
-            let Some(resource) = &compiled.exclusive else {
+            let secret = self.is_secret_name(compiled.field_type);
+            if compiled.exclusive.is_none() && !secret {
                 continue;
-            };
+            }
             let given = step.get("with").and_then(|with| with.get(&compiled.name));
             let carried = given
                 .and_then(expr_text)
@@ -2067,19 +2088,44 @@ impl<'a> Compiler<'a> {
                 });
             let name = &compiled.name;
             let op = &operation.name;
-            let held = carried.is_some_and(|own| own.compiled.exclusive.as_ref() == Some(resource));
-            if !held {
-                self.error(
-                    codes::EXCLUSIVE_INVALID,
-                    Stage::Resolve,
-                    given.map_or(&step.at, |given| &given.at),
-                    format!("The step `{id}` gives the input `{name}` of `{op}`, marked `exclusive: {resource}`, something other than the pipeline's own input marked the same."),
-                    format!("Add an input to the pipeline marked `exclusive: {resource}`, and give it here whole: `{name}: input.<its name>`."),
-                );
-                fine = false;
+            if let Some(resource) = &compiled.exclusive {
+                let held =
+                    carried.is_some_and(|own| own.compiled.exclusive.as_ref() == Some(resource));
+                if !held {
+                    self.error(
+                        codes::EXCLUSIVE_INVALID,
+                        Stage::Resolve,
+                        given.map_or(&step.at, |given| &given.at),
+                        format!("The step `{id}` gives the input `{name}` of `{op}`, marked `exclusive: {resource}`, something other than the pipeline's own input marked the same."),
+                        format!("Add an input to the pipeline marked `exclusive: {resource}`, and give it here whole: `{name}: input.<its name>`."),
+                    );
+                    fine = false;
+                }
+            }
+            if secret && let Some(given) = given {
+                let vetted =
+                    carried.is_some_and(|own| own.compiled.field_type == compiled.field_type);
+                if !vetted {
+                    self.error(
+                        codes::SECRET_NAME_UNVETTED,
+                        Stage::Resolve,
+                        &given.at,
+                        format!("The step `{id}` gives the input `{name}` of `{op}`, a secret's name, something other than the pipeline's own input of the same type."),
+                        format!("Give it the pipeline's own input of the same field type, whole, `{name}: input.<its name>`, or leave it out so the operation's default is used."),
+                    );
+                    fine = false;
+                }
             }
         }
         fine
+    }
+
+    /// Whether a field type is marked `secret_name` (decision 0541).
+    fn is_secret_name(&self, field_type: FieldTypeIndex) -> bool {
+        self.model
+            .field_types
+            .get(field_type.get())
+            .is_some_and(|known| self.model.secret_names.contains(&known.name))
     }
 
     /// The records a read declares over its list outputs (decision 0472):

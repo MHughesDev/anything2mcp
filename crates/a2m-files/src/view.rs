@@ -5,7 +5,7 @@
 //! reads.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use a2m_core::{
     BindingStatus, CompiledExpr, CompiledFieldType, CompiledInput, CompiledSurface, EffectClass,
@@ -88,6 +88,11 @@ pub(crate) struct Model {
     pub surfaces: Vec<SurfaceInfo>,
     pub field_types: Vec<CompiledFieldType>,
     pub incomplete_types: BTreeMap<String, String>,
+    /// The field types marked `secret_name`, by name: choices whose codes
+    /// are the vetted names of secrets a system resolves itself (decision
+    /// 0541). A rule of where a value comes from, kept by the compiler; at
+    /// run time such a value is a choice like any other.
+    pub secret_names: BTreeSet<String>,
     pub entries: BTreeMap<(FileKindName, SurfaceKind), Vec<Located<Doc>>>,
     pub owners: BTreeMap<(FileKindName, SurfaceKind), String>,
     pub sections: Vec<PackSection>,
@@ -571,6 +576,60 @@ impl<'a> LowerContext<'a> {
     ) -> Result<ExprIndex, Diagnostic> {
         let compiled_expr = check_expr(text, at, &self.env, expected)?;
         Ok(self.model.exprs.borrow_mut().intern(compiled_expr))
+    }
+
+    /// Checks the expression a binding gives an argument its pack marks as
+    /// a secret's name, one the system resolves to a secret it uses itself,
+    /// so that the secret never crosses (decision 0541), and puts it in the
+    /// compiled target. It may be only a text constant, such as
+    /// `'home_network'`, or, whole, `input.<name>` of an input whose field
+    /// type is marked `secret_name`: a choice whose codes are the vetted
+    /// names. Anything else would let a caller, or text the system returned,
+    /// choose which secret is used.
+    ///
+    /// # Errors
+    ///
+    /// `kernel.secret_name_unvetted` at the expression's place for anything
+    /// else, and what [`LowerContext::expr`] gives for one that does not
+    /// check.
+    pub fn secret_name(&self, doc: &Located<Doc>) -> Result<ExprIndex, Diagnostic> {
+        let text = expr_text(doc).unwrap_or_default();
+        let text = text.trim();
+        let constant = [b'\'', b'"'].into_iter().any(|quote| {
+            let bytes = text.as_bytes();
+            bytes.len() >= 2
+                && bytes[0] == quote
+                && bytes[bytes.len() - 1] == quote
+                && !bytes[1..bytes.len() - 1]
+                    .iter()
+                    .any(|byte| matches!(byte, b'\'' | b'"' | b'\\'))
+        });
+        let vetted_input = text.strip_prefix("input.").is_some_and(|name| {
+            self.operation.inputs.iter().any(|input| {
+                input.compiled.name == name
+                    && self
+                        .model
+                        .field_types
+                        .get(input.compiled.field_type.get())
+                        .is_some_and(|known| self.model.secret_names.contains(&known.name))
+            })
+        });
+        if constant {
+            self.expr_at(text, &doc.at, Some(&ValueType::Text))
+        } else if vetted_input {
+            self.expr_at(text, &doc.at, None)
+        } else {
+            Err(Diagnostic::error(
+                kernel(codes::SECRET_NAME_UNVETTED),
+                Stage::Lint,
+                &doc.at,
+                format!(
+                    "This argument is a secret's name, and `{}` lets a caller or the system choose it.",
+                    crate::schema::shown(text)
+                ),
+                "Give a text constant, such as `'home_network'`, or `input.<name>` of an input whose field type is a `choice` marked `secret_name`, listing the vetted names.",
+            ))
+        }
     }
 
     /// The type of an expression this context returned.

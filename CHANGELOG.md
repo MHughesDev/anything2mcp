@@ -12,6 +12,8 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Added
 
+- An input of an operation or a pipeline can say that its value names a thing one run uses at a time, `exclusive: device`: a second run on the same device waits its turn, and stops as `busy`/`resource_in_use` if the wait runs out, while a run on another device goes ahead. A run in doubt keeps the device until its reconcile ends ([decision 0540](docs/decisions/0540-an-input-can-name-an-exclusive-resource-that-one-run-holds-at-a-time.md)).
+- A field type can list the names of secrets a system keeps and resolves itself, `secret_name: true` on a `choice`; an argument a pack marks as a secret's name takes only a constant or an input of such a type, so a caller cannot choose another secret (`kernel.secret_name_unvetted`; [decision 0541](docs/decisions/0541-a-secrets-name-comes-only-from-the-targets-files.md)). The MCP pack's mapping cannot mark such an argument yet.
 - An `mcp` surface can name a local MCP service by the discovery file it writes as it starts (`address: 'discovery:<path>'`) and pin the service's Ed25519 key (`service_key`): a port that moves needs no new publish. The address is taken only on loopback, and the program there must sign a fresh challenge with the pinned key before any request reaches it; anything else is a named stop ([decision 0534](docs/decisions/0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md)).
 - The MCP pack reads a Streamable HTTP server's answer sent as an event stream, as the protocol's reference servers send by default, up to its response and within `max_message_bytes` and the step's time; a stream that ends before its response leaves a write in doubt, to be reconciled before it is sent again ([decision 0533](docs/decisions/0533-the-mcp-pack-reads-an-answer-sent-as-an-event-stream-up-to-its-response.md)).
 - The server can be listed in the official MCP Registry as `io.github.MHughesDev/anything2mcp`: the entry is `server.json`, and the pip package's page names it ([decision 0531](docs/decisions/0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md)).
@@ -26,6 +28,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Fixed
 
+- A reconcile that inherits a held resource from the run it settles is no longer kept waiting behind a job that waits for that resource, which left both waiting until the queue wait ran out (decision 0540).
 - The page after a person carries out an act, such as a publish, lists what the act gave by name (the version, the tools, whether it is current) instead of showing raw JSON cut off part way; a deeper structure, such as a publish's gate evidence, is named by its size ([decision 0530](docs/decisions/0530-the-page-after-an-act-lists-what-it-gave.md)).
 - On Windows, the approval and act pages say that the Windows Hello prompt can open behind other windows, and that it is then on the taskbar as Windows Security (decision 0530).
 - A release's notes fit GitHub's limit: a changelog section too long for a release page is cut to its opening with a link to the whole section, and its links to the repository's files point at the release's tag. The npm publish names each package file by a path, so npm no longer reads it as a git address.

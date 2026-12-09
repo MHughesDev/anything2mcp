@@ -291,12 +291,31 @@ impl StandLowering {
             return None;
         };
         let mut step_args = Vec::new();
+        // The arguments the call file marks `by_reference`: each is a
+        // secret's name, which the stand resolves itself (decision 0541),
+        // and is given only what the kernel's rule allows. The key names no
+        // secret, so the credential rule reads the names under it as names.
+        let secret_names: Vec<&str> = entry
+            .get("by_reference")
+            .map(|names| {
+                names
+                    .items()
+                    .iter()
+                    .filter_map(|name| name.as_text())
+                    .collect()
+            })
+            .unwrap_or_default();
         for placeholder in placeholders(entry.text("path").unwrap_or_default()) {
             let given = args
                 .filter(|_| !from_inputs_only)
                 .and_then(|args| args.get(&placeholder));
+            let secret = secret_names.contains(&placeholder.as_str());
             let value = match given {
+                Some(given) if secret => cx.secret_name(given),
                 Some(given) => cx.expr(given, Some(&ValueType::Text)),
+                None if secret && cx.operation().input(&placeholder).is_some() => cx.secret_name(
+                    &Located::new(Doc::Text(format!("input.{placeholder}")), call.at.clone()),
+                ),
                 None if cx.operation().input(&placeholder).is_some() => cx.expr_at(
                     &format!("input.{placeholder}"),
                     &call.at,
@@ -325,7 +344,12 @@ impl StandLowering {
                 if step_args.iter().any(|known| known.name == arg.key.value) {
                     continue;
                 }
-                match cx.expr(&arg.value, None) {
+                let checked = if secret_names.contains(&arg.key.value.as_str()) {
+                    cx.secret_name(&arg.value)
+                } else {
+                    cx.expr(&arg.value, None)
+                };
+                match checked {
                     Ok(value) => step_args.push(StepArg {
                         name: arg.key.value.clone(),
                         value,
@@ -620,7 +644,8 @@ pub fn file_kind() -> Arc<dyn FileKind> {
             .required("path", JsonSchema::text())
             .required("effect", JsonSchema::words(&["read", "write"]))
             .optional("control", JsonSchema::control())
-            .optional("accept", JsonSchema::expression()),
+            .optional("accept", JsonSchema::expression())
+            .optional("by_reference", JsonSchema::list(JsonSchema::name())),
         kinds: vec![surface_kind()],
     })
 }
