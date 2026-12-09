@@ -373,6 +373,49 @@ impl Drop for Release {
     }
 }
 
+/// Runs work whose future is not `Send` on a thread of its own, driven by
+/// this runtime through `Handle::block_on`, with the runtime's timers and
+/// connections, and tied to the runtime as a job is (see [`JobTie`]): the
+/// runtime's end stops the work at its next wait, and lets the thread go,
+/// before the timers and connections are shut down (decision 0546). The
+/// thread's answer is `None` when the work was so stopped, and the work's
+/// own output when it ended of itself; a panic in it is the handle's error.
+/// The work is made on
+/// the thread, so its future need not be `Send`; whatever it holds it lets
+/// go of there, before the tie is ended.
+pub(crate) fn on_a_thread_of_its_own<T, Work, Made>(work: Made) -> JoinHandle<Option<T>>
+where
+    T: Send + 'static,
+    Work: std::future::Future<Output = T>,
+    Made: FnOnce() -> Work + Send + 'static,
+{
+    let runtime = tokio::runtime::Handle::current();
+    let (stop, stopping) = oneshot::channel::<()>();
+    let stopped = Arc::new(Stopped::default());
+    let tie = runtime.spawn({
+        let tie = JobTie {
+            stop: Some(stop),
+            stopped: Arc::clone(&stopped),
+        };
+        async move {
+            let _tie = tie;
+            std::future::pending::<()>().await;
+        }
+    });
+    let release = Release { stopped, tie };
+    tokio::task::spawn_blocking(move || {
+        let ended = runtime.block_on(async {
+            tokio::select! {
+                biased;
+                _ = stopping => None,
+                ended = work() => Some(ended),
+            }
+        });
+        drop(release);
+        ended
+    })
+}
+
 /// What the kernel keeps about its runner loop.
 pub(crate) struct RunnerState {
     pub(crate) task: Mutex<Option<JoinHandle<()>>>,
@@ -386,7 +429,7 @@ pub(crate) struct RunnerState {
     /// The threads of the jobs in hand, each holding a clone of the kernel
     /// until its job has ended: [`Kernel::close`] waits for them, so that
     /// no clone of the store outlives a closed kernel.
-    jobs: Mutex<Vec<JoinHandle<()>>>,
+    jobs: Mutex<Vec<JoinHandle<Option<()>>>>,
 }
 
 impl Default for RunnerState {
@@ -677,38 +720,17 @@ impl Kernel {
     /// lease runs out, and the next start of the runner loop declares it
     /// lost (decision 0416).
     fn run_job(&self, lease: JobLease, terms: RunnerTerms, permit: OwnedSemaphorePermit) {
-        let runtime = tokio::runtime::Handle::current();
-        let (stop, stopping) = oneshot::channel::<()>();
-        let stopped = Arc::new(Stopped::default());
-        let tie = runtime.spawn({
-            let tie = JobTie {
-                stop: Some(stop),
-                stopped: Arc::clone(&stopped),
-            };
-            async move {
-                let _tie = tie;
-                std::future::pending::<()>().await;
-            }
-        });
         let kernel = self.clone();
-        let release = Release { stopped, tie };
-        let job = tokio::task::spawn_blocking(move || {
-            runtime.block_on(async {
-                tokio::select! {
-                    biased;
-                    _ = stopping => {}
-                    () = kernel.work(lease, terms) => {}
-                }
-            });
+        let job = on_a_thread_of_its_own(move || async move {
+            kernel.work(lease, terms).await;
             drop(kernel);
             drop(permit);
-            drop(release);
         });
         self.hold_job(job);
     }
 
     /// Keeps the thread of a job in hand, and lets go of those that ended.
-    fn hold_job(&self, job: JoinHandle<()>) {
+    fn hold_job(&self, job: JoinHandle<Option<()>>) {
         let mut jobs = lock(&self.inner.runner.jobs);
         jobs.retain(|held| !held.is_finished());
         jobs.push(job);
@@ -721,7 +743,7 @@ impl Kernel {
     /// needs to remove or replace one. Each job ends of itself: its steps
     /// keep their time limits and its lease its length.
     pub(crate) async fn end_jobs_in_hand(&self) {
-        let jobs: Vec<JoinHandle<()>> = lock(&self.inner.runner.jobs).drain(..).collect();
+        let jobs: Vec<JoinHandle<Option<()>>> = lock(&self.inner.runner.jobs).drain(..).collect();
         for job in jobs {
             let _ = job.await;
         }
