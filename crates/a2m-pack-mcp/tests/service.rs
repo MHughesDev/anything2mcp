@@ -58,7 +58,7 @@ fn compiled_with(registry: &Registry, folder: &Folder, lines: &str) -> CompiledT
 /// Single quotes keep a Windows path's backslashes as they are.
 fn named_by(file: &Path, key: &ServiceKey) -> String {
     format!(
-        "    address: 'discovery:{}'\n    service_key: \"{}\"\n",
+        "    address: 'discovery:{}'\n    service_identity: \"{}\"\n",
         file.display(),
         key.pin()
     )
@@ -323,10 +323,11 @@ async fn a_file_that_cannot_be_read_as_the_format_is_named_and_nothing_is_reache
     let unreadable = [
         "not json".to_owned(),
         "[]".to_owned(),
-        serde_json::json!({"version": 2, "url": url, "service_key": pin}).to_string(),
+        serde_json::json!({"version": 2, "url": url, "service_identity": pin}).to_string(),
         serde_json::json!({"version": 1, "url": url}).to_string(),
-        serde_json::json!({"version": 1, "url": url, "service_key": pin, "token": "x"}).to_string(),
-        serde_json::json!({"version": 1, "url": url, "service_key": "ed25519:00"}).to_string(),
+        serde_json::json!({"version": 1, "url": url, "service_identity": pin, "token": "x"})
+            .to_string(),
+        serde_json::json!({"version": 1, "url": url, "service_identity": "ed25519:00"}).to_string(),
         format!("{}{}", discovery_text(&url, &the_key()), " ".repeat(5000)),
     ];
     for text in unreadable {
@@ -385,11 +386,11 @@ fn the_compiler_refuses_a_discovery_file_without_a_pinned_key_and_a_key_without_
         format!("    address: 'discovery:{}'\n", file.display()),
         "    address: 'discovery:service.json'\n".to_owned(),
         format!(
-            "    address: 'discovery:{}'\n    service_key: \"ed25519:00\"\n",
+            "    address: 'discovery:{}'\n    service_identity: \"ed25519:00\"\n",
             file.display()
         ),
         format!(
-            "    address: \"http://127.0.0.1:9/mcp\"\n    service_key: \"{}\"\n",
+            "    address: \"http://127.0.0.1:9/mcp\"\n    service_identity: \"{}\"\n",
             the_key().pin()
         ),
     ];

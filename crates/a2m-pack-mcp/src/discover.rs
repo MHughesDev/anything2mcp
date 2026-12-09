@@ -60,12 +60,12 @@ fn subject(surface: &a2m_core::CompiledSurface, listing: &Json) -> Result<Subjec
     if crate::service::discovery_path(address).is_some() {
         let key = crate::mapping::SurfaceFields::of(surface)
             .ok()
-            .and_then(|fields| fields.service_key)
+            .and_then(|fields| fields.service_identity)
             .filter(|key| crate::service::ServiceKey::parse(key).is_some())
             .ok_or_else(|| invalid("the local service's surface pins no key"))?;
         return Ok(Subject::File {
             digest: a2m_core::Digest::of(key.as_bytes()),
-            format: "mcp_service_key".to_owned(),
+            format: "mcp_service_identity".to_owned(),
             part: None,
         });
     }
