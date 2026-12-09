@@ -111,6 +111,10 @@ pub struct Truth {
     pub unauthorized: u64,
     /// How many notifications that the tool list changed were sent.
     pub announcements: u64,
+    /// How many notifications were sent on an event stream before the
+    /// answer they went with.
+    #[serde(default)]
+    pub streamed: u64,
     /// Every start of the stdio program over this state folder, oldest
     /// first, as the program itself saw it.
     #[serde(default)]
@@ -248,12 +252,16 @@ impl State {
         tool: Option<&str>,
         transport: Transport,
     ) -> Option<FaultKind> {
+        let streaming = self.settings.event_stream;
         let applies = |fault: &Fault| {
             let kind_fits = match fault.kind {
                 FaultKind::InjectText
                 | FaultKind::ResultOffSchema
                 | FaultKind::ResultStructured { .. } => method == "tools/call",
                 FaultKind::HttpStatus { .. } => transport == Transport::Http,
+                FaultKind::CutStream | FaultKind::PadStream { .. } => {
+                    transport == Transport::Http && streaming
+                }
                 _ => true,
             };
             kind_fits

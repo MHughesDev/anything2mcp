@@ -89,6 +89,15 @@ pub(crate) enum Reply {
     Status(u16),
 }
 
+/// How an answer over HTTP leaves as an event stream.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Streamed {
+    /// Notifications sent on the stream before the answer.
+    pub(crate) before: Vec<Value>,
+    /// Whether the stream ends before the answer is sent.
+    pub(crate) cut: bool,
+}
+
 /// What handling one message gave.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Outcome {
@@ -99,6 +108,8 @@ pub(crate) struct Outcome {
     pub(crate) reply: Reply,
     /// The HTTP status that goes with a `Reply::Message`.
     pub(crate) http_status: u16,
+    /// Set when the reply leaves over HTTP as an event stream.
+    pub(crate) stream: Option<Box<Streamed>>,
 }
 
 impl Outcome {
@@ -108,7 +119,40 @@ impl Outcome {
             delay_ms: 0,
             reply,
             http_status: 200,
+            stream: None,
         }
+    }
+}
+
+/// The method of the notification a long call sends on an event stream.
+pub const PROGRESS: &str = "notifications/progress";
+/// The method of the log message the `pad_stream` fault sends.
+pub const LOG_MESSAGE: &str = "notifications/message";
+
+/// What goes on the event stream before the answer to a request: a
+/// progress notification for a tool call, as servers send for a long one
+/// whether or not the client gave a token, and the padding a fault asks
+/// for. Counted, so that a test can see they were sent.
+fn streamed(state: &mut State, method: &str, id: &Value, fault: Option<&FaultKind>) -> Streamed {
+    let mut before = Vec::new();
+    if method == "tools/call" {
+        before.push(json!({
+            "jsonrpc": "2.0",
+            "method": PROGRESS,
+            "params": {"progressToken": id, "progress": 0, "total": 1, "message": "Working on it"}
+        }));
+    }
+    if let Some(FaultKind::PadStream { bytes }) = fault {
+        before.push(json!({
+            "jsonrpc": "2.0",
+            "method": LOG_MESSAGE,
+            "params": {"level": "info", "logger": SERVER_NAME, "data": "x".repeat(*bytes)}
+        }));
+    }
+    state.truth.streamed += u64::try_from(before.len()).unwrap_or(u64::MAX);
+    Streamed {
+        before,
+        cut: matches!(fault, Some(FaultKind::CutStream)),
     }
 }
 
@@ -524,6 +568,13 @@ pub(crate) fn dispatch(state: &mut State, conn: &mut Conn, incoming: &Incoming<'
         },
         Err(error) => error.into_outcome(id),
     };
+    if state.settings.event_stream
+        && conn.transport == Transport::Http
+        && outcome.http_status == 200
+        && matches!(outcome.reply, Reply::Message(_))
+    {
+        outcome.stream = Some(Box::new(streamed(state, method, id, fault.as_ref())));
+    }
     match fault {
         Some(FaultKind::Delay { ms }) => outcome.delay_ms += ms,
         Some(FaultKind::DropAfterCommit) => outcome.reply = Reply::Drop,

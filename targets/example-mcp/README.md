@@ -61,10 +61,10 @@ A product crate names the stand under `[dev-dependencies]` only: `example-mcp = 
 - **No handshake.** A request on a connection that has not initialized is served if it names `2026-07-28`, in `params._meta` under the key `io.modelcontextprotocol/protocolVersion` or, over HTTP, in the `MCP-Protocol-Version` header. Naming a revision the stand does not serve gets the protocol's own error for it, `-32022`, with `data` holding `supported` and `requested`, and status 400 over HTTP. Naming none gets `-32600`.
 - **Pages.** `tools/list` returns three tools to a page unless a test changes it, with `nextCursor` while more remain. A client that ignores the cursor sees three tools. An unknown cursor gets `-32602`.
 - **Calls.** An unknown tool gets `-32602`. A refusal by the tool, including bad arguments, is a result with `isError: true`, and stores nothing.
-- **Over HTTP.** `initialize` returns an `Mcp-Session-Id`, `session-1` and so on, predictable on purpose. Later requests name it; an unknown one gets 404, and `DELETE /mcp` ends it. A notification gets 202. An `MCP-Protocol-Version` the stand does not serve gets 400 and error `-32022`. `GET /mcp` gets 405, because the stand opens no event stream. The stand declares `listChanged: false` over HTTP, since it could not deliver the notification.
+- **Over HTTP.** `initialize` returns an `Mcp-Session-Id`, `session-1` and so on, predictable on purpose. Later requests name it; an unknown one gets 404, and `DELETE /mcp` ends it. A notification gets 202. An `MCP-Protocol-Version` the stand does not serve gets 400 and error `-32022`. `GET /mcp` gets 405, because the stand opens no stream of its own. When a test calls `answer_with_event_streams(true)`, every request the stand handles with status 200 is answered as an event stream (`text/event-stream`), as the reference servers answer by default: an event with an identifier and no data that primes the stream, a comment, a `notifications/progress` notification before the answer to a tool call (whether or not the client gave a token, as some servers do), and the answer, its lines ended by a carriage return and a line feed; the stream then ends. `control.streamed()` counts the notifications that went before an answer ([decision 0533](../../docs/decisions/0533-the-mcp-pack-reads-an-answer-sent-as-an-event-stream-up-to-its-response.md)). The stand declares `listChanged: false` over HTTP, since it could not deliver the notification.
 - **Over stdio.** A slow answer does not hold up the messages behind it, so answers can leave in another order than their requests came. The stand declares `listChanged: true`.
 
-Not built: server-sent events, in either direction; resources, prompts, and every client-facing feature such as sampling and elicitation; batches, which get `-32600`; an authorization server, so the metadata document a 401 points to, at `/.well-known/oauth-protected-resource/mcp`, names none; checks of the `Origin` header. The pack's design needs none of them for its first steps, which use a local program. An event stream and an authorization server are owed when the pack reaches a remote server with the protocol's own authorization.
+Not built: a stream the client opens (`GET`), and resuming a stream by `Last-Event-ID`; resources, prompts, and every client-facing feature such as sampling and elicitation; batches, which get `-32600`; an authorization server, so the metadata document a 401 points to, at `/.well-known/oauth-protected-resource/mcp`, names none; checks of the `Origin` header. The pack's design needs none of them for its first steps, which use a local program. An authorization server is owed when the pack reaches a remote server with the protocol's own authorization.
 
 Verified: the `_meta` key above, and the refusal of an unserved revision for a request with no handshake. [Research note 18](../../docs/research/18-mcp-server-base.md) read both in the specification's own files for the `2026-07-28` revision. The key is one constant, `example_mcp::protocol::STATELESS_VERSION_META_KEY`, and the error is `example_mcp::protocol::UNSUPPORTED_VERSION`.
 
@@ -125,7 +125,7 @@ A fault is set for the next matching request (`Fault::once`) or until cleared (`
 
 | Fault | What happens | Is the work done |
 | --- | --- | --- |
-| `Delay { ms }` | A correct answer, late | Yes |
+| `Delay { ms }` | A correct answer, late. On an event stream, the stream and its notifications leave at once and the answer late | Yes |
 | `DropBeforeHandling` | The connection drops. Over stdio the program exits with status 3; over HTTP the socket closes with no answer | No, and no call is recorded |
 | `DropAfterCommit` | The same, after the work was done | Yes: the write is stored |
 | `Malformed { shape }` | An answer that is not a response: text that stops mid-object, or an object with neither result nor error | Yes |
@@ -134,6 +134,8 @@ A fault is set for the next matching request (`Fault::once`) or until cleared (`
 | `ResultOffSchema` | A tool result whose structured content does not fit the output schema | Yes |
 | `ResultStructured { content }` | A tool result whose structured content is the one the test gives, whether or not the tool has an output schema | Yes |
 | `HttpStatus { status }` | An HTTP status, such as 503 or 429. HTTP only | No |
+| `CutStream` | The event stream opens and carries what goes before the answer, then ends with no answer. HTTP with event streams on only | Yes: the write is stored |
+| `PadStream { bytes }` | A `notifications/message` log message of about that many bytes on the event stream before the answer. HTTP with event streams on only | Yes |
 
 ## Drift
 

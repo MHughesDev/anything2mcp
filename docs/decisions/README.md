@@ -120,7 +120,7 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0106 | [The device pack speaks its first protocol itself, and checks a range before a frame is built](0106-the-device-pack-speaks-its-first-protocol-itself-and-checks-a-range-before-a-frame-is-built.md) | Accepted (design decision) |
 | 0107 | [The `device` mode, and the device pack as building it settled it](0107-the-device-mode-and-the-device-pack-as-building-it-settled-it.md) | Accepted (design decision) |
 | 0108 | [An upstream MCP server is reached only through a pinned mapping, by a client of the pack's own](0108-an-upstream-mcp-server-is-reached-only-through-a-pinned-mapping-by-a-client-of-the-packs-own.md) | Accepted (design decision) |
-| 0109 | [The MCP pack as building it settled it](0109-the-mcp-pack-as-building-it-settled-it.md) | Accepted (design decision) |
+| 0109 | [The MCP pack as building it settled it](0109-the-mcp-pack-as-building-it-settled-it.md) | Accepted (design decision; its point on event streams superseded by 0533) |
 | 0110 | [The browser engine's interface as building it settled it](0110-the-browser-engines-interface-as-building-it-settled-it.md) | Accepted (design decision) |
 | 0111 | [An observing tab's lock as built, and what the browser was measured to do](0111-an-observing-tabs-lock-as-built-and-what-the-browser-was-measured-to-do.md) | Accepted (design decision) |
 | 0112 | [The `ui` driver as built: five step kinds, and a commit that waits for its confirmation](0112-the-ui-driver-as-built-five-step-kinds-and-a-commit-that-waits-for-its-confirmation.md) | Accepted (design decision) |
@@ -522,3 +522,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0530 | [The page after an act lists what it gave](0530-the-page-after-an-act-lists-what-it-gave.md) | Accepted |
 | 0531 | [The server is listed in the MCP Registry from its pip package](0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md) | Accepted |
 | 0532 | [Agents never authorize themselves, and every served MCP server enforces](0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md) | Accepted (points 1 and 2 an owner decision) |
+| 0533 | [The MCP pack reads an answer sent as an event stream, up to its response](0533-the-mcp-pack-reads-an-answer-sent-as-an-event-stream-up-to-its-response.md) | Accepted (design decision; supersedes in part 0109) |

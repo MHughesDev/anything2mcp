@@ -441,7 +441,7 @@ impl Drop for StdioLink {
 // ----------------------------------------------------------------- HTTP
 
 /// A remote server over HTTP: one JSON-RPC message a request, answered with
-/// JSON.
+/// JSON or with an event stream that ends with the answer (decision 0533).
 pub(crate) struct HttpLink {
     client: reqwest::Client,
     url: String,
@@ -453,15 +453,72 @@ pub(crate) struct HttpLink {
     refuse_credentials: bool,
     session: Mutex<Option<String>>,
     lost: AtomicBool,
+    /// Whether the server said on an event stream that its tool list
+    /// changed.
+    list_changed: AtomicBool,
     max_message_bytes: usize,
 }
 
-/// What an HTTP exchange gave: the status, and the body when it is JSON.
+/// What an HTTP exchange gave: the status, and the body when it is JSON, or
+/// the answer an event stream carried.
 struct Exchange {
     status: u16,
     body: Option<Json>,
     session: Option<String>,
-    event_stream: bool,
+}
+
+/// The failure for an event stream that ended, or broke, before it carried
+/// the answer. The request left; whether the server carried it out is not
+/// known.
+fn stream_ended() -> StepFailure {
+    StepFailure::unknown(codes::connection_lost(
+        "on the event stream after the request was sent and before its answer came",
+    ))
+}
+
+/// The failure for an answer, or an event stream up to its answer, longer
+/// than the limit.
+fn too_long() -> StepFailure {
+    StepFailure::unknown(codes::unexpected(
+        "The upstream server's answer is longer than the limit `max_message_bytes`.",
+    ))
+}
+
+/// Reads one message from an event stream's events: `None` to read on,
+/// the answer to the request `id`, or a stop. A notification is read and
+/// dropped: progress is the server's own account of its work, which the
+/// engine passes to no caller and which never moves the step's deadline;
+/// a notice that the tool list changed is kept. A request from the server
+/// is dropped as it is over a program's standard streams, since the pack
+/// serves no client-side feature; a server that waits for its answer runs
+/// into the step's deadline.
+fn stream_message(
+    event: &crate::sse::Event,
+    id: u64,
+    list_changed: &AtomicBool,
+) -> Result<Option<Json>, StepFailure> {
+    // Only the type the protocol sends is read: another is a shape with no
+    // rule (rule 7).
+    if event.kind.as_deref().is_some_and(|kind| kind != "message") {
+        return Err(not_a_response());
+    }
+    // An event with no data primes a stream that may be resumed.
+    if event.data.trim().is_empty() {
+        return Ok(None);
+    }
+    let message: Json = serde_json::from_str(&event.data).map_err(|_| not_a_response())?;
+    if let Some(method) = message.get("method").and_then(Json::as_str) {
+        if method == "notifications/tools/list_changed" && message.get("id").is_none() {
+            list_changed.store(true, Ordering::SeqCst);
+        }
+        return Ok(None);
+    }
+    match read_answer(&message, id) {
+        Some(_) => Ok(Some(message)),
+        // A response to another request, or one with no shape, on the
+        // stream of this one.
+        None => Err(not_a_response()),
+    }
 }
 
 impl HttpLink {
@@ -498,6 +555,7 @@ impl HttpLink {
             credentials,
             session: Mutex::new(None),
             lost: AtomicBool::new(false),
+            list_changed: AtomicBool::new(false),
             max_message_bytes: limits.max_message_bytes,
         })
     }
@@ -506,9 +564,12 @@ impl HttpLink {
         self.session.lock().ok().and_then(|session| session.clone())
     }
 
+    /// Sends one message. For a request, `id` is its id, and an answer sent
+    /// as an event stream is read until the response to it.
     async fn post(
         &self,
         message: &Json,
+        id: Option<u64>,
         revision: Revision,
         tool: Option<&str>,
         deadline: Deadline,
@@ -547,32 +608,65 @@ impl HttpLink {
                     .map(str::to_owned)
             };
             let session = header("mcp-session-id");
-            let event_stream =
-                header("content-type").is_some_and(|kind| kind.starts_with("text/event-stream"));
+            let event_stream = header("content-type").is_some_and(|kind| {
+                kind.split(';').next().map(str::trim) == Some("text/event-stream")
+            });
+            let mut seen = 0usize;
+            if let (true, 200, Some(id)) = (event_stream, status, id) {
+                // The stream's bytes up to the answer count against the
+                // limit, notifications with them.
+                let mut reader = crate::sse::Reader::default();
+                loop {
+                    let Some(chunk) = response.chunk().await? else {
+                        return Ok(Err(stream_ended()));
+                    };
+                    seen = seen.saturating_add(chunk.len());
+                    if seen > self.max_message_bytes {
+                        return Ok(Err(too_long()));
+                    }
+                    let Ok(events) = reader.push(&chunk) else {
+                        return Ok(Err(not_a_response()));
+                    };
+                    for event in &events {
+                        match stream_message(event, id, &self.list_changed) {
+                            Ok(None) => {}
+                            // The rest of the stream is not read: dropping
+                            // the response closes it.
+                            Ok(Some(answer)) => {
+                                return Ok(Ok(Exchange {
+                                    status,
+                                    body: Some(answer),
+                                    session,
+                                }));
+                            }
+                            Err(failure) => return Ok(Err(failure)),
+                        }
+                    }
+                }
+            }
             let mut bytes = Vec::new();
+            // Any other event stream is not read: a notice is answered with
+            // no body, and a status other than 200 is judged by itself.
             if !event_stream {
                 while let Some(chunk) = response.chunk().await? {
                     if bytes.len() + chunk.len() > self.max_message_bytes {
-                        return Ok(None);
+                        return Ok(Err(too_long()));
                     }
                     bytes.extend_from_slice(&chunk);
                 }
             }
-            Ok::<_, reqwest::Error>(Some(Exchange {
+            Ok::<_, reqwest::Error>(Ok(Exchange {
                 status,
                 body: serde_json::from_slice(&bytes).ok(),
                 session,
-                event_stream,
             }))
         };
         match tokio::time::timeout_at(deadline.at(), exchange).await {
             // Dropping the exchange closes the stream, which is how a
             // request is cancelled over HTTP.
             Err(_) => Err(StepFailure::unknown(codes::timeout("the request"))),
-            Ok(Ok(Some(exchange))) => Ok(exchange),
-            Ok(Ok(None)) => Err(StepFailure::unknown(codes::unexpected(
-                "The upstream server's answer is longer than the limit `max_message_bytes`.",
-            ))),
+            Ok(Ok(Ok(exchange))) => Ok(exchange),
+            Ok(Ok(Err(failure))) => Err(failure),
             // A certificate or a handshake that failed is named; nothing
             // was sent either way.
             Ok(Err(error)) if error.is_connect() => Err(StepFailure::not_sent(
@@ -580,6 +674,9 @@ impl HttpLink {
                     codes::unavailable("The upstream server could not be reached at its address.")
                 }),
             )),
+            // A connection broken after the headers, on an event stream or
+            // a body, is the same: the request left and its answer did not
+            // come.
             Ok(Err(_)) => Err(StepFailure::unknown(codes::connection_lost(
                 "after the request was sent and before its answer came",
             ))),
@@ -622,14 +719,11 @@ impl HttpLink {
                 "before the request was sent",
             )));
         }
-        let exchange = self.post(message, revision, tool, deadline).await?;
+        let exchange = self
+            .post(message, Some(id), revision, tool, deadline)
+            .await?;
         if let Some(failure) = self.status_failure(exchange.status) {
             return Err(failure);
-        }
-        if exchange.event_stream {
-            return Err(StepFailure::unknown(codes::unexpected(
-                "The upstream server answered with an event stream, which this build does not read.",
-            )));
         }
         if let (Some(session), Ok(mut held)) = (exchange.session, self.session.lock())
             && held.is_none()
@@ -660,7 +754,7 @@ impl HttpLink {
         revision: Revision,
         deadline: Deadline,
     ) -> Result<(), StepFailure> {
-        let exchange = self.post(message, revision, None, deadline).await?;
+        let exchange = self.post(message, None, revision, None, deadline).await?;
         match self.status_failure(exchange.status) {
             Some(failure) => Err(failure),
             None if (200..300).contains(&exchange.status) => Ok(()),
@@ -764,9 +858,10 @@ impl Client {
 
     /// Whether a change to the server's tool list would be heard on this
     /// connection: the server said in the handshake that it gives notice,
-    /// and the link is one a notice can arrive on. Over HTTP none can: this
-    /// build opens no stream for the server to send one on. With no
-    /// handshake the server has said nothing.
+    /// and the link is one a notice can arrive on whenever it is sent. Over
+    /// HTTP none can: this build opens no stream of its own for the server
+    /// to send one on, and reads a notice only on the stream of an answer.
+    /// With no handshake the server has said nothing.
     pub(crate) fn gives_notice(&self) -> bool {
         match &self.link {
             Link::Stdio(_) => self.notice_declared,
@@ -775,11 +870,12 @@ impl Client {
     }
 
     /// Whether the server gave notice that its tool list changed since the
-    /// last time this was asked. Never over HTTP, where no notice is read.
+    /// last time this was asked: over HTTP, only on the event stream of an
+    /// answer.
     pub(crate) fn take_list_changed(&self) -> bool {
         match &self.link {
             Link::Stdio(link) => link.shared.list_changed.swap(false, Ordering::SeqCst),
-            Link::Http(_) => false,
+            Link::Http(link) => link.list_changed.swap(false, Ordering::SeqCst),
         }
     }
 

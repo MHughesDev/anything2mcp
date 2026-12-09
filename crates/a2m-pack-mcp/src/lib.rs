@@ -18,9 +18,10 @@
 //! untrusted part.
 //!
 //! HTTPS needs the feature `tls`; without it an `https` upstream is refused.
-//! Not built: the protocol's authorization flow, a credential for a local
-//! server program, a local server program on Windows, and answers sent as an
-//! event stream. Each is a named failure or is named in the crate's design.
+//! Over HTTP an answer may come as JSON or as an event stream that carries
+//! notifications before it. Not built: the protocol's authorization flow, a
+//! credential for a local server program, and resuming an event stream that
+//! broke. Each is a named failure or is named in the crate's design.
 //!
 //! The product crate registers the pack with one call:
 //! `builder.add_pack(&a2m_pack_mcp::pack())`.
@@ -39,6 +40,7 @@ mod json;
 mod lower;
 mod mapping;
 mod names;
+mod sse;
 
 use std::sync::Arc;
 

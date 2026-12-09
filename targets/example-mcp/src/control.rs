@@ -226,6 +226,21 @@ impl Control {
         })
     }
 
+    /// Makes the HTTP form answer every request it handles with an event
+    /// stream in place of JSON: an event that primes the stream, a comment,
+    /// a progress notification before the answer to a tool call, and then
+    /// the answer. Errors refused before handling, with a status other than
+    /// 200, stay JSON.
+    pub fn answer_with_event_streams(&self, on: bool) -> Result<(), HarnessError> {
+        self.set(|settings| settings.event_stream = on)
+    }
+
+    /// How many notifications were sent on event streams before the answer
+    /// they went with.
+    pub fn streamed(&self) -> Result<u64, HarnessError> {
+        self.with(|state| state.truth.streamed)
+    }
+
     /// Forgets every HTTP session, as a server does when it restarts. The
     /// next request that names one is answered with 404.
     pub fn expire_sessions(&self) -> Result<(), HarnessError> {

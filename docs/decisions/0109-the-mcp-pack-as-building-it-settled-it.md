@@ -1,6 +1,6 @@
 # 0109. The MCP pack as building it settled it
 
-**Status:** Accepted. Design decision. The owner had not read this record when it was merged.
+**Status:** Accepted. Design decision. The owner had not read this record when it was merged. Superseded in part by [decision 0533](0533-the-mcp-pack-reads-an-answer-sent-as-an-event-stream-up-to-its-response.md): an answer sent as an event stream is read up to its response.
 
 **Date:** 2026-11-17
 
