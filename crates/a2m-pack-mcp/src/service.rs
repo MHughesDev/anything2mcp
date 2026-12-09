@@ -3,7 +3,7 @@
 //! A local MCP service whose port can change is named in a target by the
 //! file it writes, never by its port: the surface's address is
 //! `discovery:` and the file's absolute path, and the surface pins the
-//! service's Ed25519 public key under `service_key`. Neither changes when
+//! service's Ed25519 public key under `service_identity`. Neither changes when
 //! the port does, so the compiled target and its digest do not either.
 //!
 //! At every prepare the driver reads the file, takes the address it names
@@ -23,7 +23,7 @@ use crate::codes::{self, unsent};
 /// What starts the address of a surface named by its discovery file.
 pub(crate) const DISCOVERY_PREFIX: &str = "discovery:";
 /// The surface field that pins the service's key.
-pub(crate) const SERVICE_KEY: &str = "service_key";
+pub(crate) const SERVICE_KEY: &str = "service_identity";
 /// What starts a key's text: the algorithm, then 64 hexadecimal digits.
 const KEY_PREFIX: &str = "ed25519:";
 /// The path, at the service's own origin, that answers a challenge.
@@ -88,7 +88,7 @@ fn to_hex(bytes: &[u8]) -> String {
 struct DiscoveryFile {
     version: u64,
     url: String,
-    service_key: String,
+    service_identity: String,
 }
 
 /// The answer to a challenge.
@@ -128,7 +128,7 @@ fn unreadable(what: &str) -> StepFailure {
         FailureClass::UnknownVariant,
         &codes::DISCOVERY_FILE_UNREADABLE,
         format!("The local service's discovery file cannot be used: {what}. Nothing was sent."),
-        "Check that the service writes its discovery file in the format of spec section 304: a JSON object of `version` 1, `url`, and `service_key`, at most 4 KiB.",
+        "Check that the service writes its discovery file in the format of spec section 304: a JSON object of `version` 1, `url`, and `service_identity`, at most 4 KiB.",
     )
 }
 
@@ -155,9 +155,9 @@ pub(crate) async fn resolve(
         return Err(unreadable("it is of another version of the format"));
     }
     let origin = loopback_origin(&file.url)?;
-    let Some(named) = ServiceKey::parse(&file.service_key) else {
+    let Some(named) = ServiceKey::parse(&file.service_identity) else {
         return Err(unreadable(
-            "its `service_key` is not `ed25519:` and 64 hexadecimal digits",
+            "its `service_identity` is not `ed25519:` and 64 hexadecimal digits",
         ));
     };
     if &named != pinned {
@@ -165,7 +165,7 @@ pub(crate) async fn resolve(
             FailureClass::Drift,
             &codes::SERVICE_KEY_CHANGED,
             "The local service's discovery file names another key than the one the published target pins: the service's key changed, or another program wrote the file. Nothing was sent.",
-            "If the service was set up again and its new key is the one to trust, write it under the surface's `service_key` and publish; otherwise stop the program that wrote the file.",
+            "If the service was set up again and its new key is the one to trust, write it under the surface's `service_identity` and publish; otherwise stop the program that wrote the file.",
         ));
     }
     prove(&origin, pinned, deadline).await?;
@@ -198,7 +198,7 @@ async fn read(path: &str, deadline: Deadline) -> Result<DiscoveryFile, StepFailu
         return Err(unreadable("it is longer than 4 KiB"));
     }
     serde_json::from_slice(&bytes).map_err(|_| {
-        unreadable("it is not a JSON object of `version`, `url`, and `service_key` alone")
+        unreadable("it is not a JSON object of `version`, `url`, and `service_identity` alone")
     })
 }
 

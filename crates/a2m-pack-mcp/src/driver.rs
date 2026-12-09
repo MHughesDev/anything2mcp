@@ -67,7 +67,7 @@ impl FarEnd {
             // The compiler refuses each of these (`mcp.service_unpinned`);
             // the driver is the second line behind it.
             let key = fields
-                .service_key
+                .service_identity
                 .as_deref()
                 .and_then(crate::service::ServiceKey::parse);
             let (Some(key), None, true) = (
@@ -92,7 +92,7 @@ impl FarEnd {
         // A key pins a service named by its discovery file. An environment
         // that gives such a surface a plain address in place of the file
         // would leave the key unchecked, so it is refused, not ignored.
-        if fields.service_key.is_some() {
+        if fields.service_identity.is_some() {
             return Err(unsent(codes::not_granted(
                 "The run's environment gives a surface that pins a local service's key an address that is not a discovery file, so the key could not be checked.",
             )));

@@ -4,7 +4,7 @@
 //! the product's code, so that the two share no mistake.
 //!
 //! The file is a JSON object: `version` 1, `url` the MCP endpoint's
-//! address, and `service_key`, `ed25519:` and the public key's 64
+//! address, and `service_identity`, `ed25519:` and the public key's 64
 //! lower-case hexadecimal digits. A challenge is `GET` at [`PROOF_PATH`]
 //! with `challenge` in the query, 64 hexadecimal digits; the answer is
 //! `{"signature": ...}`, the 128 hexadecimal digits of the Ed25519
@@ -78,7 +78,7 @@ pub(crate) struct Proving {
 /// The text of a discovery file that names `url` and `key`.
 #[must_use]
 pub fn discovery_text(url: &str, key: &ServiceKey) -> String {
-    serde_json::json!({"version": 1, "url": url, "service_key": key.pin()}).to_string()
+    serde_json::json!({"version": 1, "url": url, "service_identity": key.pin()}).to_string()
 }
 
 /// Writes the discovery file at `path`, as a service does when it starts.
