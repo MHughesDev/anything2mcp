@@ -19,7 +19,7 @@ use a2m_provider::{
 };
 
 use crate::client::{Client, ClientError, Why};
-use crate::error::{BrowserError, Dispatch, LaunchReason, MemoryShort, codes, input};
+use crate::error::{BrowserError, Dispatch, LaunchReason, MemoryShort, Waited, codes, input};
 use crate::launch;
 use crate::origin::Origins;
 use crate::protocol::{
@@ -157,6 +157,11 @@ pub struct BrowserSettings {
     /// than its caller's limit does, so that a test can drop it there.
     #[cfg(test)]
     pub(crate) stall_after_start: Option<Arc<StallOnce>>,
+    /// This crate's own tests only: the first launch whose browser has
+    /// given its first answer says so here and then waits for ever, as a
+    /// start whose later steps are slow does.
+    #[cfg(test)]
+    pub(crate) stall_after_answer: Option<Arc<StallOnce>>,
     /// This crate's own tests only: the launch reads one byte from the
     /// program before it writes its first request. The program that stops
     /// as it starts sends that byte once it has closed the end of its pipe
@@ -166,8 +171,8 @@ pub struct BrowserSettings {
     pub(crate) hear_before_first_request: bool,
 }
 
-/// This crate's own tests only: one launch that stops after its program
-/// started, and says when it has.
+/// This crate's own tests only: one launch that stops at a point of its
+/// start, and says when it has.
 #[cfg(test)]
 #[derive(Debug, Default)]
 pub(crate) struct StallOnce {
@@ -198,6 +203,8 @@ impl Default for BrowserSettings {
             environment_for_tests: Vec::new(),
             #[cfg(test)]
             stall_after_start: None,
+            #[cfg(test)]
+            stall_after_answer: None,
             #[cfg(test)]
             hear_before_first_request: false,
         }
@@ -369,6 +376,10 @@ pub(crate) struct BrowserInner {
     state_mark: Mutex<Option<String>>,
     /// Whether the browser shows a window.
     window: bool,
+    /// The file in its data directory the browser writes its errors to,
+    /// kept for its whole life so that a silence can be shown with what it
+    /// last wrote (decision 0556), and removed once the engine has ended it.
+    log: CheckedPath,
     /// Whether every handle of a window's browser is gone: its notice is
     /// closed with the last of them, and the browser, with no window left,
     /// ends by itself. Until its link closes it is still listed, and an
@@ -636,7 +647,13 @@ impl Shared {
             }
         }
         browser.client.close();
-        self.supervisor.stop(browser.subsystem).await
+        let cleanup = self.supervisor.stop(browser.subsystem).await;
+        // What it wrote is no later start's (decision 0556). Where the
+        // system keeps a file open by a process that is still ending from
+        // being removed, the next start removes it.
+        let log = browser.log.clone();
+        let _ = tokio::task::spawn_blocking(move || log.remove_file()).await;
+        cleanup
     }
 
     /// What each open browser that still runs holds. One that has ended
@@ -843,6 +860,42 @@ fn unanswered(error: &ClientError, waited: Duration, redact: &dyn Redact) -> Str
     }
 }
 
+/// Why a browser did not take one of its locks: the sentence, and whether
+/// it was silence with its pipe still open, which is a slow start and not a
+/// foreign program (decision 0134, decision 0556).
+struct Unlocked {
+    why: String,
+    silent: bool,
+}
+
+impl Unlocked {
+    fn of(error: &ClientError, lock: &str, call_deadline: Duration, redact: &dyn Redact) -> Self {
+        Self {
+            why: format!(
+                "it did not take {lock}: {}",
+                unanswered(error, call_deadline, redact)
+            ),
+            silent: matches!(error, ClientError::Timeout { .. }),
+        }
+    }
+}
+
+/// What a browser that went silent while it started, its pipe still open,
+/// last wrote in its log file, as the end of the sentence that names the
+/// silence: its last error lines, redacted and cut, or that it wrote none
+/// (decision 0556). Read while the browser still runs, before it is closed.
+async fn last_written(log: &CheckedPath, redact: &Arc<dyn Redact>) -> String {
+    let log = log.clone();
+    let redact = Arc::clone(redact);
+    match tokio::task::spawn_blocking(move || launch::what_it_last_wrote(&log, redact.as_ref()))
+        .await
+    {
+        Ok(Some(wrote)) => format!("; the last it wrote in its log: {wrote}"),
+        Ok(None) => "; it wrote no error in its log".to_owned(),
+        Err(_) => String::new(),
+    }
+}
+
 /// Puts on a browser the three locks that are the browser's and not a
 /// tab's.
 ///
@@ -856,7 +909,7 @@ async fn lock_browser(
     inner: &Arc<BrowserInner>,
     call_deadline: Duration,
     redact: &dyn Redact,
-) -> Result<(), String> {
+) -> Result<(), Unlocked> {
     let client = &inner.client;
     let deadline = Deadline::after(call_deadline);
     // Listening starts before the browser is told to attach anything.
@@ -878,10 +931,7 @@ async fn lock_browser(
             )
             .await
             .map_err(|error| {
-                format!(
-                    "it did not take the refusal of downloads: {}",
-                    unanswered(&error, call_deadline, redact)
-                )
+                Unlocked::of(&error, "the refusal of downloads", call_deadline, redact)
             })?;
         client
             .call(
@@ -894,10 +944,7 @@ async fn lock_browser(
             )
             .await
             .map_err(|error| {
-                format!(
-                    "it did not take the refusal of permissions: {}",
-                    unanswered(&error, call_deadline, redact)
-                )
+                Unlocked::of(&error, "the refusal of permissions", call_deadline, redact)
             })?;
     }
     client
@@ -923,12 +970,7 @@ async fn lock_browser(
             deadline,
         )
         .await
-        .map_err(|error| {
-            format!(
-                "it did not take the watch on new windows: {}",
-                unanswered(&error, call_deadline, redact)
-            )
-        })?;
+        .map_err(|error| Unlocked::of(&error, "the watch on new windows", call_deadline, redact))?;
     Ok(())
 }
 
@@ -1128,9 +1170,9 @@ impl Browsers {
     /// the place, or the count (its own failure, such as
     /// `policy`/`effect_not_declared`); the data directory is not inside
     /// the profile root; or what started is not a browser the engine can
-    /// own (`unknown_variant`/`browser_not_owned`), or it did not answer
-    /// before the launch deadline (`transient`/`timeout`); in both cases
-    /// it was closed.
+    /// own (`unknown_variant`/`browser_not_owned`), or it went silent while
+    /// it started, its pipe still open (`transient`/`timeout`, ending with
+    /// what it last wrote in its log); in both cases it was closed.
     pub async fn open(
         &self,
         profile: &BrowserProfileKey,
@@ -1278,10 +1320,12 @@ impl Browsers {
         // One start at a time in the whole process, from the start of the
         // program to its first answer. Several browsers that start cold at
         // the same moment each take many times longer than one after the
-        // other, and a start is bounded by a deadline.
-        let _one_start = STARTING.lock().await;
+        // other, and a start is bounded by a deadline. What follows the
+        // first answer, the context, the locks, and a window's notice, is
+        // this browser's own work, and no other start waits for it.
+        let one_start = STARTING.lock().await;
         #[cfg(test)]
-        let _counted = starts::Counted::begin();
+        let counted = starts::Counted::begin();
         let link = shared
             .supervisor
             .start_foreign(
@@ -1367,7 +1411,12 @@ impl Browsers {
                     // reads the log the same way. Everything else is a
                     // program that is not a browser.
                     Err(match error {
-                        ClientError::Timeout { .. } => LaunchReason::NoAnswer(why),
+                        // What it last wrote is read while it still runs
+                        // (decision 0556).
+                        ClientError::Timeout { .. } => LaunchReason::NoAnswer(format!(
+                            "{why}{}",
+                            last_written(&log, &shared.redact).await
+                        )),
                         ClientError::Closed {
                             why: Why::Ended | Why::WriteFailed,
                             ..
@@ -1380,7 +1429,12 @@ impl Browsers {
                             .await
                             {
                                 Ok(Some(wrote)) => LaunchReason::Stopped(wrote),
-                                _ => LaunchReason::NotOwned(why),
+                                // The file was read, and the program that
+                                // ended wrote no error in it.
+                                Ok(None) => LaunchReason::NotOwned(format!(
+                                    "{why}; it wrote no error in its log"
+                                )),
+                                Err(_) => LaunchReason::NotOwned(why),
                             }
                         }
                         _ => LaunchReason::NotOwned(why),
@@ -1391,14 +1445,28 @@ impl Browsers {
         let product = match owned {
             Ok(product) => product,
             Err(reason) => {
+                // A start that failed holds the gate until its program is
+                // closed, so that the next start does not race its end.
                 client.close();
                 unrecorded.stop().await;
                 return Err(failed(reason));
             }
         };
-        // A browser that answered needs its log no more. Where the system
-        // keeps an open file from being removed, the next start removes it.
-        let _ = tokio::task::spawn_blocking(move || log.remove_file()).await;
+        // The browser has answered: the next start may begin.
+        #[cfg(test)]
+        drop(counted);
+        drop(one_start);
+        #[cfg(test)]
+        if let Some(stall) = &shared.settings.stall_after_answer
+            && !stall.done.swap(true, std::sync::atomic::Ordering::SeqCst)
+        {
+            stall.started.notify_one();
+            std::future::pending::<()>().await;
+        }
+        // The log stays while the browser runs: a browser that answered can
+        // still go silent, and what it last wrote then says why (decision
+        // 0556). The engine removes it once it has ended the browser, and
+        // the next start removes what is left.
         // Every tab is opened in a context of the browser's own making,
         // which keeps what pages store in memory: no cookie and no page
         // storage is written to the data directory (decision 0245).
@@ -1411,12 +1479,26 @@ impl Browsers {
             .await
         {
             Ok(made) => made.browser_context_id,
-            Err(_) => {
+            Err(error) => {
+                let why = "it did not make a context that keeps its state in memory";
+                // Silence with its pipe still open is a slow start, shown
+                // with what it last wrote (decision 0556).
+                let reason = if matches!(error, ClientError::Timeout { .. }) {
+                    LaunchReason::NoAnswer(format!(
+                        "{why}: {}{}",
+                        unanswered(
+                            &error,
+                            shared.settings.call_deadline,
+                            shared.redact.as_ref()
+                        ),
+                        last_written(&log, &shared.redact).await
+                    ))
+                } else {
+                    LaunchReason::NotOwned(why.to_owned())
+                };
                 client.close();
                 unrecorded.stop().await;
-                return Err(failed(LaunchReason::NotOwned(
-                    "it did not make a context that keeps its state in memory".to_owned(),
-                )));
+                return Err(failed(reason));
             }
         };
         let inner = Arc::new(BrowserInner {
@@ -1436,21 +1518,35 @@ impl Browsers {
             context,
             state_mark: Mutex::new(None),
             window,
+            log,
             going: AtomicBool::new(false),
         });
         // The locks that hold for the whole browser go on before any tab
-        // exists. A browser that does not take them is not one the engine
-        // can own: it is closed.
-        if let Err(why) = lock_browser(
+        // exists. A browser that refuses them is not one the engine can
+        // own, and one that does not answer is a slow start: either way it
+        // is closed.
+        if let Err(unlocked) = lock_browser(
             &inner,
             shared.settings.call_deadline,
             shared.redact.as_ref(),
         )
         .await
         {
+            // A lock it did not answer is a silent start, shown with what
+            // it last wrote; one it refused is a program the engine cannot
+            // own (decision 0556).
+            let reason = if unlocked.silent {
+                LaunchReason::NoAnswer(format!(
+                    "{}{}",
+                    unlocked.why,
+                    last_written(&inner.log, &shared.redact).await
+                ))
+            } else {
+                LaunchReason::NotOwned(unlocked.why)
+            };
             inner.client.close();
             unrecorded.stop().await;
-            return Err(failed(LaunchReason::NotOwned(why)));
+            return Err(failed(reason));
         }
         let notice = match notice {
             None => None,
@@ -1828,6 +1924,7 @@ fn lost(error: &ClientError, redact: &dyn Redact) -> BrowserError {
         },
         ClientError::Timeout { dispatch } => BrowserError::Timeout {
             dispatch: *dispatch,
+            waited: Waited::of(*dispatch),
         },
         ClientError::Protocol { message, .. } => {
             BrowserError::Unexpected(crate::tab::shown(redact, message))

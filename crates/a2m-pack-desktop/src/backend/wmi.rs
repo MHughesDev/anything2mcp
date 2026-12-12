@@ -170,7 +170,7 @@ fn definition(object: &IWbemClassObject) -> Result<Class, AxError> {
         if next.is_err() || name.is_empty() {
             break;
         }
-        let property = name.to_string();
+        let property = name.display().to_string();
         // SAFETY: a method of the class object, with the name made here.
         let writable = unsafe { object.GetPropertyQualifierSet(PCWSTR(name.as_ptr())) }
             .map(|set| qualifier_true(&set, w!("write")))
@@ -198,7 +198,7 @@ fn definition(object: &IWbemClassObject) -> Result<Class, AxError> {
             if next.is_err() || name.is_empty() {
                 break;
             }
-            out.methods.push(name.to_string());
+            out.methods.push(name.display().to_string());
         }
         // SAFETY: ends the enumeration begun above.
         let _ = unsafe { object.EndMethodEnumeration() };

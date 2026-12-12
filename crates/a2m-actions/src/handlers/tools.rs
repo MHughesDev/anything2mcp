@@ -1443,6 +1443,12 @@ impl Kernel {
     /// waiting or in hand for it, or until `wait` has passed, and gives the
     /// run as it then stands. It waits on the notice that a run changed,
     /// never on a timer alone.
+    ///
+    /// When the wait gives up, or the notices end, the run is read once
+    /// more and that row is given: the row read before the wait can be as
+    /// old as the whole wait, and a run that ended in the instant of giving
+    /// up would otherwise be shown still running beside the events and the
+    /// result read after it (decision 0553).
     pub(crate) async fn wait_for_rest(
         &self,
         run: RunId,
@@ -1466,10 +1472,10 @@ impl Kernel {
             tokio::select! {
                 alive = changed.changed() => {
                     if alive.is_err() {
-                        return Ok(row);
+                        return Ok(self.run_and_work(run).await?.0);
                     }
                 }
-                () = &mut give_up => return Ok(row),
+                () = &mut give_up => return Ok(self.run_and_work(run).await?.0),
             }
         }
     }
@@ -2692,9 +2698,16 @@ pub(crate) async fn submit_discovery(
             budgets: Vec::new(),
         })
         .await?;
-    Ok(match admitted {
+    let run = match admitted {
         Admitted::New { run, .. } | Admitted::Existing { run } => run,
-    })
+    };
+    // Every caller waits for the discovery before it answers: the door
+    // that asked is told of it, to say what it does meanwhile (decision
+    // 0549).
+    if let Some(tap) = &call.runs {
+        tap.tell(run);
+    }
+    Ok(run)
 }
 
 handler!(

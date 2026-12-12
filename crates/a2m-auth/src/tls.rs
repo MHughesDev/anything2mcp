@@ -310,6 +310,14 @@ mod built {
     }
 
     pub(super) fn trust(pem_files: &[&[u8]]) -> Result<Trust, Failure> {
+        // rustls 0.23.48 deprecates ring's provider for having no
+        // post-quantum key exchange. Ring stays the provider (decision
+        // 0084: aws-lc-rs wants an assembler on Windows) until the
+        // workspace takes one that has it (decision 0552).
+        #[expect(
+            deprecated,
+            reason = "ring is the workspace's TLS provider (decisions 0084 and 0552)"
+        )]
         let provider = Arc::new(rustls::crypto::ring::default_provider());
 
         let mut named = RootCertStore::empty();

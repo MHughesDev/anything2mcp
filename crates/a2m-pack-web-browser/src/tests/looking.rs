@@ -233,17 +233,23 @@ async fn a_wait_ends_on_an_event_of_the_page_and_never_on_a_guess() {
     must(tab.wait(&Primitive::Enabled(button.clone()), soon()).await);
 
     // A condition that never holds ends at its deadline, and is transient.
+    // The page stops waiting a second before the deadline (decision 0554,
+    // point 4), so that its "not yet" reaches the engine in time; with a
+    // deadline of 300 ms that room was 150 ms, which a loaded Windows
+    // runner did not always answer within, and the wait was then reported
+    // as a browser that did not answer.
     let never = tab
         .wait(
             &Primitive::Visible(css("#never")),
-            Deadline::after(Duration::from_millis(300)),
+            Deadline::after(Duration::from_secs(2)),
         )
         .await
         .unwrap_err();
     assert_eq!(
         never,
         BrowserError::Timeout {
-            dispatch: Dispatch::NotSent
+            dispatch: Dispatch::NotSent,
+            waited: Waited::Condition,
         }
     );
     assert_eq!(never.failure().unwrap().code(), &codes::TIMEOUT);

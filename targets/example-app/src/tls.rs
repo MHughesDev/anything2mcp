@@ -48,6 +48,14 @@ fn err(what: &str) -> impl Fn(rcgen::Error) -> TlsError + '_ {
     move |e| TlsError(format!("{what}: {e}"))
 }
 
+/// The stand's TLS provider: ring, as the engine's own TLS uses
+/// (decision 0084). rustls 0.23.48 deprecates ring's provider for having
+/// no post-quantum key exchange; the stand keeps the engine's provider
+/// (decision 0552).
+#[expect(
+    deprecated,
+    reason = "ring is the workspace's TLS provider (decisions 0084 and 0552)"
+)]
 fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
