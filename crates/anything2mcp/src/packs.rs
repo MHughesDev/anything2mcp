@@ -70,7 +70,7 @@ pub(crate) const PACKS: &[KnownPack] = &[
         feature: "pack-mcp",
         providers: &["mcp"],
         surface_kinds: &["mcp"],
-        folders: &["mappings"],
+        folders: &["mappings", "screens"],
         built: cfg!(feature = "pack-mcp"),
     },
     KnownPack {
