@@ -19,6 +19,11 @@ allow = [
     "ISC",
     "CDLA-Permissive-2.0",
 ]
+# The vault's host-key route (decision 0536) adds no licence: it reads the
+# operating system's keychain through keyring-core and its Windows and macOS
+# stores, already here for the root key (decision 0074, MIT OR Apache-2.0),
+# and derives the root with blake2, the RustCrypto crate argon2 already
+# brings (MIT OR Apache-2.0), now a direct dependency of a2m-vault.
 confidence-threshold = 0.93
 
 [bans]
