@@ -312,7 +312,7 @@ What each pack's section designs beyond the keys below, none of it declared yet:
 | Stream ([section 309](../3-packs/309-the-stream-pack.md)) | The ceiling on every wait, which a channel's `max` may not pass; the size of a discovery sample |
 | Device ([section 310](../3-packs/310-the-device-pack.md)) | Whether serial ports may be listed at all; a floor under every link's `min_gap` and a ceiling on frames per run; the firmware inspection provider, off |
 
-The settings the built packs declare, as their manifests state them: 28 keys. Each is a whole number but the two lists; each pack's design and manifest give its bounds.
+The settings the built packs declare, as their manifests state them: 30 keys. Each is a whole number but the two lists; each pack's design and manifest give its bounds.
 
 | Key | What it bounds | Default |
 | --- | --- | --- |
@@ -339,6 +339,8 @@ The settings the built packs declare, as their manifests state them: 28 keys. Ea
 | `packs.device.min_gap_ms` | The least time between two frames when a map states no pace | 250 |
 | `packs.device.max_frames_per_run` | The most frames one run may send on one link | 100 |
 | `packs.mcp.max_message_bytes` | The bytes of one answer from an upstream server that are read | 4194304 |
+| `packs.mcp.max_stream_bytes` | Total bytes through one HTTP event-stream reply, including framing, comments and notifications (1024–268435456) | 67108864 |
+| `packs.mcp.max_tool_pages` | Pages per listing over HTTP or standard streams (1–10000). The tool count limit also applies | 200 |
 | `packs.mcp.max_tools` | The tools of one upstream server's list that are read | 500 |
 | `packs.mcp.list_max_age_ms` | How old the tool list a read is compared with may be | 10000 |
 | `packs.desktop.max_nodes` | The elements one walk of a window may read | 2000 |
@@ -378,6 +380,16 @@ A new policy version's tightening applies to waiting runs at their next check; i
 - `doctor.run` loads the settings as start-up would and reports every problem, each setting left at a value the schema marks as worth a look, which presence check this machine offers, and whether the browser, the key store, the clock, and the configured network settings are usable. It makes no outside connection.
 
 ## Worked examples
+
+For an upstream MCP server that sends progress events and lists a few tools per page, set these in the user's settings file and restart the engine. This example allows 8 MiB of streamed traffic per POST, keeps each message under 4 MiB and allows up to 300 pages for 500 tools. Use a larger stream budget than the largest message so there is room for framing and progress. A deadline still ends a slow exchange.
+
+```toml
+[packs.mcp]
+max_message_bytes = 4194304
+max_stream_bytes = 8388608
+max_tool_pages = 300
+max_tools = 500
+```
 
 The empty configuration. With no file at all, the engine is the Solo deployment shape with the `standard` preset:
 

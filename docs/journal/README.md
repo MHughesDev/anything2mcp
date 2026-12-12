@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-12 | [Reading replies from upstream MCP servers](2026-12-12-mcp-replies.md) | Bounded event streams and configurable tool pagination (0547) |
 | 2026-12-09 | [The door waits for a discovery, and a job stops with its runtime](2026-12-09-the-door-waits-for-a-discovery-and-a-job-stops-with-its-runtime.md) | Two follow-ups of the tests under load: the MCP door follows only a call whose answer is its run (0545), and a job in hand stops when its runtime ends, with no panic (0546) |
 | 2026-12-09 | [The tests under load, and what their failures were](2026-12-09-the-tests-under-load-and-what-their-failures-were.md) | The nightly's three failures traced to a wait counted before a browser's start, actions answering from a discovery still running, and a discovery's second browser start (0543, 0544) |
 | 2026-12-09 | [Removals, and a key from the host](2026-12-09-removals-and-a-key-from-the-host.md) | `target.remove` and `secret.remove` through the registry (0535, with the owner's direction that Anything2MCP wraps a local device service); the vault's root key from a key the host gives (0536) |

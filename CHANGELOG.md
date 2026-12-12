@@ -8,6 +8,8 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Changed
 
+- The MCP pack now reads JSON and streamed POST replies, even when the server keeps the stream open. Configure the stream byte budget and tool page limit in [pack settings](docs/spec/2-kernel/226-configuration.md).
+
 - The Claude Code plugin and the Agent Plugins package start the server with `uvx`, from PyPI, instead of `npx`, which had no package to run; they need [uv](https://docs.astral.sh/uv/) ([decision 0527](docs/decisions/0527-the-agent-packages-start-the-server-with-uvx-from-pypi.md)).
 
 ### Added

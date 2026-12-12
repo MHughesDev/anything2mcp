@@ -9,7 +9,7 @@
 //! of every failure whether the request left needs to own the transport
 //! (decision 0108). Nothing an upstream server says is put in a failure.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -20,6 +20,7 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWrite
 use tokio::sync::oneshot;
 
 use crate::codes;
+use crate::events::{Events, Invalid};
 use crate::json::ToolDefinition;
 use crate::mapping::{REVISION_HANDSHAKE, REVISION_HANDSHAKE_EARLIER, REVISION_NO_HANDSHAKE};
 
@@ -33,9 +34,6 @@ const META_CLIENT: &str = "io.modelcontextprotocol/clientInfo";
 const UNSUPPORTED_VERSION: i64 = -32022;
 /// The protocol's error for an unknown tool or a malformed request.
 const INVALID_PARAMS: i64 = -32602;
-
-/// The most pages of one tool list that are followed.
-const MAX_PAGES: usize = 200;
 
 /// Which form of the protocol a connection speaks. It is stated by the
 /// surface and never probed: an answer in another revision is a stop.
@@ -96,6 +94,8 @@ pub(crate) struct ToolResult {
 pub(crate) struct Limits {
     pub max_message_bytes: usize,
     pub max_tools: usize,
+    pub max_stream_bytes: usize,
+    pub max_tool_pages: usize,
     /// How old the tool list a read is compared with may be, on a
     /// connection that gives no notice of a change.
     pub list_max_age: std::time::Duration,
@@ -441,7 +441,7 @@ impl Drop for StdioLink {
 // ----------------------------------------------------------------- HTTP
 
 /// A remote server over HTTP: one JSON-RPC message a request, answered with
-/// JSON.
+/// JSON or a POST event stream.
 pub(crate) struct HttpLink {
     client: reqwest::Client,
     url: String,
@@ -453,15 +453,15 @@ pub(crate) struct HttpLink {
     refuse_credentials: bool,
     session: Mutex<Option<String>>,
     lost: AtomicBool,
-    max_message_bytes: usize,
+    limits: Limits,
+    list_changed: AtomicBool,
 }
 
-/// What an HTTP exchange gave: the status, and the body when it is JSON.
+/// What an HTTP exchange gave: the status, and the decoded reply, if any.
 struct Exchange {
     status: u16,
     body: Option<Json>,
     session: Option<String>,
-    event_stream: bool,
 }
 
 impl HttpLink {
@@ -498,7 +498,8 @@ impl HttpLink {
             credentials,
             session: Mutex::new(None),
             lost: AtomicBool::new(false),
-            max_message_bytes: limits.max_message_bytes,
+            limits,
+            list_changed: AtomicBool::new(false),
         })
     }
 
@@ -547,30 +548,60 @@ impl HttpLink {
                     .map(str::to_owned)
             };
             let session = header("mcp-session-id");
-            let event_stream =
-                header("content-type").is_some_and(|kind| kind.starts_with("text/event-stream"));
-            let mut bytes = Vec::new();
-            if !event_stream {
+            let stream = header("content-type").is_some_and(|kind| {
+                kind.split(';')
+                    .next()
+                    .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("text/event-stream"))
+            });
+            let body = if stream {
+                // Notices have no reply. Handle refusal statuses immediately,
+                // even if the server leaves its error stream open.
+                if status != 200 || message.get("id").is_none() {
+                    None
+                } else {
+                    let mut events =
+                        Events::new(self.limits.max_message_bytes, self.limits.max_stream_bytes);
+                    loop {
+                        let Some(chunk) = response.chunk().await? else {
+                            break None;
+                        };
+                        match events.feed(&chunk, |method| {
+                            if method == "notifications/tools/list_changed" {
+                                self.list_changed.store(true, Ordering::SeqCst);
+                            }
+                        }) {
+                            Ok(Some(reply)) => break Some(reply),
+                            Ok(None) => continue,
+                            Err(error) => return Ok(Err(error)),
+                        }
+                    }
+                }
+            } else {
+                let mut bytes = Vec::new();
                 while let Some(chunk) = response.chunk().await? {
-                    if bytes.len() + chunk.len() > self.max_message_bytes {
-                        return Ok(None);
+                    if bytes.len().saturating_add(chunk.len()) > self.limits.max_message_bytes {
+                        return Ok(Err(Invalid::MessageLimit));
                     }
                     bytes.extend_from_slice(&chunk);
                 }
-            }
-            Ok::<_, reqwest::Error>(Some(Exchange {
+                serde_json::from_slice(&bytes).ok()
+            };
+            Ok::<_, reqwest::Error>(Ok(Exchange {
                 status,
-                body: serde_json::from_slice(&bytes).ok(),
+                body,
                 session,
-                event_stream,
             }))
         };
         match tokio::time::timeout_at(deadline.at(), exchange).await {
             // Dropping the exchange closes the stream, which is how a
             // request is cancelled over HTTP.
             Err(_) => Err(StepFailure::unknown(codes::timeout("the request"))),
-            Ok(Ok(Some(exchange))) => Ok(exchange),
-            Ok(Ok(None)) => Err(StepFailure::unknown(codes::unexpected(
+            Ok(Ok(Ok(exchange))) => Ok(exchange),
+            Ok(Ok(Err(Invalid::Malformed))) => Err(not_a_response()),
+            Ok(Ok(Err(Invalid::StreamLimit))) => Err(StepFailure::unknown(codes::unexpected(
+                "The upstream server's reply exceeds the limit `max_stream_bytes`.",
+            ))),
+            Ok(Ok(Err(Invalid::MessageLimit))) => Err(StepFailure::unknown(codes::unexpected(
                 "The upstream server's answer is longer than the limit `max_message_bytes`.",
             ))),
             // A certificate or a handshake that failed is named; nothing
@@ -626,18 +657,17 @@ impl HttpLink {
         if let Some(failure) = self.status_failure(exchange.status) {
             return Err(failure);
         }
-        if exchange.event_stream {
-            return Err(StepFailure::unknown(codes::unexpected(
-                "The upstream server answered with an event stream, which this build does not read.",
-            )));
-        }
-        if let (Some(session), Ok(mut held)) = (exchange.session, self.session.lock())
-            && held.is_none()
-        {
-            *held = Some(session);
-        }
         match exchange.body {
-            Some(body) if read_answer(&body, id).is_some() => Ok(body),
+            Some(body) if read_answer(&body, id).is_some() => {
+                if exchange.status == 200
+                    && body.get("result").is_some()
+                    && let (Some(session), Ok(mut held)) = (exchange.session, self.session.lock())
+                    && held.is_none()
+                {
+                    *held = Some(session);
+                }
+                Ok(body)
+            }
             // A status with no JSON-RPC answer in it. Below 500 the server
             // refused the request; from 500 on, nothing says what it did.
             _ if (400..500).contains(&exchange.status) => {
@@ -764,8 +794,8 @@ impl Client {
 
     /// Whether a change to the server's tool list would be heard on this
     /// connection: the server said in the handshake that it gives notice,
-    /// and the link is one a notice can arrive on. Over HTTP none can: this
-    /// build opens no stream for the server to send one on. With no
+    /// and the link is one a notice can arrive on. HTTP notices can only arrive
+    /// during a POST, so the age check still applies between requests. With no
     /// handshake the server has said nothing.
     pub(crate) fn gives_notice(&self) -> bool {
         match &self.link {
@@ -775,11 +805,11 @@ impl Client {
     }
 
     /// Whether the server gave notice that its tool list changed since the
-    /// last time this was asked. Never over HTTP, where no notice is read.
+    /// last time this was asked.
     pub(crate) fn take_list_changed(&self) -> bool {
         match &self.link {
             Link::Stdio(link) => link.shared.list_changed.swap(false, Ordering::SeqCst),
-            Link::Http(_) => false,
+            Link::Http(link) => link.list_changed.swap(false, Ordering::SeqCst),
         }
     }
 
@@ -869,8 +899,8 @@ impl Client {
         };
         let mut tools = Vec::new();
         let mut cursor: Option<String> = None;
-        let mut seen = Vec::new();
-        for _ in 0..MAX_PAGES {
+        let mut seen = BTreeSet::new();
+        for _ in 0..self.limits.max_tool_pages {
             let params = match &cursor {
                 Some(cursor) => json!({"cursor": cursor}),
                 None => json!({}),
@@ -893,15 +923,16 @@ impl Client {
                 Some(next) => {
                     let next = next.as_str().ok_or_else(unreadable)?.to_owned();
                     // A cursor that comes round again would never end.
-                    if seen.contains(&next) {
+                    if !seen.insert(a2m_core::Digest::of(next.as_bytes())) {
                         return Err(unreadable());
                     }
-                    seen.push(next.clone());
                     cursor = Some(next);
                 }
             }
         }
-        Err(unreadable())
+        Err(StepFailure::answered(codes::unexpected(
+            "The upstream tool list exceeds the limit `max_tool_pages`.",
+        )))
     }
 
     /// Calls one tool, once.
@@ -949,3 +980,6 @@ impl Client {
         })
     }
 }
+
+#[cfg(test)]
+mod stream_tests;

@@ -971,11 +971,9 @@ impl McpDriver {
         // it gives none.
         let notice = state.conn.client.take_list_changed();
         let again = step.commits
-            || if state.conn.client.gives_notice() {
-                notice
-            } else {
-                state.listing.read_at.elapsed() >= self.limits.list_max_age
-            };
+            || notice
+            || (!state.conn.client.gives_notice()
+                && state.listing.read_at.elapsed() >= self.limits.list_max_age);
         if again {
             // Listing is a read. Whatever became of it, the call itself
             // has not been sent.

@@ -243,3 +243,19 @@ default = 10000
 min = 0
 max = 600000
 doc = "How old, in milliseconds, the tool list a read is compared with may be on a connection that gives no notice of a change. A write always reads the list again."
+
+[[settings]]
+key = "max_stream_bytes"
+type = "int"
+default = 67108864
+min = 1024
+max = 268435456
+doc = "Total bytes through the reply on one HTTP event stream, including notices, framing and keepalives. Each message also obeys max_message_bytes."
+
+[[settings]]
+key = "max_tool_pages"
+type = "int"
+default = 200
+min = 1
+max = 10000
+doc = "Maximum pages per tool listing across all transports. The total tool count also obeys max_tools."

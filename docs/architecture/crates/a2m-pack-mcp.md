@@ -51,7 +51,7 @@ Spec section 605 and the roadmap's package 8.2 place the `site_tools` mode in th
 | Drafting rule | From `upstream_tool` findings to mapping entries |
 | Auth provider | `upstream_mcp` |
 | Effects | No program of its own; the compiled target's programs; network to the surfaces; a session for `mcp` |
-| Settings | `max_message_bytes` (4 MiB), `max_tools` (500), and `list_max_age_ms` (10 seconds): how old the tool list a read is compared with may be on a connection that gives no notice of a change |
+| Settings | `max_message_bytes` (4 MiB), `max_stream_bytes` (64 MiB per POST), `max_tool_pages` (200), `max_tools` (500), and `list_max_age_ms` (10 seconds): how old the tool list a read is compared with may be on a connection that gives no notice of a change |
 
 ### The mapping file
 
@@ -152,7 +152,9 @@ No step is idempotent, and there is no confirm step. A step's time limit is the 
 
 **What a result becomes.** A tool's error result is `rejected`, or absent for a lookup whose error text starts with `absent_error`. A `result: text` tool gives one value, `text`, its text blocks joined. A `result: json_text` tool's text items are read as JSON: an empty item holds nothing; with `records` named every item is a row, an item that is a list giving each element, listed under that name, so no item is an empty list; without it the one item that is an object is the result. Text that is not JSON is `drift`/`response_schema_mismatch`. The members are then passed on as a structured result's are [decision 0365](../../decisions/0365-an-mcp-servers-json-answered-as-text-is-a-declared-result-form-and-the-pack-speaks-the-earlier-handshake-revision.md). A structured result gives the members the mapping lists, and no others: the ones the entry names under `key`, `records`, or `untrusted_fields`, and the ones the pinned output schema declares as something that cannot hold free text, which is a number, a truth value, nothing, or a value from a closed list. A member that is not listed is left out. So a tool with no output schema gives only what its entry names. What the entry names must be there: the member under `records` is a list of records, and each member under `key` is text or a whole number, or the step stops as `drift`/`response_schema_mismatch`. A lookup through a list tool takes the one record in `records`: none is absent, more than one is `possible_commit`/`ambiguous_match`. The members under `key` give the assigned key. Every value and the capture of the whole result pass the redactor.
 
-**When the list is read again.** Before every call that commits, on every connection: a write is compared with a list read for it. That costs one more listing, as many requests as the list has pages, for each write. Before a read: on the server's notice, where the connection gives notice, which is a local program that said so in its handshake; and where it gives none, which is every HTTP connection and every connection with no handshake, when the list held is older than `list_max_age_ms`. A read may therefore run against a pin up to that old. A listing that fails before a call leaves the call unsent.
+**HTTP replies.** The pack reads JSON or a bounded event stream on each POST ([decision 0547](../../decisions/0547-mcp-post-replies.md)). It checks session headers against a matching result and never resends a call on stream failure.
+
+**When the list is read again.** Before every call that commits, on every connection: a write is compared with a list read for it. That costs one more listing, as many requests as the list has pages, for each write. Before a read: on a list change notice from a local program or a POST. HTTP connections and connections without a notice guarantee also refresh a list older than `list_max_age_ms`. A read may therefore run against a pin up to that old. A listing that fails before a call leaves the call unsent.
 
 **The schema check** covers the keywords the pack reads: `type`, `enum`, `const`, properties, required members, items, and the like. Discovery names the keywords in a schema that it does not check.
 
@@ -227,7 +229,7 @@ No step is idempotent, and there is no confirm step. A step's time limit is the 
 | `drift` | `upstream_tool_changed` | A pin does not match, or the tool is gone; a server that answers a call with "invalid parameters" | Not sent; answered |
 | `drift` | `response_schema_mismatch` | A structured result that does not fit the pinned output schema, or that lacks what the entry names: a `records` member that is a list of records, a `key` member that is text or a whole number | Answered; unknown after a write |
 | `rejected` | `app_validation_error` | The tool's own error result | Answered |
-| `unknown_variant` | `unexpected_status` | A protocol error the pack has no rule for, another revision, a status with no rule, an answer that is not a response, an answer sent as an event stream, an answer longer than `max_message_bytes`, a list longer than `max_tools` | Answered; unknown |
+| `unknown_variant` | `unexpected_status` | A protocol error the pack has no rule for, another revision, a status with no rule, an answer that is not a response, a malformed or oversized stream, a list beyond the page limit, an answer longer than `max_message_bytes`, a list longer than `max_tools` | Answered; unknown |
 | `possible_commit` | `ambiguous_match` | A lookup found more than one record | Answered |
 | `session_expired` | `needs_login` | Status 401: the server refused the credential | Answered |
 | `transient` | `timeout`, `connection_lost`, `upstream_unavailable` | No answer by the deadline; a connection or program lost, or a server that no longer knows the session; a server that cannot be reached, or answers 429, 502, 503, or 504 | Not sent, answered, or unknown |
@@ -293,7 +295,7 @@ Not built:
 - HTTPS in the default build. It is behind the feature `tls` ([decision 0157](../../decisions/0157-tls-is-switched-on-with-the-provider-stated-in-each-client.md)); without it the driver's health reports an `https://` surface unavailable.
 - The protocol's authorization flow, in which a person opens a link. An auth entry that asks for it is refused.
 - A credential for a local server program, and any credential that is not a request header.
-- Answers sent as an event stream, and a notice that the tool list changed over HTTP: only a local program's notices are read. Over HTTP the list is read again instead, before every write and when it is older than `list_max_age_ms`.
+- A background HTTP listener, server-initiated requests and stream resumption. Only events on a POST are read.
 - A declared shape for the structured result of a tool with no output schema. Such a tool gives only the members its entry names, whether its answer is structured or `json_text`; a typed member of it that is not a key cannot be taken yet.
 - Drafting `result: json_text`: the drafter sees a tool's definition, not its answer, so it proposes `text` for a tool with no output schema and a person states the form.
 - A comparison of the server's version at `prepare`, and lowering a binding's level when a tool or the version changes.

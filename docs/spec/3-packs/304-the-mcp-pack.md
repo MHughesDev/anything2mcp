@@ -109,7 +109,7 @@ A definition's digest is taken over its canonical form, with SHA-256: one JSON t
 | An unmapped tool is added | `mcp_tools` | A finding. Nothing is reachable until a person maps it |
 | The server's reported version | `prepare` | A finding, and the bindings' evidence levels fall ([section 219](../2-kernel/219-the-evidence-ladder.md)); a call still runs if every pin matches |
 
-Over HTTP this build hears no notice, and with no handshake a server promises none. That is why a write is always compared with a list read for it, at the cost of one more listing for each write, and why a read may run against a pin up to `list_max_age_ms` old, 10 seconds unless set ([decision 0136](../../decisions/0136-the-mcp-pack-refuses-free-text-reads-its-list-again-before-a-write-and-passes-on-only-listed-members.md)).
+An HTTP POST can return JSON or a server-sent event stream. The pack reads through the first complete reply and checks the request ID. A partial event at EOF leaves the outcome unknown. A tool-list change notice during a POST invalidates the cached list. There is no listener between requests, and with no handshake a server promises no notice. That is why a write is always compared with a list read for it, at the cost of one more listing for each write, and why a read may run against a pin up to `list_max_age_ms` old, 10 seconds unless set ([decision 0136](../../decisions/0136-the-mcp-pack-refuses-free-text-reads-its-list-again-before-a-write-and-passes-on-only-listed-members.md)).
 
 Not built: the canary; the bindings' fall to `shadow`, and the fall in levels, since nothing lets a driver lower a binding; and the comparison of the server's version at `prepare`. `mcp_tools` reports a changed version as a finding.
 
@@ -172,7 +172,7 @@ Hazards come from operations ([section 213](../2-kernel/213-effects-hazards-and-
 | `drift` | `upstream_tool_changed` | A pin does not match |
 | `drift` | `response_schema_mismatch` | A result that does not fit the pinned output schema, or that lacks a member the mapping names under `key` or `records` |
 | `rejected` | `app_validation_error` | The tool's own error result, for a call that was well formed |
-| `unknown_variant` | `unexpected_status` | A protocol error the mapping did not foresee; an answer in another revision, sent as an event stream, or that is not a response |
+| `unknown_variant` | `unexpected_status` | A protocol error the mapping did not foresee; an answer in another revision, in a malformed or oversized event stream, or that is not a response |
 | `possible_commit` | `no_confirmation` | A write call was sent and the connection or the program was lost before its result. The contract's code: the handle raises it for a committing step whose fate is unknown |
 | `possible_commit` | `ambiguous_match` | A lookup found more than one record |
 | `session_expired` | `needs_login` | The server refused the credential |
