@@ -535,3 +535,6 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0551 | [A press on a sign-in is carried out until the sign-in has ended](0551-a-press-on-a-sign-in-is-carried-out-until-the-sign-in-has-ended.md) | Accepted (design decision) |
 | 0552 | [The December dependency updates, and the Windows crates moved together](0552-the-december-dependency-updates-and-the-windows-crates-moved-together.md) | Accepted (design decision) |
 | 0556 | [A browser silent as it starts is named with what it last wrote](0556-a-browser-silent-as-it-starts-is-named-with-what-it-last-wrote.md) | Accepted (design decision) |
+| 0553 | [A wait that gives up shows the run as it stands then](0553-a-wait-that-gives-up-shows-the-run-as-it-stands-then.md) | Accepted (design decision) |
+| 0554 | [A look's timeout says what it waited for](0554-a-looks-timeout-says-what-it-waited-for.md) | Accepted (design decision) |
+| 0555 | [The browser does not slow a page nobody looks at](0555-the-browser-does-not-slow-a-page-nobody-looks-at.md) | Accepted (design decision) |

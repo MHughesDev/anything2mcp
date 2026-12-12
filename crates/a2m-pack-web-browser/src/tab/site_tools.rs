@@ -16,7 +16,7 @@ use std::time::Duration;
 use a2m_core::Digest;
 use serde_json::Value;
 
-use super::{ActTab, BrowserError, Deadline, Dispatch, Page};
+use super::{ActTab, BrowserError, Deadline, Dispatch, Page, Waited};
 use crate::protocol::{Evaluate, WebMcpCancel, WebMcpEnable, WebMcpInvoke};
 
 /// The longest text of a tool's description or schema kept.
@@ -317,8 +317,9 @@ impl ActTab {
             )
             .await
             .map_err(|error| match error {
-                BrowserError::Timeout { .. } => BrowserError::Timeout {
+                BrowserError::Timeout { waited, .. } => BrowserError::Timeout {
                     dispatch: Dispatch::Sent,
+                    waited,
                 },
                 other => other,
             })?;
@@ -338,7 +339,10 @@ impl ActTab {
                     // for a moment's wait, and its end is not known.
                     let cancel = Deadline::after(Duration::from_secs(2));
                     let _ = page.call(&WebMcpCancel { invocation_id: &number }, cancel).await;
-                    return Err(BrowserError::Timeout { dispatch: Dispatch::Sent });
+                    return Err(BrowserError::Timeout {
+                        dispatch: Dispatch::Sent,
+                        waited: Waited::Answer,
+                    });
                 }
             }
         }

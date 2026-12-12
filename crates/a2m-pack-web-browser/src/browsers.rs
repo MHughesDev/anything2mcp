@@ -19,7 +19,7 @@ use a2m_provider::{
 };
 
 use crate::client::{Client, ClientError, Why};
-use crate::error::{BrowserError, Dispatch, LaunchReason, MemoryShort, codes, input};
+use crate::error::{BrowserError, Dispatch, LaunchReason, MemoryShort, Waited, codes, input};
 use crate::launch;
 use crate::origin::Origins;
 use crate::protocol::{
@@ -1924,6 +1924,7 @@ fn lost(error: &ClientError, redact: &dyn Redact) -> BrowserError {
         },
         ClientError::Timeout { dispatch } => BrowserError::Timeout {
             dispatch: *dispatch,
+            waited: Waited::of(*dispatch),
         },
         ClientError::Protocol { message, .. } => {
             BrowserError::Unexpected(crate::tab::shown(redact, message))

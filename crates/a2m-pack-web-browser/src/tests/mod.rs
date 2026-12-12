@@ -28,7 +28,7 @@ use example_app::harness::TestApp;
 use crate::{
     Address, Browser, BrowserError, BrowserHealth, BrowserProfileKey, BrowserSettings, Browsers,
     By, Deadline, Dispatch, LaunchReason, Look, Origins, PROFILE_ROOT, PageEnvironment, Query,
-    Visibility, codes, test_support,
+    Visibility, Waited, codes, test_support,
 };
 
 mod acting;
@@ -366,6 +366,15 @@ fn every_code_has_one_class_and_the_conversions_use_them() {
         (
             BrowserError::Timeout {
                 dispatch: Dispatch::NotSent,
+                waited: Waited::Unwritten,
+            },
+            Some((FailureClass::Transient, codes::TIMEOUT)),
+        ),
+        // A look sends no input, whatever it waited for.
+        (
+            BrowserError::Timeout {
+                dispatch: Dispatch::NotSent,
+                waited: Waited::Answer,
             },
             Some((FailureClass::Transient, codes::TIMEOUT)),
         ),
@@ -389,6 +398,7 @@ fn every_code_has_one_class_and_the_conversions_use_them() {
         (
             BrowserError::Timeout {
                 dispatch: Dispatch::Sent,
+                waited: Waited::Answer,
             },
             None,
         ),
