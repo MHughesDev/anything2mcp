@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-12 | [cargo-deny 2.1.5, and the open pull requests](2026-12-12-cargo-deny-two-one-five-and-the-open-pull-requests.md) | cargo-deny's action at v2.1.5 (cargo-deny 0.22.2), checked against `deny.toml` before the push; main merged into pull request 50; the Rust updates of pull request 40 redone |
 | 2026-12-09 | [Wrapping a local service: event streams and a stable address](2026-12-09-wrapping-a-local-service-event-streams-and-a-stable-address.md) | Issue 49's six gaps as WL1 to WL6; WL1, the MCP pack reads an answer sent as an event stream (0533) |
 | 2026-12-09 | [Removals, and a key from the host](2026-12-09-removals-and-a-key-from-the-host.md) | `target.remove` and `secret.remove` through the registry (0535, with the owner's direction that Anything2MCP wraps a local device service); the vault's root key from a key the host gives (0536) |
 | 2026-12-09 | [The door waits for a discovery, and a job stops with its runtime](2026-12-09-the-door-waits-for-a-discovery-and-a-job-stops-with-its-runtime.md) | Two follow-ups of the tests under load: the MCP door follows only a call whose answer is its run (0545), and a job in hand stops when its runtime ends, with no panic (0546) |
