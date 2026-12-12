@@ -23,6 +23,13 @@ pub const HOME_VARIABLE: &str = "A2M_HOME";
 /// starts the engine reads it, and hands it to the engine on a pipe.
 pub const PASSPHRASE_VARIABLE: &str = "A2M_VAULT_PASSPHRASE";
 
+/// The environment variable a host application sets its key for the vault
+/// in, as 64 hexadecimal digits, for a machine whose vault takes its root
+/// key from the host (decision 0536). As with the passphrase, only the
+/// command that starts the engine reads it, and hands it to the engine on a
+/// pipe; the engine's own environment never holds it.
+pub const HOST_KEY_VARIABLE: &str = "A2M_VAULT_HOST_KEY";
+
 /// The family of operating system, which decides the conventions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum OsFamily {

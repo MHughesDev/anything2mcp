@@ -418,7 +418,15 @@ pub const SCHEMA: &[SettingDef] = &[
         T(a2m_vault::DEFAULT_BACKEND),
         I,
         NextStart,
-        "Where the vault's root key is kept: the operating system's key store, a key derived from a passphrase (the default where this build has no key store), or a key service by reference.",
+        "Where the vault's root key is kept: the operating system's key store (`os_keystore`), a key derived from a passphrase (`passphrase`, the default where this build has no key store), a key derived from 32 bytes the host application gives at start (`host_key`), or a key service by reference.",
+    ),
+    def(
+        "vault.host_key_entry",
+        Kind::Text,
+        T(""),
+        I,
+        NextStart,
+        "With `vault.backend = \"host_key\"`: the operating system's keychain entry that holds the host's key, as `<service>/<account>`. Empty means the key comes on the engine's standard input, from the command that starts it (decision 0536).",
     ),
     not_built(
         def(
