@@ -5,7 +5,7 @@ third-party Rust crates below, as Cargo.lock fixes them, on one or more of the e
 release builds. Each crate's licence text follows the list, once for every distinct text, under
 the crates that carry it. Written by tools/notices.py from Cargo.lock; do not edit by hand.
 
-Crates: 189. Distinct licence texts: 146.
+Crates: 190. Distinct licence texts: 146.
 
 ==============================================================================
 CRATES  (name version  |  licence  |  repository)
@@ -28,7 +28,7 @@ blake2 0.11.0  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/hashes
 block-buffer 0.12.1  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/utils
 block2 0.6.2  |  MIT  |  https://github.com/madsmtm/objc2
 byteorder 1.5.0  |  Unlicense OR MIT  |  https://github.com/BurntSushi/byteorder
-bytes 1.12.1  |  MIT  |  https://github.com/tokio-rs/bytes
+bytes 1.12.2  |  MIT  |  https://github.com/tokio-rs/bytes
 cfg-if 1.0.5  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/cfg-if
 chacha20 0.10.2  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/stream-ciphers
 chacha20poly1305 0.11.0  |  Apache-2.0 OR MIT  |  https://github.com/RustCrypto/AEADs
@@ -64,7 +64,7 @@ http-body-util 0.1.5  |  MIT  |  https://github.com/hyperium/http-body
 httparse 1.10.1  |  MIT OR Apache-2.0  |  https://github.com/seanmonstar/httparse
 httpdate 1.0.3  |  MIT OR Apache-2.0  |  https://github.com/pyfisch/httpdate
 hybrid-array 0.4.15  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/hybrid-array
-hyper 1.12.0  |  MIT  |  https://github.com/hyperium/hyper
+hyper 1.13.1  |  MIT  |  https://github.com/hyperium/hyper
 hyper-rustls 0.27.10  |  Apache-2.0 OR ISC OR MIT  |  https://github.com/rustls/hyper-rustls
 hyper-util 0.1.21  |  MIT  |  https://github.com/hyperium/hyper-util
 icu_collections 2.4.0  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
@@ -80,7 +80,7 @@ indexmap 2.14.2  |  Apache-2.0 OR MIT  |  https://github.com/indexmap-rs/indexma
 inout 0.2.6  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/utils
 ipnet 2.12.2  |  MIT OR Apache-2.0  |  https://github.com/krisprice/ipnet
 itoa 1.0.19  |  MIT OR Apache-2.0  |  https://github.com/dtolnay/itoa
-keyring-core 1.0.1  |  MIT OR Apache-2.0  |  https://github.com/open-source-cooperative/keyring-core.git
+keyring-core 1.1.0  |  MIT OR Apache-2.0  |  https://github.com/open-source-cooperative/keyring-core.git
 libc 0.2.191  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/libc
 libsqlite3-sys 0.40.0  |  MIT  |  https://github.com/rusqlite/rusqlite
 linux-raw-sys 0.12.1  |  Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT  |  https://github.com/sunfishcode/linux-raw-sys
@@ -111,9 +111,9 @@ potential_utf 0.1.6  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
 proc-macro2 1.0.107  |  MIT OR Apache-2.0  |  https://github.com/dtolnay/proc-macro2
 quick-xml 0.42.0  |  MIT  |  https://github.com/tafia/quick-xml
 quote 1.0.47  |  MIT OR Apache-2.0  |  https://github.com/dtolnay/quote
-regex 1.13.1  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/regex
-regex-automata 0.4.18  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/regex
-regex-syntax 0.8.11  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/regex
+regex 1.13.2  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/regex
+regex-automata 0.4.19  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/regex
+regex-syntax 0.8.12  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/regex
 reqwest 0.13.5  |  MIT OR Apache-2.0  |  https://github.com/seanmonstar/reqwest
 ring 0.17.14  |  Apache-2.0 AND ISC  |  https://github.com/briansmith/ring
 rusqlite 0.43.0  |  MIT  |  https://github.com/rusqlite/rusqlite
@@ -150,10 +150,10 @@ tinystr 0.8.5  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
 tinyvec 1.13.3  |  Zlib OR Apache-2.0 OR MIT  |  https://github.com/Lokathor/tinyvec
 tokio 1.54.1  |  MIT  |  https://github.com/tokio-rs/tokio
 tokio-rustls 0.26.6  |  MIT OR Apache-2.0  |  https://github.com/rustls/tokio-rustls
-toml 1.2.1+spec-1.1.0  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
+toml 1.2.3+spec-1.1.0  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
 toml_datetime 1.1.3+spec-1.1.0  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
-toml_edit 0.25.19+spec-1.1.0  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
-toml_parser 1.1.5+spec-1.1.0  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
+toml_edit 0.25.21+spec-1.1.0  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
+toml_parser 1.1.7+spec-1.1.0  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
 toml_writer 1.2.0+spec-1.1.0  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
 tower 0.5.3  |  MIT  |  https://github.com/tower-rs/tower
 tower-http 0.6.11  |  MIT  |  https://github.com/tower-rs/tower-http
@@ -187,15 +187,16 @@ windows-sys 0.61.2  |  MIT OR Apache-2.0  |  https://github.com/microsoft/window
 windows-targets 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows-threading 0.2.1  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows_aarch64_msvc 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows_x86_64_msvc 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 winnow 1.0.5  |  MIT  |  https://github.com/winnow-rs/winnow
 writeable 0.6.4  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
 yoke 0.8.4  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
-zbus 6.3.0  |  MIT  |  https://github.com/z-galaxy/zbus/
+zbus 6.6.0  |  MIT  |  https://github.com/z-galaxy/zbus/
 zbus_polkit 6.0.0  |  MIT  |  https://github.com/z-galaxy/zbus_polkit/
-zbus_utils 6.1.0  |  MIT  |  https://github.com/z-galaxy/zbus/
-zcheapstr 1.2.0  |  MIT  |  https://github.com/z-galaxy/zcheapstr/
+zbus_utils 6.2.0  |  MIT  |  https://github.com/z-galaxy/zbus/
+zcheapstr 1.4.0  |  MIT  |  https://github.com/z-galaxy/zcheapstr/
 zerofrom 0.1.8  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
-zeroize 1.9.1  |  Apache-2.0 OR MIT  |  https://github.com/RustCrypto/utils
+zeroize 1.9.2  |  Apache-2.0 OR MIT  |  https://github.com/RustCrypto/utils
 zerotrie 0.2.5  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
 zerovec 0.11.9  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
 zmij 1.0.23  |  MIT  |  https://github.com/dtolnay/zmij
@@ -814,7 +815,7 @@ For more information, please refer to <http://unlicense.org/>
 ==============================================================================
 Carried by:
   apple-native-keyring-store 1.0.2 (LICENSE-APACHE)
-  keyring-core 1.0.1 (LICENSE-APACHE)
+  keyring-core 1.1.0 (LICENSE-APACHE)
   windows-native-keyring-store 1.1.0 (LICENSE-APACHE)
 ------------------------------------------------------------------------------
 
@@ -1024,7 +1025,7 @@ limitations under the License.
 ==============================================================================
 Carried by:
   apple-native-keyring-store 1.0.2 (LICENSE-MIT)
-  keyring-core 1.0.1 (LICENSE-MIT)
+  keyring-core 1.1.0 (LICENSE-MIT)
   windows-native-keyring-store 1.1.0 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
@@ -1142,9 +1143,9 @@ Carried by:
   openssl-probe 0.2.2 (LICENSE-APACHE)
   ordered-stream 0.2.0 (LICENSE-APACHE)
   percent-encoding 2.3.2 (LICENSE-APACHE)
-  regex 1.13.1 (LICENSE-APACHE)
-  regex-automata 0.4.18 (LICENSE-APACHE)
-  regex-syntax 0.8.11 (LICENSE-APACHE)
+  regex 1.13.2 (LICENSE-APACHE)
+  regex-automata 0.4.19 (LICENSE-APACHE)
+  regex-syntax 0.8.12 (LICENSE-APACHE)
   rustix 1.1.6 (LICENSE-APACHE)
   rustls 0.23.46 (LICENSE-APACHE)
   rustls-native-certs 0.8.5 (LICENSE-APACHE)
@@ -1578,9 +1579,9 @@ Carried by:
   bitflags 2.13.2 (LICENSE-MIT)
   log 0.4.35 (LICENSE-MIT)
   num-traits 0.2.19 (LICENSE-MIT)
-  regex 1.13.1 (LICENSE-MIT)
-  regex-automata 0.4.18 (LICENSE-MIT)
-  regex-syntax 0.8.11 (LICENSE-MIT)
+  regex 1.13.2 (LICENSE-MIT)
+  regex-automata 0.4.19 (LICENSE-MIT)
+  regex-syntax 0.8.12 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2014 The Rust Project Developers
@@ -1708,7 +1709,7 @@ SOFTWARE.
 
 ==============================================================================
 Carried by:
-  bytes 1.12.1 (LICENSE)
+  bytes 1.12.2 (LICENSE)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2018 Carl Lerche
@@ -1847,7 +1848,7 @@ Carried by:
   tinyvec 1.13.3 (LICENSE-APACHE.md)
   utf8_iter 1.1.0 (LICENSE-APACHE)
   utf_types 1.0.0 (LICENSE-APACHE)
-  zeroize 1.9.1 (LICENSE-APACHE)
+  zeroize 1.9.2 (LICENSE-APACHE)
 ------------------------------------------------------------------------------
 
                                  Apache License
@@ -3992,7 +3993,7 @@ THE SOFTWARE.
 
 ==============================================================================
 Carried by:
-  hyper 1.12.0 (LICENSE)
+  hyper 1.13.1 (LICENSE)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2014-2026 Sean McArthur
@@ -6919,10 +6920,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ==============================================================================
 Carried by:
   serde_spanned 1.1.3 (LICENSE-APACHE)
-  toml 1.2.1+spec-1.1.0 (LICENSE-APACHE)
+  toml 1.2.3+spec-1.1.0 (LICENSE-APACHE)
   toml_datetime 1.1.3+spec-1.1.0 (LICENSE-APACHE)
-  toml_edit 0.25.19+spec-1.1.0 (LICENSE-APACHE)
-  toml_parser 1.1.5+spec-1.1.0 (LICENSE-APACHE)
+  toml_edit 0.25.21+spec-1.1.0 (LICENSE-APACHE)
+  toml_parser 1.1.7+spec-1.1.0 (LICENSE-APACHE)
   toml_writer 1.2.0+spec-1.1.0 (LICENSE-APACHE)
 ------------------------------------------------------------------------------
 
@@ -7132,10 +7133,10 @@ Carried by:
 ==============================================================================
 Carried by:
   serde_spanned 1.1.3 (LICENSE-MIT)
-  toml 1.2.1+spec-1.1.0 (LICENSE-MIT)
+  toml 1.2.3+spec-1.1.0 (LICENSE-MIT)
   toml_datetime 1.1.3+spec-1.1.0 (LICENSE-MIT)
-  toml_edit 0.25.19+spec-1.1.0 (LICENSE-MIT)
-  toml_parser 1.1.5+spec-1.1.0 (LICENSE-MIT)
+  toml_edit 0.25.21+spec-1.1.0 (LICENSE-MIT)
+  toml_parser 1.1.7+spec-1.1.0 (LICENSE-MIT)
   toml_writer 1.2.0+spec-1.1.0 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
@@ -8466,6 +8467,7 @@ Carried by:
   windows-targets 0.52.6 (license-apache-2.0)
   windows-threading 0.2.1 (license-apache-2.0)
   windows_aarch64_msvc 0.52.6 (license-apache-2.0)
+  windows_x86_64_msvc 0.52.6 (license-apache-2.0)
 ------------------------------------------------------------------------------
 
                                  Apache License
@@ -8686,6 +8688,7 @@ Carried by:
   windows-targets 0.52.6 (license-mit)
   windows-threading 0.2.1 (license-mit)
   windows_aarch64_msvc 0.52.6 (license-mit)
+  windows_x86_64_msvc 0.52.6 (license-mit)
 ------------------------------------------------------------------------------
 
     MIT License
@@ -8738,8 +8741,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 Carried by:
-  zbus 6.3.0 (LICENSE)
-  zbus_utils 6.1.0 (LICENSE)
+  zbus 6.6.0 (LICENSE)
+  zbus_utils 6.2.0 (LICENSE)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
@@ -8771,7 +8774,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 Carried by:
-  zcheapstr 1.2.0 (LICENSE)
+  zcheapstr 1.4.0 (LICENSE)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
@@ -8803,7 +8806,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 Carried by:
-  zeroize 1.9.1 (LICENSE-MIT)
+  zeroize 1.9.2 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2018-2026 The RustCrypto Project Developers
