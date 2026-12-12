@@ -312,7 +312,7 @@ What each pack's section designs beyond the keys below, none of it declared yet:
 | Stream ([section 309](../3-packs/309-the-stream-pack.md)) | The ceiling on every wait, which a channel's `max` may not pass; the size of a discovery sample |
 | Device ([section 310](../3-packs/310-the-device-pack.md)) | Whether serial ports may be listed at all; a floor under every link's `min_gap` and a ceiling on frames per run; the firmware inspection provider, off |
 
-The settings the built packs declare, as their manifests state them: 28 keys. Each is a whole number but the two lists; each pack's design and manifest give its bounds.
+The settings the built packs declare, as their manifests state them: 30 keys. Each is a whole number but the two lists; each pack's design and manifest give its bounds.
 
 | Key | What it bounds | Default |
 | --- | --- | --- |
@@ -338,8 +338,10 @@ The settings the built packs declare, as their manifests state them: 28 keys. Ea
 | `packs.device.reply_within_ms` | How long a reply may take when a map states no pace | 1000 |
 | `packs.device.min_gap_ms` | The least time between two frames when a map states no pace | 250 |
 | `packs.device.max_frames_per_run` | The most frames one run may send on one link | 100 |
-| `packs.mcp.max_message_bytes` | The bytes of one answer from an upstream server that are read | 4194304 |
+| `packs.mcp.max_message_bytes` | The bytes of one answer from an upstream server that are read, and of each message on an event stream | 4194304 |
+| `packs.mcp.max_stream_bytes` | The bytes of one event stream read up to its answer, notifications, comments and framing with them | 67108864 |
 | `packs.mcp.max_tools` | The tools of one upstream server's list that are read | 500 |
+| `packs.mcp.max_tool_pages` | The pages of one upstream server's tool list that are followed | 200 |
 | `packs.mcp.list_max_age_ms` | How old the tool list a read is compared with may be | 10000 |
 | `packs.desktop.max_nodes` | The elements one walk of a window may read | 2000 |
 | `packs.desktop.max_depth` | The deepest element below a window one walk may read | 32 |

@@ -5,7 +5,8 @@
 //! that starts with a colon is a comment. `id` and `retry` are read and
 //! dropped: the pack never resumes a stream (decision 0533).
 //!
-//! It holds no limit of its own; its caller counts the bytes it is given.
+//! It holds no limit of its own; its caller counts the bytes it is given,
+//! and what it holds of an event not yet ended.
 
 /// One event the stream dispatched.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +39,14 @@ pub(crate) struct Reader {
 const BOM: &[u8] = b"\xEF\xBB\xBF";
 
 impl Reader {
+    /// The bytes it holds of a line and an event that have not ended yet,
+    /// so that its caller can bound one message before it ends.
+    pub(crate) fn held(&self) -> usize {
+        self.pending
+            .len()
+            .saturating_add(self.data.as_ref().map_or(0, String::len))
+    }
+
     /// Takes the next bytes and gives the events they complete, in order.
     pub(crate) fn push(&mut self, mut bytes: &[u8]) -> Result<Vec<Event>, NotText> {
         let mut events = Vec::new();

@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-12 | [Pull request 58 folded into the event streams](2026-12-12-pull-request-58-folded-into-the-event-streams.md) | A stream held to `max_stream_bytes` and each message to `max_message_bytes`, `max_tool_pages`, a notice on an HTTP answer's stream that has the list read again, which no code had held, a session only from a successful answer, and the stream's type read in any case; decision 0533 extended |
 | 2026-12-12 | [cargo-deny 2.1.5, and the open pull requests](2026-12-12-cargo-deny-two-one-five-and-the-open-pull-requests.md) | cargo-deny's action at v2.1.5 (cargo-deny 0.22.2), checked against `deny.toml` before the push; main merged into pull request 50; the Rust updates of pull request 40 redone |
 | 2026-12-09 | [Wrapping a local service: event streams and a stable address](2026-12-09-wrapping-a-local-service-event-streams-and-a-stable-address.md) | Issue 49's six gaps as WL1 to WL6; WL1, the MCP pack reads an answer sent as an event stream (0533) |
 | 2026-12-09 | [Removals, and a key from the host](2026-12-09-removals-and-a-key-from-the-host.md) | `target.remove` and `secret.remove` through the registry (0535, with the owner's direction that Anything2MCP wraps a local device service); the vault's root key from a key the host gives (0536) |
