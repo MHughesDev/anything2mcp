@@ -169,7 +169,13 @@ impl NoTlsInReqwest for reqwest::ClientBuilder {
 
 /// The harness's own client configuration: ring, stated, and no roots. The
 /// harness speaks plain HTTP only. `None` if ring offered no version, which
-/// it always does.
+/// it always does. rustls 0.23.48 deprecates ring's provider for having no
+/// post-quantum key exchange; the harness keeps the engine's provider
+/// (decision 0552).
+#[expect(
+    deprecated,
+    reason = "ring is the workspace's TLS provider (decisions 0084 and 0552)"
+)]
 fn plain_client_config() -> Option<rustls::ClientConfig> {
     rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
         rustls::crypto::ring::default_provider(),

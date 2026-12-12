@@ -533,3 +533,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0549 | [A call tells the door the runs it waits for, and the door follows them](0549-a-call-tells-the-door-the-runs-it-waits-for-and-the-door-follows-them.md) | Accepted (design decision) |
 | 0550 | [The canary test follows its check by its run](0550-the-canary-test-follows-its-check-by-its-run.md) | Accepted (design decision) |
 | 0551 | [A press on a sign-in is carried out until the sign-in has ended](0551-a-press-on-a-sign-in-is-carried-out-until-the-sign-in-has-ended.md) | Accepted (design decision) |
+| 0552 | [The December dependency updates, and the Windows crates moved together](0552-the-december-dependency-updates-and-the-windows-crates-moved-together.md) | Accepted (design decision) |

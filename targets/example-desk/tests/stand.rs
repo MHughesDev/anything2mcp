@@ -314,7 +314,6 @@ mod on_windows {
     use windows::Win32::UI::WindowsAndMessaging::{
         BM_CLICK, GetDlgItem, GetParent, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_GETTEXT,
     };
-    use windows::core::HRESULT;
 
     /// The identifier of the edit labelled `Order number`, in the stand's
     /// table of its controls.
@@ -403,7 +402,7 @@ mod on_windows {
         );
         assert_eq!(
             refused.map_err(|why| why.code()),
-            Err(HRESULT::from_win32(ERROR_ACCESS_DENIED.0)),
+            Err(ERROR_ACCESS_DENIED.to_hresult()),
             "another process read the password edit's text"
         );
         assert!(buffer.iter().all(|unit| *unit == 0));
