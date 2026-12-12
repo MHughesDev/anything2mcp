@@ -168,7 +168,7 @@ futures-core = { version = "0.3.34", default-features = false }
 # and macOS builds do not carry them. No default features: Tokio is the
 # runtime, and the proxy is the one part of the bus crate that is used.
 zbus = { version = "6.3.0", default-features = false, features = ["tokio", "proxy"] }
-zbus_polkit = { version = "6.0.0", default-features = false, features = ["tokio"] }
+zbus_polkit = { version = "7.1.0", default-features = false, features = ["tokio"] }
 # The macOS and Windows presence prompts of a2m-local, and nothing else
 # (decisions 0133 and 0146), each on its own system only. macOS:
 # LocalAuthentication and the Objective-C runtime and blocks under it, with

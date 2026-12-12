@@ -5,7 +5,7 @@ third-party Rust crates below, as Cargo.lock fixes them, on one or more of the e
 release builds. Each crate's licence text follows the list, once for every distinct text, under
 the crates that carry it. Written by tools/notices.py from Cargo.lock; do not edit by hand.
 
-Crates: 190. Distinct licence texts: 146.
+Crates: 189. Distinct licence texts: 146.
 
 ==============================================================================
 CRATES  (name version  |  licence  |  repository)
@@ -187,12 +187,11 @@ windows-sys 0.61.2  |  MIT OR Apache-2.0  |  https://github.com/microsoft/window
 windows-targets 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows-threading 0.2.1  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows_aarch64_msvc 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
-windows_x86_64_msvc 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 winnow 1.0.5  |  MIT  |  https://github.com/winnow-rs/winnow
 writeable 0.6.4  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
 yoke 0.8.4  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
 zbus 6.6.0  |  MIT  |  https://github.com/z-galaxy/zbus/
-zbus_polkit 6.0.0  |  MIT  |  https://github.com/z-galaxy/zbus_polkit/
+zbus_polkit 7.1.0  |  MIT  |  https://github.com/z-galaxy/zbus_polkit/
 zbus_utils 6.2.0  |  MIT  |  https://github.com/z-galaxy/zbus/
 zcheapstr 1.4.0  |  MIT  |  https://github.com/z-galaxy/zcheapstr/
 zerofrom 0.1.8  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
@@ -451,7 +450,7 @@ Carried by:
   syn 3.0.10 (LICENSE-MIT)
   thiserror 2.0.21 (LICENSE-MIT)
   unicode-ident 1.0.27 (LICENSE-MIT)
-  zbus_polkit 6.0.0 (LICENSE)
+  zbus_polkit 7.1.0 (LICENSE)
   zmij 1.0.23 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
@@ -8467,7 +8466,6 @@ Carried by:
   windows-targets 0.52.6 (license-apache-2.0)
   windows-threading 0.2.1 (license-apache-2.0)
   windows_aarch64_msvc 0.52.6 (license-apache-2.0)
-  windows_x86_64_msvc 0.52.6 (license-apache-2.0)
 ------------------------------------------------------------------------------
 
                                  Apache License
@@ -8688,7 +8686,6 @@ Carried by:
   windows-targets 0.52.6 (license-mit)
   windows-threading 0.2.1 (license-mit)
   windows_aarch64_msvc 0.52.6 (license-mit)
-  windows_x86_64_msvc 0.52.6 (license-mit)
 ------------------------------------------------------------------------------
 
     MIT License
