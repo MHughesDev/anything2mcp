@@ -112,6 +112,7 @@ mod tests {
     mod autonomy;
     mod components;
     mod drift;
+    mod exclusive;
     mod guard;
     mod kernel;
     mod keys;

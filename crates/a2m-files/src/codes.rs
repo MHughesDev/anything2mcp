@@ -68,6 +68,8 @@ kernel_codes! {
     IDENTITY_INVALID = "identity_invalid": "An identity names inputs of the operation, and fits the operation's effect.",
     RECORDS_INVALID = "records_invalid": "A read that declares records keys them by its list outputs, each named once.",
     PRECONDITION_INVALID = "precondition_invalid": "An input marked `precondition` belongs to an operation that writes and is not part of its key.",
+    EXCLUSIVE_INVALID = "exclusive_invalid": "An input marked `exclusive` names its resource by one value no caller can leave out: the resource is a word of at most 32 characters, the input is required or has a default, its type is text, a choice, or a whole number, and a pipeline gives it to a step only as its own input marked with the same resource.",
+    SECRET_NAME_UNVETTED = "secret_name_unvetted": "A secret's name, which a system resolves to a secret it uses itself, comes only from the target's files: a field type marked `secret_name` is a `choice` whose codes are the vetted names; a pipeline gives an input of such a type to a step only as its own input of the same type; and an argument a pack marks as a secret's name is given a text constant or an input of such a type, whole.",
     PLACE_NOT_FIXED = "place_not_fixed": "An operation whose record is one fixed place takes no identity input, and every binding names the same place, which its file kind declares fixed on the binding's surface.",
     WRITE_WITHOUT_READ_BACK = "write_without_read_back": "A write binding reads the record back.",
     ACKNOWLEDGED_WHERE_READ_BACK = "acknowledged_where_read_back": "A binding that reads its record back by its key is verified by that read, never ended on an acknowledgement.",

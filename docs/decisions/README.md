@@ -529,6 +529,8 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0537 | [An MCP mapping sorts an upstream's error codes into the engine's failure classes](0537-an-mcp-mapping-sorts-an-upstreams-error-codes-into-the-engines-failure-classes.md) | Accepted (design decision) |
 | 0538 | [An MCP call names its run and the chain it acts for in its `_meta`, as a label](0538-an-mcp-call-names-its-run-and-the-chain-it-acts-for-in-its-meta-as-a-label.md) | Accepted (design decision) |
 | 0539 | [A screen model sits on an upstream's UI-tree read tool, and a step checks it before it acts](0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md) | Accepted (design decision) |
+| 0540 | [An input can name an exclusive resource, which one run holds at a time](0540-an-input-can-name-an-exclusive-resource-that-one-run-holds-at-a-time.md) | Accepted (design decision) |
+| 0541 | [A secret's name comes only from the target's files](0541-a-secrets-name-comes-only-from-the-targets-files.md) | Accepted (design decision) |
 | 0543 | [A wait is counted from what it waits for, and a discovery is answered once it has ended](0543-a-wait-is-counted-from-what-it-waits-for-and-a-discovery-is-answered-once-it-has-ended.md) | Accepted (design decision) |
 | 0544 | [A discovery with no session is prepared in the discovery profile](0544-a-discovery-with-no-session-is-prepared-in-the-discovery-profile.md) | Accepted (design decision) |
 | 0545 | [The MCP door follows only a call whose answer is its run](0545-the-mcp-door-follows-only-a-call-whose-answer-is-its-run.md) | Accepted (design decision) |

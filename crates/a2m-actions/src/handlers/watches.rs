@@ -551,10 +551,27 @@ impl Kernel {
                 self.note_budget(&key);
             }
         }
-        match sched
-            .submit_check(check, self.check_submission(watch))
+        // A check holds the device its read's input names, as any run does
+        // (decision 0540); one whose resources cannot be named is not begun,
+        // and is tried again later as after any refusal.
+        let mut submission = self.check_submission(watch);
+        let admitted = match self
+            .check_holds(
+                watch.workspace,
+                (&watch.target, &watch.target_version),
+                &watch.environment,
+                &watch.operation,
+                watch.input,
+            )
             .await
         {
+            Ok(keys) => {
+                submission.job.exclusive = keys;
+                sched.submit_check(check, submission).await
+            }
+            Err(failure) => Err(failure),
+        };
+        match admitted {
             Ok(CheckAdmission::Started(_)) => true,
             Ok(CheckAdmission::Deferred { .. }) => false,
             // A refusal the scheduler does not wait out, such as a check its

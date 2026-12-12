@@ -8,8 +8,9 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use a2m_core::{
-    Digest, Environment, Epoch, Failure, FailureClass, FailureCode, JobId, Mode, PrincipalId,
-    RunId, RunState, RunnerId, SessionId, TargetName, Timestamp, WorkspaceId,
+    Digest, Environment, Epoch, Failure, FailureClass, FailureCode, FieldHasher, JobId, Mode,
+    PrincipalId, RunId, RunState, RunnerId, SessionId, TargetName, Timestamp, Value, Values,
+    WorkspaceId,
 };
 use a2m_ledger::{Fence, NewRun};
 use serde::{Deserialize, Serialize};
@@ -233,6 +234,42 @@ impl ResourceKey {
             &format!("{workspace}/{target}/{environment}/{surface}"),
         )
         .map(Self)
+    }
+
+    /// The key of the exclusive resource an input's value names (decision
+    /// 0540): `resource` is the word the input declares under `exclusive`,
+    /// such as `device`, and `value` is the input's value, normalized by its
+    /// field type, so that two spellings of one value name one resource.
+    /// The key is `resource:`, the workspace, the resource, and a digest of
+    /// the target, the environment, the resource, and the value, so that it
+    /// stays short whatever the value is and names one thing of one
+    /// target's system in one environment. Whoever submits a run of a tool
+    /// with such an input puts its key in [`JobRequirements::exclusive`];
+    /// the scheduler compares it and does not know what a device is.
+    ///
+    /// # Errors
+    ///
+    /// As [`ResourceKey::new`], when `resource` is not a lowercase word of
+    /// at most 32 characters.
+    pub fn of_input(
+        workspace: WorkspaceId,
+        target: &TargetName,
+        environment: &Environment,
+        resource: &str,
+        value: &Value,
+    ) -> Result<Self, Failure> {
+        let mut hasher = FieldHasher::new();
+        hasher.field("purpose", b"anything2mcp exclusive resource 1");
+        hasher.field("target", target.as_str().as_bytes());
+        hasher.field("environment", environment.as_str().as_bytes());
+        hasher.field("resource", resource.as_bytes());
+        hasher.field(
+            "value",
+            &Values::new().with("value", value.clone()).canonical_bytes(),
+        );
+        let digest = hasher.finish();
+        checked_key(resource, "_")?;
+        checked_key("resource", &format!("{workspace}/{resource}/{digest}")).map(Self)
     }
 
     /// The key of the one place a session has for a writer.

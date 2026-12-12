@@ -93,7 +93,8 @@ fn inputs() -> JsonSchema {
             .optional("description", JsonSchema::text())
             .optional("required", JsonSchema::bool())
             .optional("default", JsonSchema::scalar())
-            .optional("precondition", JsonSchema::bool()),
+            .optional("precondition", JsonSchema::bool())
+            .optional("exclusive", JsonSchema::name()),
     )
 }
 
@@ -227,7 +228,8 @@ fn types() -> JsonSchema {
         .optional("false_text", JsonSchema::text())
         .optional("codes", JsonSchema::map_of(JsonSchema::text()))
         .optional("sensitivity", JsonSchema::words(Sensitivity::NAMES))
-        .optional("untrusted", JsonSchema::bool());
+        .optional("untrusted", JsonSchema::bool())
+        .optional("secret_name", JsonSchema::bool());
     JsonSchema::object().required("types", JsonSchema::map_of(field_type))
 }
 

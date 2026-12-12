@@ -257,10 +257,27 @@ impl Kernel {
                 self.note_budget(&key);
             }
         }
-        match sched
-            .submit_canary(check, self.canary_submission(canary))
+        // A check holds the device its read's input names, as any run does
+        // (decision 0540); one whose resources cannot be named is not begun,
+        // and is tried again later as after any refusal.
+        let mut submission = self.canary_submission(canary);
+        let admitted = match self
+            .check_holds(
+                canary.workspace,
+                (&canary.target, &canary.target_version),
+                &canary.environment,
+                &canary.operation,
+                canary.input,
+            )
             .await
         {
+            Ok(keys) => {
+                submission.job.exclusive = keys;
+                sched.submit_canary(check, submission).await
+            }
+            Err(failure) => Err(failure),
+        };
+        match admitted {
             Ok(CanaryAdmission::Started { .. }) => true,
             Ok(CanaryAdmission::Deferred { .. }) => false,
             // A refusal the scheduler does not wait out is tried again

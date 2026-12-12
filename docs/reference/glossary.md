@@ -68,7 +68,7 @@ One meaning per word. Code, files, messages, and documents use these terms and n
 | Environment | A named instance of a target, such as test or production |
 | Evidence | Everything recorded about a run or an observation: events, step trace, captures, and what a discoverer saw |
 | Evidence level | How far a finding, draft, or tool has been proven: `inferred`, `discovered`, `reconstructed`, `schema_verified`, `executed`, `behavior_verified`, `approved` |
-| Exclusive resource | Something only one job may hold at a time, such as a person's screen or a device link, named by a key. The scheduler hands out no job while another job holds one of its keys |
+| Exclusive resource | Something only one job may hold at a time, such as a person's screen or a device link, named by a key. The scheduler hands out no job while another job holds one of its keys. An input marked `exclusive` names one by its value, such as a device's id, which one run holds at a time ([decision 0540](../decisions/0540-an-input-can-name-an-exclusive-resource-that-one-run-holds-at-a-time.md)) |
 | Extension point | One of the fixed kinds of thing a provider can supply: driver, auth provider, source reader, widget driver, discoverer |
 | Failure class | The category of a stop, which alone decides what happens next |
 | Field harness | The old name of the copy test harness ([decision 0330](../decisions/0330-every-name-says-what-the-part-is-in-plain-words.md)). The crate is `a2m-copy-test-harness`, under `tools/copy-test-harness/`. Package N0b renamed it in the code and the documents in force; what is stored keeps it, as [decision 0402](../decisions/0402-the-rename-sweep-renames-every-name-and-keeps-what-is-stored.md) says |
@@ -182,6 +182,7 @@ One meaning per word. Code, files, messages, and documents use these terms and n
 | Scout | The fixed pipeline that identifies a target, runs its discoverers, drafts what follows by rule, tries the drafted reads, and reports. It runs no model and never tries a write |
 | Scout Pipeline | The old name of the scout run ([decision 0330](../decisions/0330-every-name-says-what-the-part-is-in-plain-words.md)). Package N0b renamed it in the code and the documents in force; what is stored keeps it, as [decision 0402](../decisions/0402-the-rename-sweep-renames-every-name-and-keeps-what-is-stored.md) says |
 | Screen model | A named page or window: how to reach it, its fields, and how to know it is ready |
+| Secret's name | The name of a secret a system keeps and resolves itself, given as a tool's argument, never its value. It comes only from the target's files: a constant, or an input whose field type is a `choice` marked `secret_name`, the list of vetted names ([decision 0541](../decisions/0541-a-secrets-name-comes-only-from-the-targets-files.md)) |
 | Session | The signed-in state of one identity on one target in one environment |
 | Session check | The cheap signed-in read that shows a session is alive, declared under the key `probe` of an `auth.yaml` entry and run by the session keeper through the engine at half the idle timeout |
 | Session keeper | The only part that signs in, checks, renews, and ends sessions |

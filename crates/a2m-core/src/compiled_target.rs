@@ -768,6 +768,15 @@ pub struct CompiledInput {
     /// so a compiled target that declares none is the bytes it was before.
     #[serde(default, skip_serializing_if = "is_false")]
     pub precondition: bool,
+    /// The exclusive resource its value names, such as `device` for an
+    /// input that names one device of the system (decision 0540): every run
+    /// of a tool that takes it holds the resource its value names, in its
+    /// target and environment, for as long as a job of the run is leased,
+    /// so two runs never send inputs to one resource at once. Left out of
+    /// the encoded compiled target when none, so a compiled target that
+    /// declares none is the bytes it was before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exclusive: Option<String>,
 }
 
 /// One field of what an operation returns.
@@ -1306,6 +1315,28 @@ impl CompiledTarget {
         self.tools.iter().find(|tool| &tool.name == name)
     }
 
+    /// The inputs of the tool with this name that name an exclusive
+    /// resource (decision 0540): its operation's, or its pipeline's own,
+    /// whose steps are given such an input only from one of these. Empty
+    /// for a tool the compiled target does not hold.
+    #[must_use]
+    pub fn exclusive_inputs(&self, name: &OperationName) -> Vec<&CompiledInput> {
+        let inputs = match self.tool(name).map(|tool| tool.runs) {
+            Some(ToolRuns::Operation(index)) => self
+                .operation(index)
+                .map(|operation| operation.inputs.as_slice()),
+            Some(ToolRuns::Pipeline(index)) => self
+                .pipeline(index)
+                .map(|pipeline| pipeline.inputs.as_slice()),
+            None => None,
+        };
+        inputs
+            .unwrap_or_default()
+            .iter()
+            .filter(|input| input.exclusive.is_some())
+            .collect()
+    }
+
     /// The pack section a pack compiled for one file kind and surface kind.
     #[must_use]
     pub fn section_of(
@@ -1762,6 +1793,7 @@ mod tests {
             default: None,
             description: format!("The {name} of the order."),
             precondition: false,
+            exclusive: None,
         }
     }
 
@@ -2120,6 +2152,31 @@ mod tests {
         let decoded = CompiledTarget::decode(&encoded.bytes, &encoded.hash).unwrap();
         assert_eq!(decoded, compiled_target);
         assert_eq!(decoded.encode().unwrap().bytes, encoded.bytes);
+    }
+
+    #[test]
+    fn an_input_that_names_an_exclusive_resource_is_found_by_its_tool_and_none_leaves_the_bytes_alone()
+     {
+        // A compiled target that declares none is the bytes it was before
+        // the field existed: the sample's encoding names no `exclusive`.
+        let plain = sample().encode().unwrap();
+        assert!(!String::from_utf8_lossy(&plain.bytes).contains("\"exclusive\""));
+        let tool = sample().tools[0].name.clone();
+        assert!(sample().exclusive_inputs(&tool).is_empty());
+
+        let mut marked = sample();
+        let ToolRuns::Operation(index) = marked.tools[0].runs else {
+            panic!("the sample's first tool runs an operation");
+        };
+        marked.operations[index.get()].inputs[0].exclusive = Some("device".to_owned());
+        let encoded = marked.encode().unwrap();
+        let decoded = CompiledTarget::decode(&encoded.bytes, &encoded.hash).unwrap();
+        let found = decoded.exclusive_inputs(&tool);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].exclusive.as_deref(), Some("device"));
+        assert_ne!(encoded.hash, plain.hash);
+        let unknown = OperationName::new("example_order_unknown").unwrap();
+        assert!(decoded.exclusive_inputs(&unknown).is_empty());
     }
 
     #[test]

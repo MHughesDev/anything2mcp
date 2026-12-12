@@ -337,6 +337,25 @@ fn cases() -> Vec<(&'static str, Case)> {
             ),
         ),
         (
+            // The read's order names a device, and the pipeline gives it
+            // its own input that names none (decision 0540).
+            "kernel.exclusive_invalid",
+            Case::Edit(
+                ORDER_GET,
+                "order_id: {type: identifier, description",
+                "order_id: {type: identifier, exclusive: device, description",
+            ),
+        ),
+        (
+            // Free text could name any secret (decision 0541).
+            "kernel.secret_name_unvetted",
+            Case::Edit(
+                "types.yaml",
+                "    untrusted: true\n",
+                "    untrusted: true\n    secret_name: true\n",
+            ),
+        ),
+        (
             // The upsert's call is filled by its inputs: not one place.
             "kernel.place_not_fixed",
             Case::Edit(
@@ -3595,4 +3614,265 @@ fn a_tools_hints_are_true_in_the_protocols_sense() {
     }
     // The target has both kinds, so both rules were held.
     assert!(seen.contains(&EffectClass::Read) && seen.contains(&EffectClass::Write));
+}
+
+// ---- an input that names an exclusive resource, and a secret's name ------
+
+/// The pipeline's own input marked as the order read's is: what decision
+/// 0540 asks of a pipeline that gives its steps an input that names one.
+const SHEET_HOLDS_THE_DEVICE: Case = Case::Edit(
+    SHEET,
+    "order_id: {type: identifier, description",
+    "order_id: {type: identifier, exclusive: device, description",
+);
+const ORDER_GET_NAMES_A_DEVICE: Case = Case::Edit(
+    ORDER_GET,
+    "order_id: {type: identifier, description",
+    "order_id: {type: identifier, exclusive: device, description",
+);
+
+/// The problems of `cases` applied one after the other.
+fn problems_of_all(cases: &[Case]) -> Diagnostics {
+    let mut files = example_files();
+    for case in cases {
+        let Case::Edit(path, find, replace) = case else {
+            panic!("only edits are applied together");
+        };
+        let file = files
+            .iter_mut()
+            .find(|(known, _)| known.as_str() == *path)
+            .unwrap();
+        let text = String::from_utf8(file.1.clone()).unwrap();
+        assert!(text.contains(find), "`{find}` is not in {path}");
+        file.1 = text.replacen(find, replace, 1).into_bytes();
+    }
+    problems_with(&files, &stand_set().unwrap(), CompileMode::Publish)
+}
+
+fn refused_as<'a>(problems: &'a Diagnostics, code: &str, file: &str) -> &'a Diagnostic {
+    let problem = problems
+        .iter()
+        .find(|problem| problem.code.as_str() == code && problem.at.file.as_str() == file)
+        .unwrap_or_else(|| panic!("no {code} in {file}: {problems}"));
+    assert_eq!(problem.level, Level::Error, "{problem}");
+    assert!(!problem.fix.is_empty());
+    problem
+}
+
+#[test]
+fn an_input_that_names_an_exclusive_resource_reaches_the_compiled_target_and_its_pipeline_carries_it()
+ {
+    let compiled = compiled_target_with(&[ORDER_GET_NAMES_A_DEVICE, SHEET_HOLDS_THE_DEVICE]);
+    let compiled_target = &compiled.compiled_target;
+    let get = a2m_core::OperationName::new("example_order_get").unwrap();
+    let found = compiled_target.exclusive_inputs(&get);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].name, "order_id");
+    assert_eq!(found[0].exclusive.as_deref(), Some("device"));
+    // The pipeline holds it by its own input, which its steps carry whole.
+    let sheet = a2m_core::OperationName::new("example_order_sheet_enter").unwrap();
+    let found = compiled_target.exclusive_inputs(&sheet);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].exclusive.as_deref(), Some("device"));
+    // An input that names none adds nothing to the bytes.
+    let upsert = a2m_core::OperationName::new("example_line_item_upsert").unwrap();
+    assert!(compiled_target.exclusive_inputs(&upsert).is_empty());
+    assert_eq!(
+        compiled_target.encode().unwrap().hash,
+        compiled.encoded.hash
+    );
+}
+
+#[test]
+fn an_input_that_names_an_exclusive_resource_is_one_value_no_caller_can_leave_out() {
+    // A caller may leave it out, and nothing else stands in for it.
+    let problems = problems_of_all(&[Case::Edit(
+        UPSERT,
+        "item_code: {type: identifier, description",
+        "item_code: {type: identifier, required: false, exclusive: device, description",
+    )]);
+    let problem = refused_as(&problems, "kernel.exclusive_invalid", UPSERT);
+    assert!(problem.message.contains("may leave it out"), "{problem}");
+    // A default stands in for it.
+    let problems = problems_of_all(&[Case::Edit(
+        UPSERT,
+        "item_code: {type: identifier, description",
+        "item_code: {type: identifier, required: false, default: \"L-101\", exclusive: device, description",
+    )]);
+    assert!(
+        !problems.iter().any(|problem| {
+            problem.code.as_str() == "kernel.exclusive_invalid"
+                && problem.at.file.as_str() == UPSERT
+        }),
+        "{problems}"
+    );
+    // A measurement names no one thing.
+    let problems = problems_of_all(&[Case::Edit(
+        UPSERT,
+        "length: {type: length_ft_in, description",
+        "length: {type: length_ft_in, exclusive: device, description",
+    )]);
+    let problem = refused_as(&problems, "kernel.exclusive_invalid", UPSERT);
+    assert!(
+        problem
+            .message
+            .contains("text, a choice, or a whole number"),
+        "{problem}"
+    );
+    // The resource's word is short enough to be a key's.
+    let problems = problems_of_all(&[Case::Edit(
+        UPSERT,
+        "item_code: {type: identifier, description",
+        "item_code: {type: identifier, exclusive: a_device_with_a_name_far_too_long_to_be_a_key, description",
+    )]);
+    refused_as(&problems, "kernel.exclusive_invalid", UPSERT);
+}
+
+#[test]
+fn a_pipeline_gives_a_step_its_resource_only_as_its_own_input_marked_the_same() {
+    // The pipeline marks its input as another resource.
+    let problems = problems_of_all(&[
+        ORDER_GET_NAMES_A_DEVICE,
+        Case::Edit(
+            SHEET,
+            "order_id: {type: identifier, description",
+            "order_id: {type: identifier, exclusive: screen, description",
+        ),
+    ]);
+    let problem = refused_as(&problems, "kernel.exclusive_invalid", SHEET);
+    assert!(problem.message.contains("`check`"), "{problem}");
+    // A constant names a device the run would not hold.
+    let problems = problems_of_all(&[
+        ORDER_GET_NAMES_A_DEVICE,
+        SHEET_HOLDS_THE_DEVICE,
+        Case::Edit(
+            SHEET,
+            "with: {order_id: input.order_id}}",
+            "with: {order_id: \"'SO-1001'\"}}",
+        ),
+    ]);
+    refused_as(&problems, "kernel.exclusive_invalid", SHEET);
+    // A step that leaves it out would use a default the run does not hold.
+    let problems = problems_of_all(&[
+        Case::Edit(
+            ORDER_GET,
+            "order_id: {type: identifier, description",
+            "order_id: {type: identifier, default: \"SO-1001\", exclusive: device, description",
+        ),
+        SHEET_HOLDS_THE_DEVICE,
+        Case::Edit(
+            SHEET,
+            "operation: example_order_get, with: {order_id: input.order_id},",
+            "operation: example_order_get,",
+        ),
+    ]);
+    refused_as(&problems, "kernel.exclusive_invalid", SHEET);
+}
+
+/// The example target with a choice marked `secret_name`, a read whose
+/// call's `network` argument is a secret's name the stand resolves itself,
+/// and that argument given `given` by the binding: under `args` when
+/// `given` is some, else by the input of the placeholder's name, whose type
+/// is `input_type`.
+fn secret_files(input_type: &str, given: Option<&str>) -> Vec<(RelPath, Vec<u8>)> {
+    let mut files = changed(&Case::Edit(
+        "types.yaml",
+        "  amount:\n",
+        "  network_secret:\n    base: choice\n    codes: {home_network: \"Home network\", office_network: \"Office network\"}\n    secret_name: true\n  amount:\n",
+    ));
+    let calls = files
+        .iter_mut()
+        .find(|(known, _)| known.as_str() == "calls/orders.yaml")
+        .unwrap();
+    calls.1.extend_from_slice(
+        b"---\ncall: network_join\npath: \"/networks/{network}\"\neffect: read\nby_reference: [network]\n",
+    );
+    let args = given.map_or_else(String::new, |given| {
+        format!("\n    args: {{network: \"{given}\"}}")
+    });
+    let operation = format!(
+        "operation: example_network_join\neffect: read\ninputs:\n  network: {{type: {input_type}, description: \"The network to join\"}}\n  label: {{type: identifier, description: \"Free text from the caller\"}}\noutputs:\n  status: {{type: order_status}}\nbindings:\n  - mode: stand\n    status: verified\n    call: network_join{args}\ndescription: Joins one network by the name of its password, which the system types itself.\n"
+    );
+    files.push((
+        RelPath::new("operations/network_join.yaml").unwrap(),
+        operation.into_bytes(),
+    ));
+    files
+}
+
+fn secret_problems(input_type: &str, given: Option<&str>) -> Diagnostics {
+    problems_with(
+        &secret_files(input_type, given),
+        &stand_set().unwrap(),
+        CompileMode::Draft,
+    )
+}
+
+#[test]
+fn a_secrets_name_is_given_only_a_constant_or_an_input_of_a_vetted_choice() {
+    // An input of the vetted choice, by its name or written out, and a
+    // constant are each a secret's name the target's files chose.
+    for (input_type, given) in [
+        ("network_secret", None),
+        ("network_secret", Some("input.network")),
+        ("identifier", Some("'home_network'")),
+    ] {
+        let problems = secret_problems(input_type, given);
+        assert!(!problems.has_errors(), "{input_type} {given:?}: {problems}");
+    }
+    // Free text from the caller, another input, an expression made from a
+    // vetted input, or the input of the placeholder's name that is not of
+    // a vetted type: each would let a caller choose the secret.
+    for (input_type, given) in [
+        ("identifier", None),
+        ("network_secret", Some("input.label")),
+        ("network_secret", Some("input.network + ''")),
+        ("network_secret", Some("'home_' + input.label")),
+    ] {
+        let problems = secret_problems(input_type, given);
+        let problem = refused_as(
+            &problems,
+            "kernel.secret_name_unvetted",
+            "operations/network_join.yaml",
+        );
+        assert!(problem.message.contains("secret's name"), "{problem}");
+    }
+    // A field type marked `secret_name` lists its names: free text is not
+    // a list.
+    let problems = problems_of_all(&[Case::Edit(
+        "types.yaml",
+        "    untrusted: true\n",
+        "    untrusted: true\n    secret_name: true\n",
+    )]);
+    let problem = refused_as(&problems, "kernel.secret_name_unvetted", "types.yaml");
+    assert!(problem.message.contains("`note`"), "{problem}");
+}
+
+#[test]
+fn a_pipeline_gives_a_step_a_secrets_name_only_as_its_own_input_of_the_same_type() {
+    let pipeline = |input_type: &str, with: &str| {
+        let mut files = secret_files("network_secret", None);
+        files.push((
+            RelPath::new("pipelines/network_join_twice.yaml").unwrap(),
+            format!(
+                "pipeline: example_network_join_twice\ndescription: Joins one network twice, by the name of its password.\ninputs:\n  network: {{type: {input_type}, description: \"The network to join\"}}\nsteps:\n  - {{id: first, operation: example_network_join, with: {{network: input.network, label: \"'a'\"}}}}\n  - {{id: second, operation: example_network_join, with: {{{with}, label: \"'b'\"}}}}\nsuccess: [\"steps.second.result.status == 'draft'\"]\n"
+            )
+            .into_bytes(),
+        ));
+        problems_with(&files, &stand_set().unwrap(), CompileMode::Draft)
+    };
+    let fine = pipeline("network_secret", "network: input.network");
+    assert!(!fine.has_errors(), "{fine}");
+    // A value the system returned, and the caller's free text, each refused.
+    for (input_type, with) in [
+        ("network_secret", "network: steps.first.result.status"),
+        ("identifier", "network: input.network"),
+    ] {
+        let problems = pipeline(input_type, with);
+        refused_as(
+            &problems,
+            "kernel.secret_name_unvetted",
+            "pipelines/network_join_twice.yaml",
+        );
+    }
 }
