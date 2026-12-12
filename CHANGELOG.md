@@ -8,7 +8,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Changed
 
-- A diagnostic about a block scalar in a target file names the place of its `|` or `>` indicator, as libyaml does, instead of the first line of its text; and the YAML reader now reads five forms of valid YAML that it misread or refused, such as a tab after a key's `:` ([decision 0547](docs/decisions/0547-the-december-dependency-updates-and-the-windows-crates-moved-together.md)).
+- A diagnostic about a block scalar in a target file names the place of its `|` or `>` indicator, as libyaml does, instead of the first line of its text; and the YAML reader now reads five forms of valid YAML that it misread or refused, such as a tab after a key's `:` ([decision 0551](docs/decisions/0551-the-december-dependency-updates-and-the-windows-crates-moved-together.md)).
 - The Claude Code plugin and the Agent Plugins package start the server with `uvx`, from PyPI, instead of `npx`, which had no package to run; they need [uv](https://docs.astral.sh/uv/) ([decision 0527](docs/decisions/0527-the-agent-packages-start-the-server-with-uvx-from-pypi.md)).
 
 ### Added

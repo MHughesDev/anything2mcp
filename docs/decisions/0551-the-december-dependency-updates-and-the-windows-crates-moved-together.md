@@ -1,4 +1,4 @@
-# 0547. The December dependency updates, and the Windows crates moved together
+# 0551. The December dependency updates, and the Windows crates moved together
 
 **Status:** Accepted. Design decision, made by the worker that took up the dependency group update of 2 December (pull request 40) on a fresh branch. Any agent may supersede it with evidence. The owner had not read this record when it was written.
 

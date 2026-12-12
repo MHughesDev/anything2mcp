@@ -4,14 +4,14 @@
 
 ## State at the end
 
-Every update of pull request 40 is in, `hyper` at a newer patch, and `windows` moved with `windows-future` ([decision 0547](../decisions/0547-the-december-dependency-updates-and-the-windows-crates-moved-together.md)). Pull request 40 is superseded by this branch once it is pushed; it was not closed or commented on.
+Every update of pull request 40 is in, `hyper` at a newer patch, and `windows` moved with `windows-future` ([decision 0551](../decisions/0551-the-december-dependency-updates-and-the-windows-crates-moved-together.md)). Pull request 40 is superseded by this branch once it is pushed; it was not closed or commented on.
 
 ## Done
 
 - **Compatible updates, lock only:** `bytes` 1.12.2, `keyring-core` 1.1.0, `zeroize` 1.9.2, `toml` 1.2.3, `toml_edit` 0.25.21, `regex` 1.13.2, `hyper` 1.13.1 (pull request 40 had 1.13.0), `zbus` 6.6.0. No code change.
 - **`zbus_polkit` 6 to 7.1.0.** `Subject` borrows, with a lifetime, and takes the uid as `i32`: `own_process` in `crates/a2m-local/src/presence/polkit.rs` returns a `Subject<'static>` and passes the real uid through `cast_signed`.
 - **`saphyr-parser` 0.3.4 to 0.4.1.** A block scalar's place now starts at its `|` or `>`; `a2m-files` takes the parser's place as it is, and a new test, `a_block_scalar_is_placed_at_its_indicator`, holds it. A changelog line.
-- **`windows-future` 0.3 to 0.101, with `windows` 0.62 to 0.101.** `windows-future` 0.100 alone, as pull request 40 had it, does not compile: the Hello prompt's operation type is `windows`' own `windows-future`. `BSTR` lost `Display` (six reads in the desktop pack's UI Automation and WMI back ends now use `BSTR::display`), and `HRESULT::from_win32` is gone (the desktop stand's test uses `WIN32_ERROR::to_hresult`). `windows-link` 0.101 now sits beside 0.2.1; decision 0547 replaces point 2 of record 0146 for that.
+- **`windows-future` 0.3 to 0.101, with `windows` 0.62 to 0.101.** `windows-future` 0.100 alone, as pull request 40 had it, does not compile: the Hello prompt's operation type is `windows`' own `windows-future`. `BSTR` lost `Display` (six reads in the desktop pack's UI Automation and WMI back ends now use `BSTR::display`), and `HRESULT::from_win32` is gone (the desktop stand's test uses `WIN32_ERROR::to_hresult`). `windows-link` 0.101 now sits beside 0.2.1; decision 0551 replaces point 2 of record 0146 for that.
 - `THIRD-PARTY-NOTICES.txt` and its copy regenerated, which pull request 40 had not done; the design of `a2m-local` and the comment in `Cargo.toml` carry the new versions.
 
 ## Proof run here, on Linux
@@ -19,7 +19,7 @@ Every update of pull request 40 is in, `hyper` at a newer patch, and `windows` m
 - `python3 tools/gate.py`: the documentation audit, failure codes, workflows, contracts, release workflow, formatting, the workspace's lints, and the lints for `x86_64-pc-windows-msvc` and `aarch64-apple-darwin` (with the gate's stand-ins for C) all green; its notices step red until the notices file was regenerated (`python3 tools/notices.py check`: 0 problems after), and its test step died when the disk filled.
 - `cargo test --workspace --locked --no-fail-fast`, run again on its own: every test passed but one, `expired_session::an_expired_session_returns_needs_login`, whose sign-in in a window did not end within its 180 seconds while other builds loaded the machine; run alone, it passed in 3 seconds.
 - CI's TLS-off job: its `cargo clippy` with warnings denied, clean; its `cargo test`, 572 passed, none failed.
-- `cargo-deny` 0.20.2 `check`: advisories, bans, licences, and sources ok. A new duplicate warning, `windows-link` 0.2.1 and 0.101.0, as decision 0547 says.
+- `cargo-deny` 0.20.2 `check`: advisories, bans, licences, and sources ok. A new duplicate warning, `windows-link` 0.2.1 and 0.101.0, as decision 0551 says.
 - `python3 tools/docs_audit.py`: no findings.
 - Not run: anything on Windows or macOS. The Hello prompt, the desktop pack's Windows back end, and the desktop stand's Windows tests are type-checked and linted only.
 
@@ -30,7 +30,7 @@ Every update of pull request 40 is in, `hyper` at a newer patch, and `windows` m
 
 ## Changed in the design
 
-Decision 0547; the design of [`a2m-local`](../architecture/crates/a2m-local.md), its outside crates; a changelog line. No roadmap package is this work.
+Decision 0551; the design of [`a2m-local`](../architecture/crates/a2m-local.md), its outside crates; a changelog line. No roadmap package is this work.
 
 ## Noticed, not acted on
 
@@ -39,7 +39,7 @@ Decision 0547; the design of [`a2m-local`](../architecture/crates/a2m-local.md),
 
 ## Decided without the owner having read it
 
-Decision 0547, a design decision.
+Decision 0551, a design decision.
 
 ## For the owner
 
