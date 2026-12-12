@@ -528,3 +528,6 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0544 | [A discovery with no session is prepared in the discovery profile](0544-a-discovery-with-no-session-is-prepared-in-the-discovery-profile.md) | Accepted (design decision) |
 | 0545 | [The MCP door follows only a call whose answer is its run](0545-the-mcp-door-follows-only-a-call-whose-answer-is-its-run.md) | Accepted (design decision) |
 | 0546 | [A job in hand stops when the runtime that drives it ends](0546-a-job-in-hand-stops-when-the-runtime-that-drives-it-ends.md) | Accepted (design decision) |
+| 0553 | [A wait that gives up shows the run as it stands then](0553-a-wait-that-gives-up-shows-the-run-as-it-stands-then.md) | Accepted (design decision) |
+| 0554 | [A look's timeout says what it waited for](0554-a-looks-timeout-says-what-it-waited-for.md) | Accepted (design decision) |
+| 0555 | [The browser does not slow a page nobody looks at](0555-the-browser-does-not-slow-a-page-nobody-looks-at.md) | Accepted (design decision) |

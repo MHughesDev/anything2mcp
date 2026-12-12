@@ -888,6 +888,53 @@ async fn the_kernel_says_how_much_work_it_has_in_hand() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_wait_that_gives_up_shows_the_run_as_it_stands_at_the_end() {
+    // A kernel whose runner is enrolled and claims nothing: the run stays
+    // queued until the test ends it.
+    let world = World::ready().await;
+    world
+        .kernel
+        .start_runner_loop(1)
+        .await
+        .unwrap()
+        .stop()
+        .await;
+    let queued = world
+        .call(
+            "tool.call",
+            json!({"tool": ORDER_GET, "input": {"order_id": "A-100"}, "wait_seconds": 0}),
+        )
+        .await;
+    assert_eq!(status(&queued), "queued", "{queued:?}");
+    let (_, id) = run_of(&queued);
+
+    // The wait reads the run, queued, and waits for a notice. The run ends
+    // while it waits, by a write that gives no notice that a run changed,
+    // as when it ends in the instant the wait gives up (decision 0553).
+    let kernel = world.kernel.clone();
+    let waited =
+        tokio::spawn(async move { kernel.wait_for_rest(id, Duration::from_secs(2)).await });
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    world
+        .kernel
+        .store()
+        .unwrap()
+        .write(a2m_ledger::Durability::Synced, move |tx| {
+            let mut ledger = tx.ledger();
+            let fence = ledger.new_epoch(id)?;
+            ledger.set_state(&fence, RunState::Cancelled, None)
+        })
+        .await
+        .unwrap();
+
+    // What the wait gives is the run as it stands when it gave up, as the
+    // events and the result read after it are: never the row read before.
+    let row = waited.await.unwrap().unwrap();
+    assert_eq!(row.state, RunState::Cancelled);
+    world.kernel.close(CloseReason::Asked).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_sign_in_is_asked_for_by_name_and_a_session_is_ended_only_by_whose_it_is() {
     let world = World::ready().await;
     // The published target signs in through a provider no pack of this

@@ -188,6 +188,21 @@ pub const FIXED_ARGUMENTS: &[&str] = &[
     // that keeps its state in memory, which every tab is in.
     "--enable-logging",
     "--log-level=2",
+    // A page the engine drives is never one a person is looking at: its
+    // tab is headless, or a window behind others. None of the three below
+    // touches the sandbox or changes what the browser reports about itself;
+    // each keeps the browser from slowing work nobody is watching, and
+    // Playwright and Puppeteer start Chromium with all three by default
+    // (decision 0555). They are not known to cure anything this engine
+    // has seen.
+    //
+    // Timers of a page in the background keep their pace: no budget, no
+    // one-second floor.
+    "--disable-background-timer-throttling",
+    // The renderer of a page in the background keeps its priority.
+    "--disable-renderer-backgrounding",
+    // A window that others cover is not taken for hidden.
+    "--disable-backgrounding-occluded-windows",
 ];
 
 /// The file in the data directory the browser writes its errors to. The
@@ -391,6 +406,26 @@ mod tests {
             all.iter()
                 .any(|argument| argument == "--user-data-dir=profile")
         );
+    }
+
+    #[test]
+    fn a_page_nobody_looks_at_is_not_slowed_by_the_browser() {
+        for window in [false, true] {
+            let all = arguments(Path::new("profile"), Path::new("profile/log"), window)
+                .into_iter()
+                .map(|argument| argument.to_string_lossy().into_owned())
+                .collect::<Vec<_>>();
+            for kept in [
+                "--disable-background-timer-throttling",
+                "--disable-renderer-backgrounding",
+                "--disable-backgrounding-occluded-windows",
+            ] {
+                assert!(
+                    all.iter().any(|argument| argument == kept),
+                    "the launch arguments lack `{kept}`"
+                );
+            }
+        }
     }
 
     #[test]

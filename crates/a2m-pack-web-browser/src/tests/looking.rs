@@ -243,7 +243,8 @@ async fn a_wait_ends_on_an_event_of_the_page_and_never_on_a_guess() {
     assert_eq!(
         never,
         BrowserError::Timeout {
-            dispatch: Dispatch::NotSent
+            dispatch: Dispatch::NotSent,
+            waited: Waited::Condition,
         }
     );
     assert_eq!(never.failure().unwrap().code(), &codes::TIMEOUT);

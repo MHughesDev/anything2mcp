@@ -82,25 +82,39 @@ async fn a_hung_tab_ends_its_step_as_a_timeout_is_closed_and_repeated_hangs_recy
         .goto(&hangs, Deadline::after(Duration::from_secs(2)))
         .await
         .unwrap_err();
+    // The page was asked, and gave no answer: a look sends no input, so
+    // nothing reached the page, and the failure never says the request
+    // was not sent to the browser (decision 0554).
     assert_eq!(
         ended,
         BrowserError::Timeout {
-            dispatch: Dispatch::NotSent
+            dispatch: Dispatch::NotSent,
+            waited: Waited::Answer,
         }
     );
     let failure = ended.failure().unwrap();
     assert_eq!(failure.class(), FailureClass::Transient);
     assert_eq!(failure.code(), &codes::TIMEOUT);
+    assert_eq!(
+        failure.message(),
+        "The browser did not answer by the deadline. Nothing that changes the page was sent."
+    );
 
     // The page answers not even the probe: the tab is closed, and the
     // browser lists no page of it. A later call on it is a timeout at once,
     // and nothing of it reaches the page.
     closed_as_hung(&browser, &hung).await;
+    let refused = hung.locate(&css("p"), soon()).await.unwrap_err();
     assert_eq!(
-        hung.locate(&css("p"), soon()).await.unwrap_err(),
+        refused,
         BrowserError::Timeout {
-            dispatch: Dispatch::NotSent
+            dispatch: Dispatch::NotSent,
+            waited: Waited::Hung,
         }
+    );
+    assert_eq!(
+        refused.failure().unwrap().message(),
+        "The tab had stopped answering, so the request was not sent to it."
     );
 
     // The next step opens a new tab in the same browser, and it reads.

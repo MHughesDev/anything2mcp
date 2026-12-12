@@ -8,6 +8,8 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Changed
 
+- A web read whose browser had the request and gave no answer by the deadline now says "The browser did not answer by the deadline. Nothing that changes the page was sent." instead of "The deadline passed before the request was sent to the browser.", which is kept for a request that was never written; a tab that had stopped answering, and a wait for a page state that did not come, each say so. The class and code (`transient`/`timeout`) and whether a step is tried again are unchanged ([decision 0554](docs/decisions/0554-a-looks-timeout-says-what-it-waited-for.md)).
+- The engine's browser is started with `--disable-background-timer-throttling`, `--disable-renderer-backgrounding` and `--disable-backgrounding-occluded-windows`, as Playwright and Puppeteer start Chromium, so that a page nobody is looking at is not slowed ([decision 0555](docs/decisions/0555-the-browser-does-not-slow-a-page-nobody-looks-at.md)).
 - The Claude Code plugin and the Agent Plugins package start the server with `uvx`, from PyPI, instead of `npx`, which had no package to run; they need [uv](https://docs.astral.sh/uv/) ([decision 0527](docs/decisions/0527-the-agent-packages-start-the-server-with-uvx-from-pypi.md)).
 
 ### Added
@@ -26,6 +28,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Fixed
 
+- A call that waits for a run and gives up no longer shows the run `running` beside the result and events of a run that ended as the wait gave up: the run is read again when the wait ends ([decision 0553](docs/decisions/0553-a-wait-that-gives-up-shows-the-run-as-it-stands-then.md)).
 - Over MCP, a call that asks for progress is answered as the same call without it: `a2m_target_probe` and `a2m_auth_detect` no longer answer at once from a discovery that has barely begun, and the scout's tools no longer drop the wait their caller asked for ([decision 0545](docs/decisions/0545-the-mcp-door-follows-only-a-call-whose-answer-is-its-run.md)). An engine whose process ends without closing it no longer prints a panic from a job it still had in hand ([decision 0546](docs/decisions/0546-a-job-in-hand-stops-when-the-runtime-that-drives-it-ends.md)).
 - `auth.detect`, `target.probe`, and `discover.run` no longer answer from a discovery that is still running on a slow or busy machine: unless the call says `wait_seconds`, they wait for each discovery to its end, as long as its discoverers may take, as the scout does ([decision 0543](docs/decisions/0543-a-wait-is-counted-from-what-it-waits-for-and-a-discovery-is-answered-once-it-has-ended.md)). A capture's window no longer fails to load its first page when its browser was slow to start.
 - The page after a person carries out an act, such as a publish, lists what the act gave by name (the version, the tools, whether it is current) instead of showing raw JSON cut off part way; a deeper structure, such as a publish's gate evidence, is named by its size ([decision 0530](docs/decisions/0530-the-page-after-an-act-lists-what-it-gave.md)).
