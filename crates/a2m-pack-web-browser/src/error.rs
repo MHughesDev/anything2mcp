@@ -154,8 +154,10 @@ pub enum LaunchReason {
     /// a sandbox it cannot make. It was closed (decision 0450).
     Stopped(String),
     /// The program started, its pipe stayed open, and it did not answer
-    /// before the launch deadline. It was closed. It may be a browser that
-    /// starts slowly, so this passes: nothing reached any system.
+    /// before the launch deadline, or gave no answer to its context or one
+    /// of its locks by the call deadline; the text ends with what it last
+    /// wrote in its log (decision 0556). It was closed. It may be a browser
+    /// that starts slowly, so this passes: nothing reached any system.
     NoAnswer(String),
     /// The data directory could not be made inside the profile root.
     DataDirectory(Failure),

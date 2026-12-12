@@ -151,20 +151,24 @@ impl Desk {
     /// The state of the person's one session, once it no longer signs in,
     /// as `session status` shows it. It waits for that for three minutes at
     /// most: the sign-in itself may take its `wait_ms` and a browser's start.
+    /// Only `signing_in` is a sign-in on its way; a session `absent` once
+    /// the person has pressed is a sign-in that ended without one, and is
+    /// given back at once, as every other state is.
     async fn state_once_signed_in(&self) -> String {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(180);
+        let mut status = Json::Null;
         while std::time::Instant::now() < deadline {
-            let (_, status) = self.run(&["session", "status"]).await;
+            status = self.run(&["session", "status"]).await.1;
             let state = status["result"]["sessions"][0]["state"]
                 .as_str()
                 .unwrap_or("absent")
                 .to_owned();
-            if !matches!(state.as_str(), "absent" | "signing_in") {
+            if state != "signing_in" {
                 return state;
             }
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         }
-        panic!("the sign-in in the window did not end");
+        panic!("the sign-in in the window did not end: {status}");
     }
 
     /// The engine as `serve` starts it in this project.
@@ -278,8 +282,9 @@ async fn an_expired_session_returns_needs_login_on_the_display_it_is_given() {
     assert_eq!(code, Some(3), "{asked}");
     let said = carry_out(&http, asked["result"]["link"].as_str().unwrap()).await;
     assert!(said.contains("was carried out as you, once"), "{said}");
-    // A call here waits for no sign-in, so the test waits for the one in
-    // the window to end, by the session's own state.
+    // A call here waits for no sign-in, but the person's press is carried
+    // out until the sign-in it started has ended (decision 0551): the
+    // session's own state says how it ended.
     assert_eq!(desk.state_once_signed_in().await, "valid");
     let call = ["call", READ, "--input", "{}"];
     let (code, read) = desk.run(&call).await;

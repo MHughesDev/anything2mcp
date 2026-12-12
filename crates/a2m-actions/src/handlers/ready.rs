@@ -90,6 +90,7 @@ async fn step(kernel: &Kernel, call: &Call, action: &str, input: Json) -> Respon
             caller: call.caller.clone(),
             idempotency_key: None,
             project: call.project.clone(),
+            runs: call.runs.clone(),
         })
         .await
 }

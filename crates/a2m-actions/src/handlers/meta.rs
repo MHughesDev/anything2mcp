@@ -133,6 +133,7 @@ handler!(
                 caller: call.caller,
                 idempotency_key: call.idempotency_key,
                 project: call.project,
+                runs: call.runs,
             })
             .await;
         match (response.error, response.result) {

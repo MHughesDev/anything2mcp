@@ -28,8 +28,9 @@ use a2m_auth::{
     StoredCredentials, Wait, WeakKeeper,
 };
 use a2m_core::{
-    CompiledTarget, DecisionId, Environment, Failure, FailureClass, Identity, PrincipalId, Redact,
-    RunId, Secret, SessionState, TargetName, Timestamp, Value, Values, WorkspaceId,
+    AccountName, CompiledTarget, DecisionId, Environment, Failure, FailureClass, Identity,
+    PrincipalId, Redact, RunId, Secret, SessionState, TargetName, Timestamp, Value, Values,
+    WorkspaceId,
 };
 use a2m_ledger::{Store, StoreConfig};
 use a2m_logs::ManualClock;
@@ -479,6 +480,50 @@ async fn a_right_password_signs_in_once_an_expired_session_is_renewed_and_no_sec
     // The person was asked for nothing, and never sent to a link.
     assert!(world.person.asked.lock().unwrap().is_empty());
     let _ = &world.vault;
+    world.end().await;
+}
+
+/// A discovery of a surface with a session is prepared, as one with none
+/// is, in the profile its discoverers look through (decision 0547). The one
+/// browser the discovery needs is started while the driver is prepared, and
+/// not inside the seconds a discoverer's manifest gives one page; and the
+/// session's state is placed in no browser of the discovery.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_discovery_under_a_session_is_prepared_in_the_profile_its_discoverers_look_through() {
+    let world = World::new("signin-discovery", true).await;
+    assert_eq!(world.sign_in().await.unwrap(), SessionState::Valid);
+    let lease = world.lease().await.unwrap();
+    let scene = &world.scene;
+    let browsers = scene.stand.browsers.get().unwrap();
+    let discovery = Identity::Account(AccountName::new("discovery").unwrap());
+    // The sign-in left the session's own browser, and no other.
+    let before = browsers.list();
+    assert!(
+        before.iter().all(|open| open.profile.identity != discovery),
+        "{before:?}"
+    );
+
+    let (handle, prepared) = scene
+        .try_prepare_leased(&ui_mode(), None, Posture::Discovery, Some(&lease))
+        .await
+        .unwrap();
+    let after = browsers.list();
+    let started: Vec<_> = after
+        .iter()
+        .filter(|open| !before.iter().any(|was| was.profile == open.profile))
+        .collect();
+    assert_eq!(started.len(), 1, "{after:?}");
+    assert_eq!(started[0].profile.identity, discovery, "{after:?}");
+    // The driver's one tab is in that browser; the session's has none.
+    assert_eq!(started[0].tabs, 1, "{after:?}");
+    assert!(
+        after
+            .iter()
+            .filter(|open| open.profile.identity != discovery)
+            .all(|open| open.tabs == 0),
+        "{after:?}"
+    );
+    assert!(handle.release(prepared, false).await.complete);
     world.end().await;
 }
 

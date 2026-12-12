@@ -206,11 +206,13 @@ pub const FIXED_ARGUMENTS: &[&str] = &[
 ];
 
 /// The file in the data directory the browser writes its errors to. The
-/// engine removes it before each start and reads it only when the browser
-/// stopped before it answered (decision 0450).
+/// engine removes it before each start and once it has ended the browser,
+/// and reads it when the browser stopped before it answered (decision
+/// 0450) and when it went silent while it started (decision 0556).
 pub(crate) const LOG_FILE: &str = "launch-errors.log";
 
-/// The most of the log file that is read.
+/// The most of the log file that is read: its start for a browser that
+/// stopped, its end for one that went silent.
 const LOG_READ: u64 = 64 * 1024;
 
 /// How many of the browser's lines a failure shows.
@@ -252,43 +254,80 @@ pub(crate) fn what_it_wrote(log: &CheckedPath, redact: &dyn a2m_core::Redact) ->
     lines_shown(&String::from_utf8_lossy(&bytes), redact)
 }
 
-/// The lines of a log, as [`what_it_wrote`] shows them.
-pub(crate) fn lines_shown(log: &str, redact: &dyn a2m_core::Redact) -> Option<String> {
-    let mut fatal = Vec::new();
-    let mut errors = Vec::new();
-    for line in log.lines() {
-        // `[process:thread:moment:LEVEL:source] text`: the level is one
-        // whole part of the bracket.
-        let Some((bracket, text)) = line
-            .strip_prefix('[')
-            .and_then(|rest| rest.split_once("] "))
-        else {
-            continue;
-        };
+/// What a browser that went silent while it started, its pipe still open,
+/// last wrote in its log file, as far as it may be shown: its last fatal or
+/// error lines, at most [`LINES_SHOWN`], in the order it wrote them, each
+/// without its bracket, with every known secret replaced and then cut, as
+/// [`what_it_wrote`] shows them (decision 0556). Only the end of the file
+/// is read. `None` when it wrote no such line, or the file is not there.
+pub(crate) fn what_it_last_wrote(
+    log: &CheckedPath,
+    redact: &dyn a2m_core::Redact,
+) -> Option<String> {
+    use std::io::{Read as _, Seek as _, SeekFrom};
+    let mut file = log.open().ok()?;
+    let length = file.metadata().ok()?.len();
+    let from = length.saturating_sub(LOG_READ);
+    file.seek(SeekFrom::Start(from)).ok()?;
+    let mut bytes = Vec::new();
+    file.take(LOG_READ).read_to_end(&mut bytes).ok()?;
+    let text = String::from_utf8_lossy(&bytes);
+    // A read that starts inside the file starts inside a line, which is
+    // not one of the browser's whole lines.
+    let whole = if from > 0 {
+        text.split_once('\n').map_or("", |(_, rest)| rest)
+    } else {
+        &text
+    };
+    last_lines_shown(whole, redact)
+}
+
+/// The fatal and error lines of a log, each as `(fatal, text)`, in the
+/// order they were written: `[process:thread:moment:LEVEL:source] text`,
+/// where the level is one whole part of the bracket.
+fn logged(log: &str) -> impl Iterator<Item = (bool, &str)> {
+    log.lines().filter_map(|line| {
+        let (bracket, text) = line.strip_prefix('[')?.split_once("] ")?;
         let level = bracket
             .split(':')
-            .find(|part| *part == "FATAL" || *part == "ERROR");
+            .find(|part| *part == "FATAL" || *part == "ERROR")?;
         let text = text.trim();
-        if text.is_empty() {
-            continue;
-        }
-        match level {
-            Some("FATAL") => fatal.push(text),
-            Some(_) => errors.push(text),
-            None => {}
-        }
-    }
-    let shown: Vec<String> = fatal
-        .into_iter()
-        .chain(errors)
-        .take(LINES_SHOWN)
-        .map(|text| crate::tab::shown(redact, text))
-        .collect();
+        (!text.is_empty()).then_some((level == "FATAL", text))
+    })
+}
+
+/// Lines as a failure shows them: each redacted and cut, joined.
+fn joined<'a>(
+    lines: impl Iterator<Item = &'a str>,
+    redact: &dyn a2m_core::Redact,
+) -> Option<String> {
+    let shown: Vec<String> = lines.map(|text| crate::tab::shown(redact, text)).collect();
     if shown.is_empty() {
         None
     } else {
         Some(shown.join("; "))
     }
+}
+
+/// The lines of a log, as [`what_it_wrote`] shows them: fatal lines first.
+pub(crate) fn lines_shown(log: &str, redact: &dyn a2m_core::Redact) -> Option<String> {
+    let (fatal, errors): (Vec<_>, Vec<_>) = logged(log).partition(|(fatal, _)| *fatal);
+    joined(
+        fatal
+            .into_iter()
+            .chain(errors)
+            .map(|(_, text)| text)
+            .take(LINES_SHOWN),
+        redact,
+    )
+}
+
+/// The lines of a log, as [`what_it_last_wrote`] shows them: the last ones,
+/// in the order they were written.
+pub(crate) fn last_lines_shown(log: &str, redact: &dyn a2m_core::Redact) -> Option<String> {
+    let all: Vec<&str> = logged(log).map(|(_, text)| text).collect();
+    let last = all.len().saturating_sub(LINES_SHOWN);
+    joined(all.into_iter().skip(last), redact)
 }
 
 /// How the browser takes its pipe: descriptors 3 and 4 on Linux and macOS,
@@ -469,6 +508,73 @@ not a line of the browser's
         assert!(lines_shown(&long, &One).unwrap().chars().count() <= 201);
         assert_eq!(lines_shown("[1:WARNING:x] fine\nplain\n", &One), None);
         assert_eq!(lines_shown("", &One), None);
+    }
+
+    #[test]
+    fn a_silent_browsers_log_shows_its_last_lines_in_order_redacted_and_bounded() {
+        struct One;
+        impl a2m_core::Redact for One {
+            fn redact(&self, text: &str) -> String {
+                text.replace("secret-for-tests-log", "[redacted]")
+            }
+        }
+        let log = "\
+[1:1:1212/052201.1:ERROR:a/b.cc:9] first error
+[1:1:1212/052201.2:WARNING:a/b.cc:9] a warning
+[1:1:1212/052201.3:ERROR:a/b.cc:9] second error secret-for-tests-log
+not a line of the browser's
+[1:1:1212/052201.4:ERROR:a/b.cc:9] third error
+";
+        // The latest lines, in the order written, without their bracket.
+        assert_eq!(
+            last_lines_shown(log, &One).unwrap(),
+            "second error [redacted]; third error"
+        );
+        let long = format!("[1:ERROR:x] {}", "a".repeat(5000));
+        assert!(last_lines_shown(&long, &One).unwrap().chars().count() <= 201);
+        assert_eq!(last_lines_shown("[1:WARNING:x] fine\nplain\n", &One), None);
+        assert_eq!(last_lines_shown("", &One), None);
+    }
+
+    #[test]
+    fn only_the_end_of_a_long_log_is_read_and_from_a_whole_line() {
+        struct Nothing;
+        impl a2m_core::Redact for Nothing {
+            fn redact(&self, text: &str) -> String {
+                text.to_owned()
+            }
+        }
+        let folder = std::env::temp_dir().join(format!("a2m-log-tail-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let mut roots = a2m_provider::Roots::none();
+        let root = a2m_provider::RootName::new("logs").unwrap();
+        roots
+            .add(root.clone(), &folder, a2m_provider::Access::Write)
+            .unwrap();
+        let log = roots
+            .folder(&root, a2m_provider::Access::Write)
+            .unwrap()
+            .join(LOG_FILE)
+            .unwrap();
+        // An error line far above the end, a run of lines longer than what
+        // is read, and two lines at the end.
+        let mut text = String::from("[1:ERROR:x] far above the end\n");
+        while (text.len() as u64) < 2 * LOG_READ {
+            text.push_str("[1:ERROR:x] filler filler filler filler filler filler\n");
+        }
+        text.push_str("[1:ERROR:x] next to last\n[1:ERROR:x] last\n");
+        std::fs::write(log.as_path(), &text).unwrap();
+        assert_eq!(
+            what_it_last_wrote(&log, &Nothing).unwrap(),
+            "next to last; last"
+        );
+        // The start of the file is what a browser that stopped is shown by.
+        assert!(
+            what_it_wrote(&log, &Nothing)
+                .unwrap()
+                .starts_with("far above the end")
+        );
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

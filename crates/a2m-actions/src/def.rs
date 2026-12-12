@@ -548,7 +548,12 @@ pub struct ActionDef {
     pub who: Who,
     /// Whether its MCP tool is listed.
     pub listed: Listed,
-    /// Whether it returns a `run_id` at once.
+    /// Whether it may take long: it waits for the work it starts, its runs
+    /// or its gates, before it answers, as long as its `wait_seconds` or its
+    /// own rule says, and an answer given before that work has ended says
+    /// so. It does not say that the action answers at once: only an action
+    /// whose answer is its run, started with `wait_seconds` 0, does
+    /// (decision 0548; [`ActionDef::answers_with_its_run`]).
     pub long_running: bool,
     /// Which health state it can run in.
     pub needs: HealthNeed,
@@ -591,6 +596,57 @@ impl ActionDef {
             Effect::OfTool => None,
         }
     }
+
+    /// Whether its answer is its run, as `run.get` gives it, and its input
+    /// takes `wait_seconds`: a call of it waits for one run to rest or end,
+    /// at most that long, and answers with the run and its `run_id`. Only
+    /// such a call, made with `wait_seconds` 0, names its run at once, and
+    /// a door may follow it so (decision 0545). Read from the output schema,
+    /// so that an action added later is told apart by what it answers, not
+    /// by a list of names.
+    #[must_use]
+    pub fn answers_with_its_run(&self) -> bool {
+        self.output == with_next(crate::catalog::run_output())
+            && self
+                .input
+                .fields
+                .iter()
+                .any(|field| field.name == WAIT_FIELD)
+    }
+
+    /// For a long-running action, the sentence its command's help ends
+    /// with: how its answer is followed. `None` for every other action.
+    #[must_use]
+    pub fn follow_note(&self) -> Option<&'static str> {
+        if !self.long_running {
+            return None;
+        }
+        if self.answers_with_its_run() {
+            return Some(
+                "It waits for its run to rest or end, as long as `--wait-seconds` says, and returns the run with its `run_id`; follow a run still working with `run get`.",
+            );
+        }
+        let waits = self
+            .input
+            .fields
+            .iter()
+            .any(|field| field.name == WAIT_FIELD);
+        Some(if waits {
+            "It may take long: it waits for the work it starts before it answers, as `--wait-seconds` says, and an answer given before that work has ended says so."
+        } else {
+            "It may take long: it waits for the work it starts before it answers, and an answer given before that work has ended says so."
+        })
+    }
+}
+
+/// The input field that says how long a call waits for the work it starts.
+pub const WAIT_FIELD: &str = "wait_seconds";
+
+/// An output schema as every definition is finished with it: it may name
+/// the most useful following call (spec section 221). An output that is a
+/// map of anything admits it already; a strict object is given the key.
+fn with_next(output: JsonSchema) -> JsonSchema {
+    output.optional("next", next_schema())
 }
 
 /// The shape of `next` in a result: the following action, the name of its
@@ -814,10 +870,9 @@ impl Def {
     }
 
     pub(crate) fn done(mut self) -> ActionDef {
-        // Every result may name the most useful following call (spec
-        // section 221). An output that is a map of anything admits it
-        // already; a strict object is given the key here.
-        self.0.output = self.0.output.optional("next", next_schema());
+        // Every result may name the most useful following call.
+        let own = std::mem::replace(&mut self.0.output, JsonSchema::any());
+        self.0.output = with_next(own);
         // A person's act asked for by an agent rests on a page, and the
         // result says so (decision 0163).
         if self.0.person != PersonNeed::None || self.1 {

@@ -174,6 +174,7 @@ async fn step(
             caller: call.caller.clone(),
             idempotency_key: None,
             project: Some(project.to_path_buf()),
+            runs: call.runs.clone(),
         })
         .await
 }
