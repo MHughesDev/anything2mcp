@@ -125,7 +125,7 @@ windows-native-keyring-store = { version = "1.1.0", default-features = false }
 zeroize = "1.9.1"
 # The YAML parser for target files: an event parser that gives the line and
 # column of every value; a2m-files builds its own located tree (decision 0078).
-saphyr-parser = "0.3.4"
+saphyr-parser = "0.4.1"
 # Inflate for a workbook's package, the one outside crate of a2m-sources; the
 # csv, json, package, and XML readers are its own (decision 0086).
 miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
@@ -139,7 +139,7 @@ toml = { version = "1.2.1", default-features = false, features = ["std", "serde"
 toml_edit = { version = "0.25.19", default-features = false, features = ["parse", "display"] }
 command-fds = { version = "0.3.3", features = ["tokio"] }
 rustix = { version = "1.1.6", default-features = false, features = ["std", "process"] }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation"] }
 # The macOS system calls of a2m-netstate, and nothing else (decision 0243):
 # the interface list and the routing socket's table dump. Already in the
 # tree of tokio, rustix, and getrandom.
@@ -172,7 +172,7 @@ futures-core = { version = "0.3.34", default-features = false }
 # and macOS builds do not carry them. No default features: Tokio is the
 # runtime, and the proxy is the one part of the bus crate that is used.
 zbus = { version = "6.3.0", default-features = false, features = ["tokio", "proxy"] }
-zbus_polkit = { version = "6.0.0", default-features = false, features = ["tokio"] }
+zbus_polkit = { version = "7.1.0", default-features = false, features = ["tokio"] }
 # The macOS and Windows presence prompts of a2m-local, and nothing else
 # (decisions 0133 and 0146), each on its own system only. macOS:
 # LocalAuthentication and the Objective-C runtime and blocks under it, with
@@ -190,8 +190,8 @@ objc2-local-authentication = { version = "0.3.2", default-features = false, feat
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std"] }
 objc2-application-services = { version = "0.3.2", default-features = false, features = ["std"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std"] }
-windows = { version = "0.62.2", default-features = false, features = ["std"] }
-windows-future = { version = "0.3.2", default-features = false, features = ["std"] }
+windows = { version = "0.101.0", default-features = false, features = ["std"] }
+windows-future = { version = "0.101.0", default-features = false, features = ["std"] }
 
 # AGENTS.md: no unsafe without a stated reason and a test; no unwrap or expect
 # in library code outside tests. clippy.toml allows both inside tests.
