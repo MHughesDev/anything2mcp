@@ -124,7 +124,7 @@ rustls-native-certs 0.8.5  |  Apache-2.0 OR ISC OR MIT  |  https://github.com/ru
 rustls-pki-types 1.16.0  |  MIT OR Apache-2.0  |  https://github.com/rustls/pki-types
 rustls-platform-verifier 0.7.1  |  MIT OR Apache-2.0  |  https://github.com/rustls/rustls-platform-verifier
 rustls-webpki 0.103.17  |  ISC  |  https://github.com/rustls/webpki
-saphyr-parser 0.3.4  |  MIT OR Apache-2.0  |  https://github.com/saphyr-rs/saphyr
+saphyr-parser 0.4.1  |  MIT OR Apache-2.0  |  https://github.com/saphyr-rs/saphyr
 security-framework 3.7.0  |  MIT OR Apache-2.0  |  https://github.com/kornelski/rust-security-framework
 security-framework-sys 2.17.0  |  MIT OR Apache-2.0  |  https://github.com/kornelski/rust-security-framework
 serde 1.0.230  |  MIT OR Apache-2.0  |  https://github.com/serde-rs/serde
@@ -6874,7 +6874,7 @@ third-party/chromium/LICENSE.
 
 ==============================================================================
 Carried by:
-  saphyr-parser 0.3.4 (LICENSE)
+  saphyr-parser 0.4.1 (LICENSE)
 ------------------------------------------------------------------------------
 
 Code up to and including commit `da52a68615f2ecdd6b7e4567019f280c433c1521` is licensed by Chen Yuheng under either of:
