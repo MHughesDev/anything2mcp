@@ -542,3 +542,131 @@ async fn a_browser_gone_before_its_first_request_is_written_is_named_with_what_i
     assert!(stand.supervisor.list().is_empty());
     stand.end().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_browser_silent_as_it_starts_is_named_with_what_it_last_wrote() {
+    // As a browser that goes silent while it starts, its pipe still open,
+    // as on the hosted macOS runners of 2026-12 (decision 0556): it wrote
+    // its log and answers nothing.
+    let program = stops_as_it_starts();
+    let planted = "secret-for-tests-silent-line";
+    let mut settings = BrowserSettings::default().with_program(program.clone());
+    settings.environment_for_tests = vec![
+        (
+            "STOP_LINE_FOR_TESTS".to_owned(),
+            format!("it also wrote {planted}").into(),
+        ),
+        ("STOP_ORDER_FOR_TESTS".to_owned(), "silent".into()),
+    ];
+    settings.launch_deadline = Duration::from_secs(2);
+    let stand = Stand::with_redactor(
+        "silent-start",
+        settings,
+        &[&program],
+        Arc::new(Knows(planted)),
+    );
+    let error = stand
+        .browsers
+        .open(&profile("clerk"), Visibility::Background)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, BrowserError::LaunchFailed(LaunchReason::NoAnswer(_))),
+        "{error}"
+    );
+    let failure = error.failure().unwrap();
+    assert_eq!(
+        (failure.class(), failure.code()),
+        (FailureClass::Transient, &codes::TIMEOUT)
+    );
+    // The silence, then the browser's own last lines, in the order it
+    // wrote them, without the secret.
+    assert!(
+        failure.message().contains(
+            "it did not answer over its pipe within 2 s, and its pipe stayed open; the first request was written to it; the last it wrote in its log: Zygote process exited prematurely with exit code 82 (setuid sandbox: failed to move to new namespaces); it also wrote [redacted]."
+        ),
+        "{}",
+        failure.message()
+    );
+    assert!(!format!("{failure:?}").contains(planted));
+    assert!(!error.to_string().contains(planted));
+    // The program, which waited to be stopped, was stopped.
+    assert!(stand.supervisor.list().is_empty());
+    stand.end().await;
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_browser_silent_after_it_answered_is_a_slow_start_named_with_what_it_last_wrote() {
+    // The variant the macOS runners showed: the browser answers with its
+    // version and makes its context, and then does not take its first
+    // lock. What it wrote after it answered is still read, so the log is
+    // kept once it has answered (decision 0556), and the silence is a slow
+    // start, not a program the engine cannot own (decision 0134).
+    let program = stops_as_it_starts();
+    let planted = "secret-for-tests-answered-line";
+    let mut settings = BrowserSettings::default().with_program(program.clone());
+    settings.environment_for_tests = vec![
+        (
+            "STOP_LINE_FOR_TESTS".to_owned(),
+            format!("it also wrote {planted}").into(),
+        ),
+        (
+            "STOP_ORDER_FOR_TESTS".to_owned(),
+            "answer_then_silent".into(),
+        ),
+    ];
+    // Room enough for the program to answer the context on a busy
+    // machine; only the lock after it goes unanswered.
+    settings.call_deadline = Duration::from_secs(5);
+    let stand = Stand::with_redactor(
+        "silent-after-answer",
+        settings,
+        &[&program],
+        Arc::new(Knows(planted)),
+    );
+    let error = stand
+        .browsers
+        .open(&profile("clerk"), Visibility::Background)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, BrowserError::LaunchFailed(LaunchReason::NoAnswer(_))),
+        "{error}"
+    );
+    let failure = error.failure().unwrap();
+    assert_eq!(
+        (failure.class(), failure.code()),
+        (FailureClass::Transient, &codes::TIMEOUT)
+    );
+    assert!(
+        failure.message().contains(
+            "it did not take the refusal of downloads: it did not answer over its pipe within 5 s, and its pipe stayed open; the first request was written to it; the last it wrote in its log: it also wrote [redacted]; it went silent after it answered."
+        ),
+        "{}",
+        failure.message()
+    );
+    assert!(!format!("{failure:?}").contains(planted));
+    assert!(stand.supervisor.list().is_empty());
+    stand.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_browser_keeps_its_log_while_it_runs_and_the_engine_removes_it_once_ended() {
+    let stand = Stand::with_browser("log-kept");
+    let clerk = profile("clerk");
+    let browser = stand.open(&clerk).await;
+    let log = stand
+        .folder
+        .0
+        .join("profiles")
+        .join(clerk.place())
+        .join(crate::launch::LOG_FILE);
+    // The browser opens its log file as it starts; the engine no longer
+    // removes it once the browser has answered (decision 0556).
+    assert!(log.is_file(), "{}", log.display());
+    drop(browser);
+    assert!(stand.browsers.close(&clerk).await.complete);
+    assert!(!log.exists(), "{}", log.display());
+    stand.end().await;
+}
