@@ -272,7 +272,15 @@ type = "int"
 default = 4194304
 min = 1024
 max = 67108864
-doc = "The most bytes of one answer from an upstream server that are read."
+doc = "The most bytes of one answer from an upstream server that are read, and of each message on an event stream."
+
+[[settings]]
+key = "max_stream_bytes"
+type = "int"
+default = 67108864
+min = 1024
+max = 268435456
+doc = "The most bytes of one event stream from an upstream server that are read up to its answer, its notifications, comments and framing with them. Each message on it is also held to max_message_bytes."
 
 [[settings]]
 key = "max_tools"
@@ -281,6 +289,14 @@ default = 500
 min = 1
 max = 10000
 doc = "The most tools of one upstream server's list that are read."
+
+[[settings]]
+key = "max_tool_pages"
+type = "int"
+default = 200
+min = 1
+max = 10000
+doc = "The most pages of one upstream server's tool list that are followed. The tools on them are also held to max_tools."
 
 [[settings]]
 key = "list_max_age_ms"

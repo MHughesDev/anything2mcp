@@ -26,9 +26,10 @@ use a2m_provider::{
     SupervisorLimits,
 };
 use a2m_vault::{
-    Binding, BoxFuture as VaultFuture, InstallationName, KeyMaterial, KeyStore, OsKeyStore,
-    OsRandom, PassphraseKeyStore, PassphraseRoute, PassphraseSalt, RandomSource, StoreDescription,
-    StoreHealth, StoreStrength, Wrapped,
+    Binding, BoxFuture as VaultFuture, HostKey, HostKeyEntry, HostKeyRoute, HostKeyStore,
+    InstallationName, KeyMaterial, KeyStore, OsKeyStore, OsRandom, PassphraseKeyStore,
+    PassphraseRoute, PassphraseSalt, RandomSource, StoreDescription, StoreHealth, StoreStrength,
+    Wrapped,
 };
 
 use crate::packs;
@@ -38,13 +39,19 @@ use crate::packs;
 /// start and never shown.
 pub const PASSPHRASE_VARIABLE: &str = a2m_actions::PASSPHRASE_VARIABLE;
 
+/// The environment variable that holds the host application's key for the
+/// vault, as 64 hexadecimal digits, when the installation's settings choose
+/// the host-key route (decision 0536). Read once at start, never shown.
+pub const HOST_KEY_VARIABLE: &str = a2m_actions::HOST_KEY_VARIABLE;
+
 /// The warning a client gives when the engine that answers it was started
 /// with other settings variables than its own (decision 0192).
 pub const SETTINGS_DIFFER: &str = "settings_differ";
 
 /// The settings variables of an environment, `A2M_<GROUP>__<KEY>`: what
 /// an engine started with them loads, and what a later client's own are
-/// compared with. The passphrase's variable is none of them.
+/// compared with. The passphrase's and the host key's variables are none of
+/// them.
 #[must_use]
 pub fn settings_variables(
     environment: &std::collections::BTreeMap<String, String>,
@@ -53,6 +60,7 @@ pub fn settings_variables(
         .iter()
         .filter(|(name, _)| {
             name.as_str() != PASSPHRASE_VARIABLE
+                && name.as_str() != HOST_KEY_VARIABLE
                 && name
                     .strip_prefix("A2M_")
                     .is_some_and(|rest| rest.contains("__"))
@@ -353,6 +361,10 @@ impl KeyStore for NoKeyStore {
         }
     }
 
+    fn why_unreachable(&self) -> Option<Failure> {
+        Some(self.why.clone())
+    }
+
     fn wrap<'a>(
         &'a self,
         _key: &'a KeyMaterial,
@@ -390,6 +402,22 @@ fn no_store_of(name: &str, strength: StoreStrength, why: Failure) -> Arc<dyn Key
 /// Never fails: a store that cannot be reached is one that does not
 /// answer, and the kernel opens degraded and says why.
 async fn machine_key_store(settings: &Settings, options: &EngineOptions) -> Arc<dyn KeyStore> {
+    if HostKeyRoute::of_backend(settings.text("vault.backend")) == HostKeyRoute::Enabled {
+        return host_key_store(settings, options).await;
+    }
+    // A host key given where the settings choose another route is refused
+    // by name, never quietly set aside for a store the host did not mean.
+    if options
+        .environment
+        .get(HOST_KEY_VARIABLE)
+        .is_some_and(|value| !value.is_empty())
+    {
+        return no_store_of(
+            "a key given by the host application",
+            StoreStrength::HostKey,
+            HostKeyStore::not_enabled(),
+        );
+    }
     // The route the setting chooses; where the build has no key store it
     // is the default (decision 0220).
     if PassphraseRoute::of_backend(settings.text("vault.backend")) == PassphraseRoute::Enabled {
@@ -451,6 +479,41 @@ async fn machine_key_store(settings: &Settings, options: &EngineOptions) -> Arc<
                 ),
             ),
         ),
+    }
+}
+
+/// The host-key route (decision 0536): the key from the keychain entry the
+/// settings name, or else from the start pipe, which `serve` put in the
+/// environment the engine is opened with. A route that cannot be taken is
+/// a store that does not answer, and says why.
+async fn host_key_store(settings: &Settings, options: &EngineOptions) -> Arc<dyn KeyStore> {
+    let no_store = |why: Failure| {
+        no_store_of(
+            "a key given by the host application",
+            StoreStrength::HostKey,
+            why,
+        )
+    };
+    let key = match settings
+        .text("vault.host_key_entry")
+        .filter(|entry| !entry.is_empty())
+    {
+        Some(entry) => match HostKeyEntry::parse(entry) {
+            Ok(entry) => HostKey::from_keychain(&entry).await,
+            Err(failure) => Err(failure),
+        },
+        None => match options
+            .environment
+            .get(HOST_KEY_VARIABLE)
+            .filter(|value| !value.is_empty())
+        {
+            Some(digits) => HostKey::from_hex(&Secret::new(digits.as_str())),
+            None => Err(HostKeyStore::not_given(HOST_KEY_VARIABLE)),
+        },
+    };
+    match key.and_then(|key| HostKeyStore::derive(HostKeyRoute::Enabled, &key)) {
+        Ok(store) => Arc::new(store),
+        Err(failure) => no_store(failure),
     }
 }
 

@@ -28,7 +28,7 @@ use example_app::harness::TestApp;
 use crate::{
     Address, Browser, BrowserError, BrowserHealth, BrowserProfileKey, BrowserSettings, Browsers,
     By, Deadline, Dispatch, LaunchReason, Look, Origins, PROFILE_ROOT, PageEnvironment, Query,
-    Visibility, codes, test_support,
+    Visibility, Waited, codes, test_support,
 };
 
 mod acting;
@@ -247,8 +247,11 @@ fn profile(identity: &str) -> BrowserProfileKey {
     }
 }
 
+/// How long a test gives one step: one page's load, one wait, one call.
+const SOON: Duration = Duration::from_secs(30);
+
 fn soon() -> Deadline {
-    Deadline::after(Duration::from_secs(30))
+    Deadline::after(SOON)
 }
 
 fn environment() -> PageEnvironment {
@@ -363,6 +366,15 @@ fn every_code_has_one_class_and_the_conversions_use_them() {
         (
             BrowserError::Timeout {
                 dispatch: Dispatch::NotSent,
+                waited: Waited::Unwritten,
+            },
+            Some((FailureClass::Transient, codes::TIMEOUT)),
+        ),
+        // A look sends no input, whatever it waited for.
+        (
+            BrowserError::Timeout {
+                dispatch: Dispatch::NotSent,
+                waited: Waited::Answer,
             },
             Some((FailureClass::Transient, codes::TIMEOUT)),
         ),
@@ -386,6 +398,7 @@ fn every_code_has_one_class_and_the_conversions_use_them() {
         (
             BrowserError::Timeout {
                 dispatch: Dispatch::Sent,
+                waited: Waited::Answer,
             },
             None,
         ),

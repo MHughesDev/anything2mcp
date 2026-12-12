@@ -4,7 +4,7 @@
 
 ## State at the end
 
-The MCP pack reads an answer sent as an event stream, which the reference servers send by default, and reaches a local service whose port changes through the discovery file it writes, once the service proves it holds the key the target pins. Packages WL1 and WL2 are done; the six gaps of issue 49 are rows WL1 to WL6 of the [roadmap](../plan/roadmap.md#wrapping-a-local-service-issue-49).
+The MCP pack reads an answer sent as an event stream, which the reference servers send by default, and reaches a local service whose port changes through the discovery file it writes, once the service proves it holds the key the target pins. Packages WL1 and WL2 are done; the six gaps of issue 49 are rows WL1 to WL6 of the [roadmap](../plan/roadmap.md#a-local-service-wrapped-by-anything2mcp-issue-49).
 
 ## Done
 

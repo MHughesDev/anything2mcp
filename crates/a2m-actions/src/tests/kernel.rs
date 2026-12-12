@@ -786,6 +786,95 @@ async fn two_calls_at_once_are_two_runs_and_both_read() {
     world.kernel.close(CloseReason::Asked).await;
 }
 
+/// The name of the threads of the runtime the test below ends.
+const ENDED_RUNTIME: &str = "a2m-test-ended-runtime";
+
+/// A kernel dropped without being closed, while a discovery's job is in
+/// hand, as a test that fails leaves one: the runtime that drives the job
+/// ends, and the job stops with it, with no panic on its thread. The job
+/// waits in the driver, under its time limits, when the runtime ends.
+#[test]
+fn a_discovery_in_hand_when_its_runtime_ends_stops_with_no_panic() {
+    static PANICKED: AtomicU32 = AtomicU32::new(0);
+    let earlier = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if std::thread::current().name() == Some(ENDED_RUNTIME) {
+            PANICKED.fetch_add(1, Ordering::SeqCst);
+        }
+        earlier(info);
+    }));
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_name(ENDED_RUNTIME)
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let world = World::ready().await;
+        *world.hooks.hangs_on.lock().unwrap() = Some("get_item".to_owned());
+        let (began, mut reads) = tokio::sync::mpsc::unbounded_channel();
+        world.hooks.on_step(move |kind| {
+            if kind == "get_item" {
+                let _unread = began.send(());
+            }
+        });
+        let probed = world
+            .ok(
+                "target.probe",
+                json!({"target": "example", "wait_seconds": 0}),
+            )
+            .await;
+        assert_eq!(probed["complete"], false, "{probed}");
+        reads.recv().await.expect("the discovery reached its read");
+        // Dropped, not closed.
+        drop(world);
+    });
+    // Waits for every thread of the runtime, the job's among them.
+    drop(runtime);
+    assert_eq!(PANICKED.load(Ordering::SeqCst), 0);
+}
+
+/// The name of the threads of the runtime the test below ends.
+const ENDED_UNDER_WORK: &str = "a2m-test-ended-under-work";
+
+/// Work driven on a thread of its own, as `test.run` and `fixture.record`
+/// drive the offline tests and a fixture's replay, stops with the runtime
+/// that drives it, at its next wait, with no panic on its thread. The work
+/// waits on the runtime's timer again and again when the runtime ends, and
+/// the caller that waited for it is gone, as a call is when its engine ends.
+#[test]
+fn work_on_a_thread_of_its_own_stops_with_its_runtime_and_does_not_panic() {
+    static PANICKED: AtomicU32 = AtomicU32::new(0);
+    let earlier = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if std::thread::current().name() == Some(ENDED_UNDER_WORK) {
+            PANICKED.fetch_add(1, Ordering::SeqCst);
+        }
+        earlier(info);
+    }));
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_name(ENDED_UNDER_WORK)
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (began, beginning) = tokio::sync::oneshot::channel::<()>();
+        let work = crate::runner::on_a_thread_of_its_own::<(), _, _>(move || async move {
+            let _unread = began.send(());
+            loop {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        });
+        beginning.await.expect("the work began");
+        // Its caller is gone; the work is not.
+        drop(work);
+    });
+    // Waits for every thread of the runtime, the work's among them.
+    drop(runtime);
+    assert_eq!(PANICKED.load(Ordering::SeqCst), 0);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_dispatch_records_one_decision_and_a_refusal_carries_its_four_parts() {
     let world = World::ready().await;

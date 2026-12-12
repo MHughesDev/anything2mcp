@@ -586,7 +586,17 @@ pub(crate) fn dispatch(state: &mut State, conn: &mut Conn, incoming: &Incoming<'
         && outcome.http_status == 200
         && matches!(outcome.reply, Reply::Message(_))
     {
-        outcome.stream = Some(Box::new(streamed(state, method, id, fault.as_ref())));
+        let mut streamed = streamed(state, method, id, fault.as_ref());
+        // An HTTP connection hears that the tool list changed on the event
+        // stream of an answer, the only stream the stand opens for it.
+        if conn.phase == Phase::Ready && state.settings.announce > conn.announced {
+            conn.announced = state.settings.announce;
+            state.truth.announcements += 1;
+            streamed
+                .before
+                .insert(0, json!({"jsonrpc": "2.0", "method": LIST_CHANGED}));
+        }
+        outcome.stream = Some(Box::new(streamed));
     }
     match fault {
         Some(FaultKind::Delay { ms }) => outcome.delay_ms += ms,

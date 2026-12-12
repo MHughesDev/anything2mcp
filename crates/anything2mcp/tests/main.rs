@@ -44,6 +44,7 @@ mod first_read;
 mod first_run;
 mod forgery_write;
 mod home;
+mod host_key;
 mod learn;
 mod local_engine;
 mod net_tools;

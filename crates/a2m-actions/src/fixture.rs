@@ -1205,7 +1205,6 @@ handler!(
         let first = test.clone();
         let (first_binding, second_binding) = (binding.clone(), binding.clone());
         let (runs_replayed, runs_world) = (replayed.clone(), world.clone());
-        let runtime = tokio::runtime::Handle::current();
         let interrupted = || {
             codes::busy(
                 codes::ENGINE_DEGRADED,
@@ -1214,18 +1213,23 @@ handler!(
             )
         };
         let engine_again = Arc::clone(&engine);
-        let (_, got) = tokio::task::spawn_blocking(move || {
-            runtime.block_on(crate::offline::run_test_with_result(
+        // On a thread of its own, tied to this runtime as a job is: the
+        // engine's future is not `Send` (decision 0546).
+        let (_, got) = crate::runner::on_a_thread_of_its_own(move || async move {
+            crate::offline::run_test_with_result(
                 &engine,
                 &runs_compiled_target,
                 hash,
                 &runs_world,
                 (&first, first_binding),
                 Some(Ok(crate::offline::Fixture::recorded(runs_replayed))),
-            ))
+            )
+            .await
         })
         .await
-        .map_err(|_| interrupted())?;
+        .ok()
+        .flatten()
+        .ok_or_else(interrupted)?;
         if !got.is_object() {
             return Err(codes::input(
                 codes::FIXTURE_NOT_REPLAYED,
@@ -1236,19 +1240,21 @@ handler!(
         test.expect = CanonicalJson::encode(&got)?;
         let (runs_compiled_target, second, runs_world) =
             (Arc::clone(&compiled_target), test.clone(), world.clone());
-        let runtime = tokio::runtime::Handle::current();
-        let (outcome, _) = tokio::task::spawn_blocking(move || {
-            runtime.block_on(crate::offline::run_test_with_result(
+        let (outcome, _) = crate::runner::on_a_thread_of_its_own(move || async move {
+            crate::offline::run_test_with_result(
                 &engine_again,
                 &runs_compiled_target,
                 hash,
                 &runs_world,
                 (&second, second_binding),
                 Some(Ok(crate::offline::Fixture::recorded(replayed))),
-            ))
+            )
+            .await
         })
         .await
-        .map_err(|_| interrupted())?;
+        .ok()
+        .flatten()
+        .ok_or_else(interrupted)?;
         if outcome.state != "passed" {
             return Err(codes::input(
                 codes::FIXTURE_NOT_REPLAYED,

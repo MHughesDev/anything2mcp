@@ -1222,14 +1222,14 @@ impl McpDriver {
         // for it, on every connection. A read is compared with the list
         // held: read again on the server's notice where the connection
         // gives notice, and when it is older than the setting allows where
-        // it gives none.
+        // it gives none. A notice heard on a connection that gives none
+        // whenever it is sent, such as one on the event stream of an HTTP
+        // answer, reads the list again too (pull request 58).
         let notice = state.conn.client.take_list_changed();
         let again = commits
-            || if state.conn.client.gives_notice() {
-                notice
-            } else {
-                state.listing.read_at.elapsed() >= self.limits.list_max_age
-            };
+            || notice
+            || (!state.conn.client.gives_notice()
+                && state.listing.read_at.elapsed() >= self.limits.list_max_age);
         if again {
             // Listing is a read. Whatever became of it, the call itself
             // has not been sent.

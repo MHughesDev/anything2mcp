@@ -39,6 +39,18 @@ a2m_core::failure_codes! {
     VAULT_PASSPHRASE_MISSING = Input, "vault_passphrase_missing",
         meaning "The passphrase route is chosen and no passphrase was given.",
         next "Set the environment variable the message names to the passphrase, then run the command again.";
+    VAULT_HOST_KEY_NOT_ENABLED = Policy, "vault_host_key_not_enabled",
+        meaning "A key from the host application was given or asked for, and the installation's settings do not choose the host-key route (decision 0536).",
+        next "Have a person choose the route in the installation's settings file, as `backend = \"host_key\"` under `[vault]`, or start the engine without the key.";
+    VAULT_HOST_KEY_MISSING = Input, "vault_host_key_missing",
+        meaning "The host-key route is chosen and no key reached the engine: none on its standard input or in the environment variable the message names, and no entry under the keychain name the settings give.",
+        next "Start the engine with the key, as the message says, or store it under the keychain entry the settings name.";
+    VAULT_HOST_KEY_MALFORMED = Input, "vault_host_key_malformed",
+        meaning "The host key given is not 32 bytes written as 64 hexadecimal digits (or, in a keychain entry, 32 bytes as they are), or the keychain entry's name in the settings is not a service and an account with a slash between them. The message holds no byte of the key.",
+        next "Give a key of 32 random bytes as 64 hexadecimal digits, or set `vault.host_key_entry` to `<service>/<account>`, then start the engine again.";
+    VAULT_HOST_KEY_MISMATCH = Input, "vault_host_key_mismatch",
+        meaning "The host key given is not the one this installation's keys were wrapped under.",
+        next "Start again with the key the host application gave before; without it, saved sessions and stored secrets cannot be read.";
     SECRET_TOO_SHORT = Input, "secret_too_short",
         meaning "A secret a person chose is shorter than 8 bytes, too short to be masked safely, so it is not stored or registered.",
         next "Choose a secret of at least 8 bytes, then store it again.";

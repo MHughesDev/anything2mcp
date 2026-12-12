@@ -55,11 +55,15 @@ const NAVIGATION: &str = "NAVIGATION";
 /// The account a run with no session browses as.
 const ANONYMOUS: &str = "anonymous";
 
+/// The account a discovery with no session browses as: the profile the
+/// web pack's discoverers look through, signed in to nothing.
+const DISCOVERY: &str = "discovery";
+
 /// The profiles that belong to no person: the one of runs with no
 /// session, and the one the web pack's discoverers look through. A lease
 /// whose profile has one of these names is refused, so that a session's
 /// browser is never one these share.
-const RESERVED_PROFILES: &[&str] = &[ANONYMOUS, "discovery"];
+const RESERVED_PROFILES: &[&str] = &[ANONYMOUS, DISCOVERY];
 
 /// How long a wait for what the page shows after a click runs before the
 /// driver hears what the tab refused in the meantime. The wait goes on
@@ -2683,8 +2687,18 @@ pub(crate) fn tab_setup(
     // Whose browser: the session's, or the one of a surface that needs
     // no sign-in. A browser's session lives in its own profile; a
     // credential handed over to be placed cannot be, yet.
+    //
+    // A discovery looks through the profile its discoverers use, with or
+    // without a session: it looks as nobody, and its scope carries no
+    // session. The one browser it needs is started here, while the port is
+    // prepared, and not inside the time a discoverer's manifest gives one
+    // page load; and no person's state is placed in a browser that nothing
+    // of the discovery reads through (decisions 0544 and 0547).
+    let discovery = cx.posture == Posture::Discovery;
+    let lease = lease.filter(|_| !discovery);
     let mut state = None;
     let account = match lease {
+        None if discovery => DISCOVERY.to_owned(),
         None => ANONYMOUS.to_owned(),
         Some(lease) => {
             let mut sink = StatePlace::default();

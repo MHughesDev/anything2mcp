@@ -26,7 +26,7 @@ use common::{
     Folder, compiled_fixture, fence_of, input, key, prepare, record, registry, registry_set,
     running, steps, store, surface, token,
 };
-use example_mcp::faults::{Fault, FaultKind};
+use example_mcp::faults::{Drift, Fault, FaultKind};
 use example_mcp::harness::HttpStand;
 
 struct Scene {
@@ -312,6 +312,175 @@ async fn a_stream_longer_than_the_limit_is_a_named_stop() {
     control
         .set_fault(Fault::once(FaultKind::PadStream { bytes: 1024 }).on_tool("orders_get"))
         .unwrap();
+    done(scene.get("A-100").await);
+}
+
+#[tokio::test]
+async fn a_stream_is_held_to_its_own_limit_and_each_message_on_it_to_the_limit_of_one() {
+    let limit = 64 * 1024;
+    let scene = scene_with(|folder| {
+        registry_set(
+            folder,
+            Arc::new(NoSecrets),
+            Values::new().with("max_stream_bytes", Value::Int(limit)),
+        )
+    })
+    .await;
+    let control = scene.stand.control();
+    // A log message within the limit of one message, `max_message_bytes`,
+    // that takes the stream past its own limit before the answer.
+    control
+        .set_fault(
+            Fault::once(FaultKind::PadStream {
+                bytes: usize::try_from(limit).unwrap() * 2,
+            })
+            .on_tool("orders_get"),
+        )
+        .unwrap();
+    let failure = scene.get("A-100").await.expect_err("the step must fail");
+    assert_eq!(
+        (
+            failure.failure.class(),
+            failure.failure.code(),
+            failure.sent
+        ),
+        (
+            FailureClass::UnknownVariant,
+            &codes::UNEXPECTED_STATUS,
+            Sent::Unknown
+        )
+    );
+    assert!(
+        failure.failure.message().contains("`max_stream_bytes`"),
+        "{}",
+        failure.failure.message()
+    );
+    // Padding within it is read past.
+    control
+        .set_fault(Fault::once(FaultKind::PadStream { bytes: 1024 }).on_tool("orders_get"))
+        .unwrap();
+    done(scene.get("A-100").await);
+}
+
+#[tokio::test]
+async fn a_notice_on_the_stream_of_an_answer_reads_the_tool_list_again() {
+    let scene = scene().await;
+    let control = scene.stand.control();
+    let (handle, mut prepared) = scene.prepared().await;
+    let get = steps(&scene.compiled_target, "example_order_get").act;
+    let report = steps(&scene.compiled_target, "example_order_report").act;
+    let args = Values::new().with("order_id", "A-100");
+    let none = Values::new();
+    let first = handle
+        .act(
+            &mut prepared,
+            &get,
+            &input(&args, None, None, None),
+            Authority::Read,
+        )
+        .await;
+    assert!(matches!(first, Ok(StepOutcome::Done(_))), "{first:?}");
+    let listed = control.request_count("tools/list").unwrap();
+
+    // The server changes a tool and says so on the stream of its next
+    // answer. Over HTTP the connection gives no notice whenever it is sent,
+    // and the list held is far younger than `list_max_age_ms`: only the
+    // notice can make the list be read again.
+    control
+        .set_drift(Drift::OutputSchemaChanged {
+            tool: "orders_get".to_owned(),
+        })
+        .unwrap();
+    control.announce_list_changed().unwrap();
+    let other = handle
+        .act(
+            &mut prepared,
+            &report,
+            &input(&none, None, None, None),
+            Authority::Read,
+        )
+        .await;
+    assert!(matches!(other, Ok(StepOutcome::Done(_))), "{other:?}");
+    assert_eq!(control.announcements().unwrap(), 1);
+    let changed = handle
+        .act(
+            &mut prepared,
+            &get,
+            &input(&args, None, None, None),
+            Authority::Read,
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(
+        (
+            changed.failure.class(),
+            changed.failure.code(),
+            changed.sent
+        ),
+        (
+            FailureClass::Drift,
+            &codes::UPSTREAM_TOOL_CHANGED,
+            Sent::NotSent
+        )
+    );
+    // The changed tool was not called again, and the list was read again
+    // once, on the notice.
+    assert_eq!(control.calls_to("orders_get").unwrap(), 1);
+    assert_eq!(
+        control.request_count("tools/list").unwrap() - listed,
+        listed
+    );
+    handle.release(prepared, false).await;
+}
+
+#[tokio::test]
+async fn a_tool_list_of_more_pages_than_the_limit_is_a_named_stop() {
+    let scene = scene_with(|folder| {
+        registry_set(
+            folder,
+            Arc::new(NoSecrets),
+            Values::new().with("max_tool_pages", Value::Int(2)),
+        )
+    })
+    .await;
+    let control = scene.stand.control();
+    // One tool a page: the list has more pages than two.
+    control.set_page_size(1).unwrap();
+    let failure = match prepare(
+        &scene.registry,
+        &scene.compiled_target,
+        &scene.surface,
+        fence_of(7),
+        Posture::Live,
+        None,
+    )
+    .await
+    {
+        Err(failure) => failure,
+        Ok((handle, mut prepared)) => {
+            let step = steps(&scene.compiled_target, "example_order_get").act;
+            let args = Values::new().with("order_id", "A-100");
+            let outcome = handle
+                .act(
+                    &mut prepared,
+                    &step,
+                    &input(&args, None, None, None),
+                    Authority::Read,
+                )
+                .await;
+            handle.release(prepared, true).await;
+            outcome.expect_err("the step must fail")
+        }
+    };
+    assert_eq!(failure.failure.class(), FailureClass::UnknownVariant);
+    assert!(
+        failure.failure.message().contains("`max_tool_pages`"),
+        "{}",
+        failure.failure.message()
+    );
+    assert_eq!(control.calls_to("orders_get").unwrap(), 0);
+    // All on one page, the same list is read.
+    control.set_page_size(0).unwrap();
     done(scene.get("A-100").await);
 }
 

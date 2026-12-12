@@ -214,7 +214,7 @@ impl KeyStore for OsKeyStore {
 }
 
 /// Runs a synchronous key-store call off the async threads.
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     call: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, Failure> {
     tokio::task::spawn_blocking(call)
@@ -224,7 +224,7 @@ async fn blocking<T: Send + 'static>(
 
 /// A failure for an error of the outside key-store crates. Only the kind of
 /// error is used: its text and any bytes it carries are dropped unread.
-fn store_failure(error: &Error) -> Failure {
+pub(super) fn store_failure(error: &Error) -> Failure {
     match error {
         Error::NoEntry => failure::entry_missing(),
         Error::NoStorageAccess(_) => failure::unreachable("it is locked or refused access"),
@@ -236,21 +236,21 @@ fn store_failure(error: &Error) -> Failure {
 }
 
 #[cfg(target_os = "macos")]
-fn platform_store() -> Result<(&'static str, Arc<CredentialStore>), Failure> {
+pub(super) fn platform_store() -> Result<(&'static str, Arc<CredentialStore>), Failure> {
     let store: Arc<CredentialStore> = apple_native_keyring_store::keychain::Store::new()
         .map_err(|error| store_failure(&error))?;
     Ok(("macOS Keychain", store))
 }
 
 #[cfg(target_os = "windows")]
-fn platform_store() -> Result<(&'static str, Arc<CredentialStore>), Failure> {
+pub(super) fn platform_store() -> Result<(&'static str, Arc<CredentialStore>), Failure> {
     let store: Arc<CredentialStore> =
         windows_native_keyring_store::Store::new().map_err(|error| store_failure(&error))?;
     Ok(("Windows Credential Manager", store))
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-fn platform_store() -> Result<(&'static str, Arc<CredentialStore>), Failure> {
+pub(super) fn platform_store() -> Result<(&'static str, Arc<CredentialStore>), Failure> {
     Err(failure::unreachable(
         "this build has no operating-system key store for this machine",
     ))

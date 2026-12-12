@@ -7,8 +7,10 @@ use a2m_core::{Failure, FailureClass, FailureCode};
 
 pub use crate::codes::{
     KEY_RECORD_CONFLICT, KEY_STORE_ENTRY_MISSING, KEY_STORE_UNREACHABLE, RANDOMNESS_UNAVAILABLE,
-    SEALED_FORMAT_UNSUPPORTED, SEALED_ITEM_MISMATCH, SECRET_TOO_SHORT, VAULT_PASSPHRASE_MISMATCH,
-    VAULT_PASSPHRASE_MISSING, VAULT_PASSPHRASE_NOT_ENABLED, VAULT_PASSPHRASE_TOO_SHORT,
+    SEALED_FORMAT_UNSUPPORTED, SEALED_ITEM_MISMATCH, SECRET_TOO_SHORT, VAULT_HOST_KEY_MALFORMED,
+    VAULT_HOST_KEY_MISMATCH, VAULT_HOST_KEY_MISSING, VAULT_HOST_KEY_NOT_ENABLED,
+    VAULT_PASSPHRASE_MISMATCH, VAULT_PASSPHRASE_MISSING, VAULT_PASSPHRASE_NOT_ENABLED,
+    VAULT_PASSPHRASE_TOO_SHORT,
 };
 
 /// The key store did not answer. `what` is a fixed phrase, never text from
@@ -116,6 +118,60 @@ pub(crate) fn passphrase_too_short() -> Failure {
         VAULT_PASSPHRASE_TOO_SHORT,
         "The passphrase for the root key is shorter than 16 bytes, so no key was derived from it.",
         "Start again with a passphrase of at least 16 bytes: several unrelated words, or random characters from a password manager. A short one can be found by trying every candidate against the stored keys.",
+    )
+}
+
+/// The host-key route is not switched on (decision 0536).
+pub(crate) fn host_key_not_enabled() -> Failure {
+    Failure::new(
+        FailureClass::Policy,
+        VAULT_HOST_KEY_NOT_ENABLED,
+        "The route that takes the vault's root key from the host application is not chosen.",
+        "A person may choose it in the installation's settings file, as `backend = \"host_key\"` under `[vault]`; otherwise start the engine without a key.",
+    )
+}
+
+/// The route is chosen and no key reached the engine. `variable` is the
+/// name of the environment variable, never a value.
+pub(crate) fn host_key_missing(variable: &str) -> Failure {
+    Failure::new(
+        FailureClass::Input,
+        VAULT_HOST_KEY_MISSING,
+        "The vault takes its root key from the host application, and no key reached the engine, so nothing can be sealed or opened.",
+        format!(
+            "Start the engine with the key: on its standard input after `--host-key-from-stdin`, or in the environment variable `{variable}` of the command that starts it, as 64 hexadecimal digits; or name a keychain entry that holds it in the setting `vault.host_key_entry`."
+        ),
+    )
+}
+
+/// The keychain entry the settings name holds nothing.
+pub(crate) fn host_key_entry_empty() -> Failure {
+    Failure::new(
+        FailureClass::Input,
+        VAULT_HOST_KEY_MISSING,
+        "The vault takes its root key from the keychain entry the setting `vault.host_key_entry` names, and the keychain holds no such entry.",
+        "Store the key under that entry, as 32 bytes or 64 hexadecimal digits, or correct the setting, then start the engine again.",
+    )
+}
+
+/// The key, or the entry's name, is not in a form the vault reads. Never
+/// holds a byte of what was given.
+pub(crate) fn host_key_malformed(what: &'static str) -> Failure {
+    Failure::new(
+        FailureClass::Input,
+        VAULT_HOST_KEY_MALFORMED,
+        format!("The host key could not be read: {what}."),
+        "Give a key of 32 random bytes as 64 hexadecimal digits, or set `vault.host_key_entry` to `<service>/<account>`, then start the engine again.",
+    )
+}
+
+/// The key is not the one the keys were wrapped under.
+pub(crate) fn host_key_mismatch() -> Failure {
+    Failure::new(
+        FailureClass::Input,
+        VAULT_HOST_KEY_MISMATCH,
+        "The host key given is not the one this installation's keys were wrapped under.",
+        "Start again with the key the host application gave before. Without it, saved sessions and stored secrets cannot be read.",
     )
 }
 

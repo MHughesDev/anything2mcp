@@ -39,7 +39,8 @@ use crate::dispatch::{Call, Caller, Next, Output};
 use crate::kernel::Kernel;
 
 /// The longest a sign-in is waited for within one call, whatever the
-/// setting says: a press on a page waits for it.
+/// setting says, and how long a press on a page waits for the sign-in it
+/// started (decision 0551).
 const SIGN_IN_WAIT_LONGEST: Duration = Duration::from_secs(10 * 60);
 
 /// Where a declaration of a sign-in comes from.
@@ -573,8 +574,20 @@ handler!(
                 },
             )
             .await?;
+        // A press of Carry out is carried out until the sign-in it started
+        // has ended, at most the longest wait, whatever the setting says:
+        // the sign-in reaches its person only through that press while it
+        // is carried out (decision 0205), as a window's question whether
+        // the person is there and a one-time code each do. A press that
+        // ended at once would leave the sign-in with nobody to ask
+        // (decision 0551). Any other call waits as the setting says.
+        let wait = if pressed {
+            SIGN_IN_WAIT_LONGEST
+        } else {
+            sign_in_wait(kernel)
+        };
         let status = keeper
-            .signed_in(ticket.session, sign_in_wait(kernel))
+            .signed_in(ticket.session, wait)
             .await
             .map_err(|failure| kernel.redact().redact_failure(&failure))?;
         kernel

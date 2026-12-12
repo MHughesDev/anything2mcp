@@ -524,10 +524,11 @@ struct Polkit {
 }
 
 /// This process, as polkit names one: its id, its start time, which
-/// polkit's library reads from the process table, and its user. A process
-/// id cannot be given to another process while this one runs.
-fn own_process() -> Result<Subject, Fault> {
-    let user = rustix::process::getuid().as_raw();
+/// polkit's library reads from the process table, and its user, its real
+/// uid as the signed number polkit reads. A process id cannot be given to
+/// another process while this one runs.
+fn own_process() -> Result<Subject<'static>, Fault> {
+    let user = rustix::process::getuid().as_raw().cast_signed();
     Subject::new_for_pid(std::process::id(), None, Some(user))
         .map_err(|_| Fault::Other("own_process".to_owned()))
 }
