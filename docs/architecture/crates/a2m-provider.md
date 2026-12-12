@@ -368,7 +368,10 @@ pub struct StepInput<'a> {
     pub key: Option<&'a RecordKey>,                           // the record's key in the system; never its place in a run (decision 0161)
     pub stamp: Option<&'a str>,                               // the record's idempotency token
     pub deadline: Deadline,
-}                                                             // StepInput::new(args, deadline).for_record(record, key, stamp)
+    pub chain: Option<&'a PrincipalChain>,                    // who the run acts for, a label only (decision 0538); set by `with_chain`
+}                                                             // StepInput::new(args, deadline).for_record(record, key, stamp).with_chain(chain)
+/// The person, each agent link, the client's own label, and the served tool a run acts for. Never authorization.
+pub struct PrincipalChain { pub person: PrincipalId, pub agents: Vec<PrincipalId>, pub client: String, pub tool: OperationName }
 // What the record's earlier steps returned in `for_reconcile`, for the step being acted: `Prepared::recorded()`,
 // set by the handle (`DriverHandle::act_recorded`) for the one call of `act` and empty outside it (decision 0162).
 // Whether another record of the operation, in any run of the workspace, holds a recorded value (decision 0193):

@@ -12,7 +12,7 @@ description = "MCP servers that already exist, wrapped as verified tools."
 name = "mcp"
 archetype = "request"
 verbs = ["read", "list", "search", "create", "update", "upsert", "delete", "download", "submit", "call"]
-steps = ["call_tool", "list_tools"]
+steps = ["call_tool", "list_tools", "check_screen"]
 rank = 30
 session_reads = 4
 session_writes = 1
@@ -41,6 +41,11 @@ name = "mapping"
 directory = "mappings/"
 surface_kinds = ["mcp"]
 
+[[file_kinds]]
+name = "screen"
+directory = "screens/"
+surface_kinds = ["mcp"]
+
 [[finding_kinds]]
 name = "upstream_tool"
 surface_kinds = ["mcp"]
@@ -60,6 +65,22 @@ code = "response_schema_mismatch"
 [[failure_codes]]
 class = "rejected"
 code = "app_validation_error"
+
+[[failure_codes]]
+class = "busy"
+code = "upstream_busy"
+
+[[failure_codes]]
+class = "drift"
+code = "upstream_drift"
+
+[[failure_codes]]
+class = "policy"
+code = "upstream_refused"
+
+[[failure_codes]]
+class = "drift"
+code = "screen_changed"
 
 [[failure_codes]]
 class = "unknown_variant"

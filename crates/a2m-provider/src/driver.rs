@@ -14,8 +14,8 @@ use std::time::Duration;
 use a2m_auth::SessionLease;
 use a2m_core::{
     AccessKind, CompiledSurface, CompiledTarget, Coverage, Digest, Environment, Epoch, Failure,
-    FailureClass, FailureCode, Mode, RecordKey, Redact, RunId, ScopedHost, Step, StepKind,
-    TargetName, Value, Values, Version,
+    FailureClass, FailureCode, Mode, OperationName, PrincipalId, RecordKey, Redact, RunId,
+    ScopedHost, Step, StepKind, TargetName, Value, Values, Version,
 };
 use a2m_ledger::{IntentToken, RecordRef};
 use a2m_logs::Acting;
@@ -408,6 +408,28 @@ impl fmt::Debug for Prepared {
     }
 }
 
+/// Who a run acts for, from the person through each agent to the tool that
+/// was called (decision 0532, point 7): the chain a driver may hand to the
+/// system it reaches, so that the system can show for whom a call was made
+/// (decision 0538). It is a label. It authorizes nothing, here or there:
+/// the policy engine decided before the run began, and a system that
+/// treats the chain as a permission is wrong to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrincipalChain {
+    /// The person the run acts for: the principal whose call opened it.
+    pub person: PrincipalId,
+    /// Each agent between the person and the call, the outermost first.
+    /// Empty until agents on one machine are told apart (package AZ2):
+    /// every agent is then the one anonymous agent of its person.
+    pub agents: Vec<PrincipalId>,
+    /// The label of the client the call came through, as the run recorded
+    /// it. A label the client gave itself, never checked, and never
+    /// trusted for anything.
+    pub client: String,
+    /// The tool that was called.
+    pub tool: OperationName,
+}
+
 /// What one step is given. The values are already evaluated.
 #[derive(Debug, Clone, Copy)]
 pub struct StepInput<'a> {
@@ -424,6 +446,9 @@ pub struct StepInput<'a> {
     pub stamp: Option<&'a str>,
     /// When the step must be done.
     pub deadline: Deadline,
+    /// Who the run acts for, when the engine knows (decision 0538). A
+    /// label for the system; never a permission.
+    pub chain: Option<&'a PrincipalChain>,
 }
 
 impl<'a> StepInput<'a> {
@@ -438,7 +463,15 @@ impl<'a> StepInput<'a> {
             key: None,
             stamp: None,
             deadline,
+            chain: None,
         }
+    }
+
+    /// The same input, with who the run acts for.
+    #[must_use]
+    pub const fn with_chain(mut self, chain: Option<&'a PrincipalChain>) -> Self {
+        self.chain = chain;
+        self
     }
 
     /// The same input, for a step of this record, with its key in the

@@ -1060,6 +1060,8 @@ async fn run_body(
         tool: ToolRef::Tool(tool.name.clone()),
         environment: None,
         identity: None,
+        // An offline test reaches no system, so it hands none a chain.
+        chain: None,
         input,
         source,
         snapshot: None,

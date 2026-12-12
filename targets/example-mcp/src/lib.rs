@@ -24,6 +24,7 @@ pub mod faults;
 pub mod harness;
 pub mod http;
 pub mod protocol;
+pub mod screen;
 pub mod service;
 pub mod state;
 pub mod stdio;

@@ -353,6 +353,7 @@ fn call_tool(
         arguments: Value::Object(arguments.clone()),
         outcome: CallOutcome::UnknownTool,
         fault: fault.cloned(),
+        meta: params.get("_meta").cloned(),
     };
     let listed = tools::definitions(&state.settings)
         .iter()
@@ -363,6 +364,18 @@ fn call_tool(
             INVALID_PARAMS,
             format!("Unknown tool: {name}"),
         ));
+    }
+    if let Some(FaultKind::ToolError { content }) = fault {
+        record.outcome = CallOutcome::ErrorResult;
+        state.truth.calls.push(record);
+        return Ok(Executed {
+            result: json!({
+                "content": [{"type": "text", "text": "The call was refused."}],
+                "structuredContent": content,
+                "isError": true
+            }),
+            delay_ms: 0,
+        });
     }
     let mut run = tools::run(state, seq, name, arguments);
     record.outcome = if run.is_error {

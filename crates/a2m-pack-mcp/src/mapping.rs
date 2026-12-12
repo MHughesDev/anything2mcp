@@ -288,6 +288,12 @@ pub(crate) struct ToolEntry {
     /// query, or a prompt, so the tool is never called. Nothing when no one
     /// has said: a tool whose whole input is one string is then not called.
     pub free_text: Option<bool>,
+    /// The argument that takes a strict locator of a screen's element,
+    /// `{role, name, resource_id?, nth?}`, filled by the driver from the
+    /// screen model and never from the binding (decision 0539). A tool with
+    /// one is called only through a screen's element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locator: Option<String>,
 }
 
 impl ToolEntry {
@@ -310,6 +316,47 @@ pub(crate) struct ServerSeen {
     pub version: String,
 }
 
+/// The failure classes an upstream server's error code may be sorted into
+/// (decision 0537): the engine's own classes, and only those that say more
+/// than `rejected` about what to do next. A code not sorted stays
+/// `rejected`.
+pub(crate) const ERROR_CLASSES: &[&str] = &["busy", "drift", "policy"];
+
+/// How a surface's mapping sorts the upstream server's error codes into the
+/// engine's failure classes (decision 0537).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ErrorClasses {
+    /// Where an error result holds its code: the names of the members of
+    /// its structured content, from the outside in.
+    pub code: Vec<String>,
+    /// Each code, as text, with the class it is sorted into: one of
+    /// [`ERROR_CLASSES`].
+    pub classes: BTreeMap<String, String>,
+}
+
+impl ErrorClasses {
+    /// The code `content` holds where the mapping says, when it is text or
+    /// a whole number and the mapping sorts it, with its class; the code
+    /// is the mapping's own text, never the server's. `None` otherwise.
+    pub(crate) fn sort(&self, content: &serde_json::Value) -> Option<(&str, &str)> {
+        let mut at = content;
+        for member in &self.code {
+            at = at.as_object()?.get(member)?;
+        }
+        let code = match at {
+            serde_json::Value::String(text) => text.clone(),
+            serde_json::Value::Number(number) if number.is_i64() || number.is_u64() => {
+                number.to_string()
+            }
+            _ => return None,
+        };
+        self.classes
+            .get_key_value(&code)
+            .map(|(code, class)| (code.as_str(), class.as_str()))
+    }
+}
+
 /// One surface's mapping, as the compiled target holds it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -321,6 +368,11 @@ pub(crate) struct Mapping {
     pub server: Option<ServerSeen>,
     /// The only tools that can be reached.
     pub tools: BTreeMap<String, ToolEntry>,
+    /// How the server's error codes are sorted into failure classes. Left
+    /// out when the mapping sorts none, so that a compiled target that
+    /// sorts none keeps the bytes it had before decision 0537.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub errors: Option<ErrorClasses>,
 }
 
 impl Default for Mapping {
@@ -329,6 +381,7 @@ impl Default for Mapping {
             purpose: "tools".to_owned(),
             server: None,
             tools: BTreeMap::new(),
+            errors: None,
         }
     }
 }
@@ -376,6 +429,11 @@ pub(crate) struct CallPayload {
     /// other output may be absent (decision 0315). Left out when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub certain: Vec<String>,
+    /// The screen and element whose locator the driver puts in the tool's
+    /// `locator` argument (decision 0539). Left out when the step acts
+    /// through none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<crate::screens::ScreenUse>,
 }
 
 fn tool_schema() -> JsonSchema {
@@ -397,6 +455,7 @@ fn tool_schema() -> JsonSchema {
         .optional("stamp", JsonSchema::text())
         .optional("key_args", JsonSchema::list(JsonSchema::text()))
         .optional("free_text", JsonSchema::bool())
+        .optional("locator", JsonSchema::text())
 }
 
 /// The schema of one mapping document.
@@ -410,6 +469,15 @@ fn mapping_schema() -> JsonSchema {
                 .required("version", JsonSchema::scalar()),
         )
         .optional("purpose", JsonSchema::words(&["tools", "discovery"]))
+        .optional(
+            "errors",
+            JsonSchema::object()
+                .required("code", JsonSchema::non_empty_list(JsonSchema::text()))
+                .required(
+                    "classes",
+                    JsonSchema::map_of(JsonSchema::words(ERROR_CLASSES)),
+                ),
+        )
         .required("tools", JsonSchema::map_of(tool_schema()))
 }
 
@@ -457,6 +525,7 @@ pub(crate) fn tool_entry(entry: &Located<Doc>) -> ToolEntry {
         stamp: text("stamp"),
         key_args: texts(entry.get("key_args")),
         free_text: entry.get("free_text").and_then(|flag| flag.as_bool()),
+        locator: text("locator"),
     }
 }
 
@@ -569,6 +638,40 @@ impl FileKind for MappingKind {
                 mapping
                     .tools
                     .insert(entry.key.value.clone(), tool_entry(&entry.value));
+            }
+            if let Some(errors) = doc.get("errors") {
+                let stated = ErrorClasses {
+                    code: texts(errors.get("code")),
+                    classes: errors
+                        .get("classes")
+                        .map(Located::entries)
+                        .unwrap_or_default()
+                        .iter()
+                        .filter_map(|entry| {
+                            Some((entry.key.value.clone(), entry.value.as_text()?.to_owned()))
+                        })
+                        .collect(),
+                };
+                match &mut mapping.errors {
+                    None => mapping.errors = Some(stated),
+                    Some(held) => {
+                        let disagree = held.code != stated.code
+                            || stated.classes.iter().any(|(code, class)| {
+                                held.classes.get(code).is_some_and(|other| other != class)
+                            });
+                        if disagree {
+                            problems.push(problem(
+                                &errors.at,
+                                format!(
+                                    "Two mapping documents of the surface `{}` say differently where an error's code is, or sort one code into two classes.",
+                                    surface.name
+                                ),
+                                "State the surface's `errors` once, or the same in every document.",
+                            ));
+                        }
+                        held.classes.extend(stated.classes);
+                    }
+                }
             }
         }
         if !problems.is_empty() {

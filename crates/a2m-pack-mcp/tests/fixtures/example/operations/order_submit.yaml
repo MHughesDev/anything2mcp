@@ -1,0 +1,22 @@
+operation: example_order_submit
+title: Submit a draft order
+effect: write
+key: order_id
+commit_points: 1
+inputs:
+  order_id: {type: identifier, description: "Order number, such as A-100"}
+outputs:
+  status: {type: order_status}
+bindings:
+  - mode: mcp
+    verb: update
+    status: shadow
+    surface: screens
+    tool: screen_press
+    screen: order_entry
+    element: submit
+    args: {order_id: input.order_id}
+    read_back: {}
+description: >
+  Presses Submit in the order's window, once its window still holds that
+  control once, and reads the order back.

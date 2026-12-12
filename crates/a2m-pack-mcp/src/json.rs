@@ -110,7 +110,7 @@ pub(crate) fn cannot_hold_free_text(schema: &Json) -> bool {
 
 /// Writes `value` in the one form that is hashed: object keys in order of
 /// their bytes, no space, numbers and text as `serde_json` writes them.
-fn write_canonical(out: &mut String, value: &Json) {
+pub(crate) fn write_canonical(out: &mut String, value: &Json) {
     match value {
         Json::Array(items) => {
             out.push('[');

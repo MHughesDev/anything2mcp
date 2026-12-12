@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-09 | [Wrapping a local service: error classes, the chain, and screen models](2026-12-09-wrapping-a-local-service-error-classes-the-chain-and-screen-models.md) | WL9, WL10, and WL7 done in the MCP pack (0537, 0538, 0539): an upstream's codes sorted into classes, the run and chain in `_meta`, and screen models checked before a step acts |
 | 2026-12-12 | [Pull request 58 folded into the event streams](2026-12-12-pull-request-58-folded-into-the-event-streams.md) | A stream held to `max_stream_bytes` and each message to `max_message_bytes`, `max_tool_pages`, a notice on an HTTP answer's stream that has the list read again, which no code had held, a session only from a successful answer, and the stream's type read in any case; decision 0533 extended |
 | 2026-12-12 | [cargo-deny 2.1.5, and the open pull requests](2026-12-12-cargo-deny-two-one-five-and-the-open-pull-requests.md) | cargo-deny's action at v2.1.5 (cargo-deny 0.22.2), checked against `deny.toml` before the push; main merged into pull request 50; the Rust updates of pull request 40 redone |
 | 2026-12-09 | [Wrapping a local service: event streams and a stable address](2026-12-09-wrapping-a-local-service-event-streams-and-a-stable-address.md) | Issue 49's six gaps as WL1 to WL6; WL1, the MCP pack reads an answer sent as an event stream (0533) |
