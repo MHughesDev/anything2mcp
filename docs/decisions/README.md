@@ -526,6 +526,9 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0534 | [A local service is reached through a discovery file it writes, and proves itself by a pinned key](0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md) | Accepted (design decision) |
 | 0535 | [A target and a stored secret are removed through the registry](0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md) | Accepted (point 1 an owner decision) |
 | 0536 | [The vault takes its root key from a key its host gives](0536-the-vault-takes-its-root-key-from-a-key-its-host-gives.md) | Accepted |
+| 0537 | [An MCP mapping sorts an upstream's error codes into the engine's failure classes](0537-an-mcp-mapping-sorts-an-upstreams-error-codes-into-the-engines-failure-classes.md) | Accepted (design decision) |
+| 0538 | [An MCP call names its run and the chain it acts for in its `_meta`, as a label](0538-an-mcp-call-names-its-run-and-the-chain-it-acts-for-in-its-meta-as-a-label.md) | Accepted (design decision) |
+| 0539 | [A screen model sits on an upstream's UI-tree read tool, and a step checks it before it acts](0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md) | Accepted (design decision) |
 | 0540 | [An input can name an exclusive resource, which one run holds at a time](0540-an-input-can-name-an-exclusive-resource-that-one-run-holds-at-a-time.md) | Accepted (design decision) |
 | 0541 | [A secret's name comes only from the target's files](0541-a-secrets-name-comes-only-from-the-targets-files.md) | Accepted (design decision) |
 | 0543 | [A wait is counted from what it waits for, and a discovery is answered once it has ended](0543-a-wait-is-counted-from-what-it-waits-for-and-a-discovery-is-answered-once-it-has-ended.md) | Accepted (design decision) |

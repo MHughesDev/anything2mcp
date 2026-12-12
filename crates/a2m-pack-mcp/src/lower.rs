@@ -17,6 +17,7 @@ use crate::codes;
 use crate::json::parse_digest;
 use crate::mapping::{CallPayload, ToolEntry, tool_entry};
 use crate::names::{self, READ_VERBS};
+use crate::screens::{CheckPayload, SCREEN_KIND, ScreenUse};
 
 /// The timeout of a step whose binding and target state none.
 const DEFAULT_TIMEOUT_MS: u32 = 30_000;
@@ -30,6 +31,8 @@ fn binding_schema() -> JsonSchema {
         .optional("timeout_ms", JsonSchema::int_between(1, 3_600_000))
         .optional("settle_ms", JsonSchema::int_between(0, 600_000))
         .optional("read_back", JsonSchema::object().optional("args", args()))
+        .optional("screen", JsonSchema::name())
+        .optional("element", JsonSchema::name())
         .optional(
             "lookup",
             JsonSchema::object()
@@ -188,7 +191,7 @@ impl McpLowering {
             mode,
             schema: binding_schema(),
             verbs: names::VERBS.to_vec(),
-            step_kinds: vec![names::CALL_TOOL],
+            step_kinds: vec![names::CALL_TOOL, names::CHECK_SCREEN],
         }
     }
 }
@@ -205,6 +208,9 @@ struct Call<'a> {
     acts: bool,
     /// Whether the step looks for one record, which may be absent.
     one_record: bool,
+    /// The screen and element whose locator the driver puts in the tool's
+    /// `locator` argument.
+    screen: Option<ScreenUse>,
 }
 
 fn step(call: Call<'_>, cx: &LowerContext<'_>) -> Option<Step> {
@@ -217,6 +223,7 @@ fn step(call: Call<'_>, cx: &LowerContext<'_>) -> Option<Step> {
         surface: call.surface.to_owned(),
         tool: call.tool.to_owned(),
         certain,
+        screen: call.screen,
     })
     .ok()?;
     Some(Step {
@@ -271,6 +278,182 @@ fn key_args(at: &Place, cx: &LowerContext<'_>, problems: &mut Diagnostics) -> Ve
         }
     }
     args
+}
+
+fn screen_problem(at: &Place, message: String, fix: &str) -> Diagnostic {
+    Diagnostic::error(names::SCREEN_BINDING, Stage::Lower, at, message, fix)
+}
+
+/// The screen and element a binding acts through, with the step that
+/// checks the screen before the act (decision 0539): it reads the screen
+/// through the model's read tool, with the act's own arguments that the
+/// model names, and stops as `screen_changed` when the element's locator
+/// does not name exactly one node. `None`, with what is wrong among
+/// `problems`, when the binding names no element or its names do not fit:
+/// a tool with a locator needs an element, an element needs a tool with a
+/// locator, the binding may not state the locator's argument itself, and
+/// the read tool must be mapped on the surface as a read.
+#[allow(clippy::too_many_arguments)]
+fn screen_check(
+    binding: &ResolvedBinding<'_>,
+    entry: &ToolEntry,
+    tool: &str,
+    at: &Place,
+    surface: &str,
+    act_args: &[StepArg],
+    mappings: &[Located<Doc>],
+    cx: &LowerContext<'_>,
+    timeout_ms: u32,
+    problems: &mut Diagnostics,
+) -> Option<(ScreenUse, Step)> {
+    let element = binding.field("element");
+    let screen = binding.field("screen");
+    let place = element.or(screen).map_or(at, |doc| &doc.at);
+    let (locator, element, screen) = match (entry.locator.as_deref(), element, screen) {
+        (None, None, None) => return None,
+        (Some(locator), Some(element), Some(screen)) => (locator, element, screen),
+        (None, _, _) => {
+            problems.push(screen_problem(
+                place,
+                format!(
+                    "The binding names a screen or an element, and the mapping of the tool `{}` names no `locator` argument to put the element's locator in.",
+                    codes::shown(tool)
+                ),
+                "Name the tool's argument that takes a locator under `locator` in its mapping entry, or leave `screen` and `element` out.",
+            ));
+            return None;
+        }
+        (Some(_), _, _) => {
+            problems.push(screen_problem(
+                place,
+                format!(
+                    "The tool `{}` takes a locator, and the binding does not name both the screen and the element it acts on.",
+                    codes::shown(tool)
+                ),
+                "State `screen:` with a screen of `screens/` and `element:` with one of its elements.",
+            ));
+            return None;
+        }
+    };
+    if let Some(given) = act_args.iter().find(|arg| arg.name == locator) {
+        problems.push(screen_problem(
+            place,
+            format!(
+                "The binding states the argument `{}`, which takes the element's locator; a locator lives in the screen's model and nowhere else.",
+                codes::shown(&given.name)
+            ),
+            "Remove the argument from the binding's `args`; the element's locator is put in it.",
+        ));
+        return None;
+    }
+    let (screen_name, element_name) = (screen.as_text()?, element.as_text()?);
+    let docs = cx
+        .entries(&SCREEN_KIND, &names::SURFACE_KIND)
+        .unwrap_or_default();
+    let Some(model) = docs.iter().find(|doc| {
+        doc.text("screen") == Some(screen_name)
+            && doc.text("surface").is_none_or(|named| named == surface)
+    }) else {
+        problems.push(screen_problem(
+            &screen.at,
+            format!(
+                "The binding names the screen `{}`, which no file of `screens/` defines for the surface `{surface}`.",
+                codes::shown(screen_name)
+            ),
+            "Name a screen of `screens/` on the binding's surface.",
+        ));
+        return None;
+    };
+    let held = model
+        .get("elements")
+        .map(Located::entries)
+        .unwrap_or_default()
+        .iter()
+        .any(|entry| entry.key.value == element_name);
+    if !held {
+        problems.push(screen_problem(
+            &element.at,
+            format!(
+                "The screen `{}` has no element `{}`.",
+                codes::shown(screen_name),
+                codes::shown(element_name)
+            ),
+            "Name an element under the screen's `elements`, or add it there.",
+        ));
+        return None;
+    }
+    let read = model.get("read")?;
+    let read_tool = read.text("tool").unwrap_or_default();
+    let read_entry = find_tool(mappings, surface, read_tool).map(|found| tool_entry(found.entry));
+    if !read_entry.as_ref().is_some_and(|read| {
+        !read.writes() && read.free_text != Some(true) && read.locator.is_none()
+    }) {
+        problems.push(screen_problem(
+            &read.at,
+            format!(
+                "The screen `{}` is read through the tool `{}`, which the surface's mapping does not name as a read.",
+                codes::shown(screen_name),
+                codes::shown(read_tool)
+            ),
+            "Map the screen's read tool on the surface with `effect: read`.",
+        ));
+        return None;
+    }
+    let mut args = Vec::new();
+    for name in read
+        .get("args")
+        .map(Located::items)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(Located::as_text)
+    {
+        match act_args.iter().find(|arg| arg.name == name) {
+            Some(arg) => args.push(arg.clone()),
+            None => {
+                problems.push(screen_problem(
+                    &read.at,
+                    format!(
+                        "The screen `{}` passes the argument `{}` to its read tool, and the binding's act states no such argument.",
+                        codes::shown(screen_name),
+                        codes::shown(name)
+                    ),
+                    "State the argument in the binding's `args`, or name only arguments the act has under the screen's `read.args`.",
+                ));
+                return None;
+            }
+        }
+    }
+    let at = ScreenUse {
+        screen: screen_name.to_owned(),
+        element: element_name.to_owned(),
+    };
+    let payload = PackPayload::encode(&CheckPayload {
+        surface: surface.to_owned(),
+        at: at.clone(),
+    })
+    .ok()?;
+    let section = cx.section_index(&SCREEN_KIND, &names::SURFACE_KIND)?;
+    Some((
+        at,
+        Step {
+            kind: names::CHECK_SCREEN,
+            refers_to: Some(PackRef {
+                section,
+                entry: screen_name.to_owned(),
+            }),
+            args,
+            timeout_ms,
+            fails_as: FailsAs {
+                class: FailureClass::Drift,
+                code: codes::SCREEN_CHANGED,
+            },
+            commits: false,
+            lookup: false,
+            idempotent: false,
+            when: None,
+            payload,
+        },
+    ))
 }
 
 fn effect_of(entry: &ToolEntry) -> EffectClass {
@@ -657,6 +840,21 @@ impl Lowering for McpLowering {
             &act_args,
             key_inputs,
         ));
+        // A tool that takes a locator is called only through a screen's
+        // element, and the step before it checks the screen (decision
+        // 0539).
+        let through = screen_check(
+            binding,
+            &entry,
+            tool,
+            &tool_doc.at,
+            &surface_name,
+            &act_args,
+            mappings,
+            cx,
+            timeout_ms,
+            &mut problems,
+        );
         let act = step(
             Call {
                 surface: &surface_name,
@@ -666,6 +864,7 @@ impl Lowering for McpLowering {
                 timeout_ms,
                 acts: true,
                 one_record: binding.verb.as_str() == "read",
+                screen: through.as_ref().map(|(at, _)| at.clone()),
             },
             cx,
         );
@@ -713,6 +912,7 @@ impl Lowering for McpLowering {
                             timeout_ms,
                             acts: false,
                             one_record: true,
+                            screen: None,
                         },
                         cx,
                     ));
@@ -767,6 +967,7 @@ impl Lowering for McpLowering {
                             timeout_ms,
                             acts: false,
                             one_record: true,
+                            screen: None,
                         },
                         cx,
                     ));
@@ -798,7 +999,11 @@ impl Lowering for McpLowering {
         };
         Ok(Lowered {
             surface: surface.name.clone(),
-            act: vec![act],
+            act: through
+                .map(|(_, check)| check)
+                .into_iter()
+                .chain([act])
+                .collect(),
             confirm: Vec::new(),
             read_back,
             lookup,

@@ -371,6 +371,8 @@ pub struct Given {
     pub address: String,
     /// What the record's earlier steps recorded, as the handle handed it.
     pub recorded: Values,
+    /// Who the run acts for, as the engine handed it (decision 0538).
+    pub chain: Option<a2m_provider::PrincipalChain>,
 }
 
 impl Hooks {
@@ -619,6 +621,7 @@ impl AppDriver {
                 args: input.args.clone(),
                 key: input.key.cloned(),
                 stamp: input.stamp.map(str::to_owned),
+                chain: input.chain.cloned(),
                 address: prepared
                     .state::<AppState>()
                     .map(|state| state.base.clone())
@@ -1317,6 +1320,7 @@ impl Discoverer for WritingDiscoverer {
                 key: None,
                 stamp: None,
                 deadline: scope.deadline,
+                chain: None,
             };
             // A planted step that commits, the same step dressed as one
             // that commits nothing, and a read. Neither of the first two
@@ -3072,6 +3076,8 @@ pub struct Scene {
     pub clock: Arc<ManualClock>,
     /// The bytes of the source input the next jobs carry.
     pub source: Mutex<Option<Arc<Vec<u8>>>>,
+    /// Who the next jobs act for, as the runner fills it from the run.
+    pub chain: Mutex<Option<a2m_provider::PrincipalChain>>,
     /// The environment the next jobs name; the target's default when none.
     pub environment: Mutex<Option<Environment>>,
     /// The vault whose redactor the engine and the registry were given.
@@ -3249,6 +3255,7 @@ impl Scene {
             lease: LeaseClock::unbounded(),
             clock,
             source: Mutex::new(None),
+            chain: Mutex::new(None),
             environment: Mutex::new(None),
             vault,
             logs_and_traces,
@@ -3441,6 +3448,7 @@ impl Scene {
     pub async fn job(&self, kind: JobKind, tool: &str, input: Values) -> JobSpec {
         let environment = self.environment.lock().unwrap().clone();
         let source = self.source.lock().unwrap().clone();
+        let chain = self.chain.lock().unwrap().clone();
         JobSpec {
             run: self.run(),
             workspace: workspace(),
@@ -3451,6 +3459,7 @@ impl Scene {
             tool: ToolRef::Tool(OperationName::new(tool).unwrap()),
             environment,
             identity: None,
+            chain,
             input,
             source,
             snapshot: self.snapshot().await,

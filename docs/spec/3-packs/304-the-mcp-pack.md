@@ -78,10 +78,10 @@ Policy, approval, and audit wrap every call, as for any operation. The tools an 
 | --- | --- |
 | Surface kinds | `mcp` |
 | Modes | `mcp`, access kind request |
-| Step kinds | `call_tool`, a checked name within the mode; `list_tools`, which only the discoverer sends, through the sandbox port |
+| Step kinds | `call_tool`, a checked name within the mode; `list_tools`, which only the discoverer sends, through the sandbox port; `check_screen`, which reads a screen before a step acts through one of its elements ([decision 0539](../../decisions/0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md)) |
 | Driver | One |
-| File kinds | `mappings/`: one file per `mcp` surface |
-| Binding fields | `tool`, `args`; also `surface`, `timeout_ms`, `settle_ms`, `read_back` with its own `args`, and `lookup` with a `tool`, because a read-back and a lookup are calls of their own |
+| File kinds | `mappings/`: one file per `mcp` surface; `screens/`: one file per screen model ([decision 0539](../../decisions/0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md)) |
+| Binding fields | `tool`, `args`; also `surface`, `timeout_ms`, `settle_ms`, `read_back` with its own `args`, and `lookup` with a `tool`, because a read-back and a lookup are calls of their own; `screen` and `element`, for a tool that acts on a screen's element |
 | Finding kinds | `upstream_tool`, `upstream_server`, each a checked name with the schema of its `found` |
 | Discoverers | `mcp_tools` |
 | Describer | `mcp_describer` |
@@ -93,11 +93,26 @@ Policy, approval, and audit wrap every call, as for any operation. The tools an 
 | --- | --- |
 | `surface` (required) | The name of the `mcp` surface. The surface in `target.yaml` holds the server address, or `stdio` and a local program by path and digest with its arguments and an allowlisted environment, so that an environment can override the address and the compiled target declares the program ([decision 0109](../../decisions/0109-the-mcp-pack-as-building-it-settled-it.md)) |
 | `server` | The name and version the server reported when the mapping was written |
-| `tools` (required) | Map of the upstream tool's name to an entry: `digest` of its definition (name, input schema, output schema, annotations), `effect` as the developer judged it, `read_back` naming a mapped read tool for a write, and `untrusted_fields`, the members of a structured result that hold text and may be passed on. An entry may also state `result` (`structured`; `text`, the tool's words under one name, which a write is never read back through; or `json_text`, text items that are JSON, read as one object or, under `records`, one row an item, [decision 0365](../../decisions/0365-an-mcp-servers-json-answered-as-text-is-a-declared-result-form-and-the-pack-speaks-the-earlier-handshake-revision.md)), `absent_error` (the text of the tool's error result that means the record is not there), `records` (the field of a list tool's result that holds the records), `key` (the fields of a result that make the record's key), `key_args` (the arguments that take the parts of a record's key, in order, so that a read-back and a lookup need no arguments of their own; for a read they are filled from the operation's key inputs as arguments of its step), `stamp` (the argument that carries a record's stamp), and `free_text`: `false` is a reviewer's statement that the server does not run the text the tool is given, which a tool whose whole input is one string needs before it is called; `true` records that it does, and the tool is never called |
+| `tools` (required) | Map of the upstream tool's name to an entry: `digest` of its definition (name, input schema, output schema, annotations), `effect` as the developer judged it, `read_back` naming a mapped read tool for a write, and `untrusted_fields`, the members of a structured result that hold text and may be passed on. An entry may also state `result` (`structured`; `text`, the tool's words under one name, which a write is never read back through; or `json_text`, text items that are JSON, read as one object or, under `records`, one row an item, [decision 0365](../../decisions/0365-an-mcp-servers-json-answered-as-text-is-a-declared-result-form-and-the-pack-speaks-the-earlier-handshake-revision.md)), `absent_error` (the text of the tool's error result that means the record is not there), `records` (the field of a list tool's result that holds the records), `key` (the fields of a result that make the record's key), `key_args` (the arguments that take the parts of a record's key, in order, so that a read-back and a lookup need no arguments of their own; for a read they are filled from the operation's key inputs as arguments of its step), `stamp` (the argument that carries a record's stamp), `locator` (the argument that takes a screen element's strict locator, which the driver fills from the screen's model and no binding states; [decision 0539](../../decisions/0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md)), and `free_text`: `false` is a reviewer's statement that the server does not run the text the tool is given, which a tool whose whole input is one string needs before it is called; `true` records that it does, and the tool is never called |
 | `credential` | Which vault reference the server is given, and how: a header for a remote server, an environment variable for a local program. Not built: the mapping has no such field yet. A remote server is given the bearer token of the session's lease, through `upstream_mcp`, and a local program is given no credential |
 | `purpose` | `tools`, or `discovery` for a server used only as a discovery provider |
+| `errors` | How the server's own error codes are sorted into the engine's failure classes ([decision 0537](../../decisions/0537-an-mcp-mapping-sorts-an-upstreams-error-codes-into-the-engines-failure-classes.md)): `code`, the names of the members of an error result's structured content that lead to its code, from the outside in; and `classes`, each code with `busy`, `drift`, or `policy`. A code is text, or a whole number written as text. The code is read from the structured content of an error result, or, for a tool whose `result` is `json_text`, from its first text item that is a JSON object. A code that matches no entry exactly, an error with no code there, and a mapping with no `errors` stay `rejected`. Two documents of one surface that say differently where the code is, or sort one code into two classes, do not compile (`mcp.mapping_conflict`) |
 
 A definition's digest is taken over its canonical form, with SHA-256: one JSON text of the tool's name, input schema, output schema, and annotations, object keys in byte order and no spaces. The title and the description are not part of it ([decision 0108](../../decisions/0108-an-upstream-mcp-server-is-reached-only-through-a-pinned-mapping-by-a-client-of-the-packs-own.md)).
+
+## Screen models
+
+A screen model sits on an upstream tool that reads a window as a UI tree ([decision 0539](../../decisions/0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md)). Locators live in the model and nowhere else (rule 8).
+
+| Field | Meaning |
+| --- | --- |
+| `screen` (required) | The screen's name, which a binding's `screen` names |
+| `surface` | The `mcp` surface whose tools read and act on it |
+| `read` (required) | `tool`, a tool of the surface's mapping with `effect: read`; `args`, the names of the act's arguments it is given; `tree`, the members of its structured result that lead to the tree's root |
+| `fingerprint` | The screen's structure when the model was written, as the pack computes it; a run records the one it found as `screen_fingerprint` |
+| `elements` (required) | Each element's strict locator: `role` and `name`, matched exactly, `resource_id` when given, and `nth`, the position among the matches in the order of the tree, when given |
+
+A binding of a tool whose mapping entry names a `locator` states `screen` and `element`. It lowers into two steps: `check_screen`, which reads the screen through its read tool with the act's arguments the model names, and the act's `call_tool`, which is given the element's locator `{role, name, resource_id?, nth?}` in the `locator` argument. The check reads each node's `role`, `name`, `resource_id`, and `children` and nothing else, of at most 20,000 nodes and 128 levels. The element must be there once: with no `nth`, exactly one node matches; with one, more than `nth` do. Otherwise the step stops with `screen_changed`, answered, before anything acts, and the drift marks the screen's model. The fingerprint is SHA-256 over the sorted set of each node's parent role, role, and resource id: a clock, a list's length, a field's value, and a name do not change it. A changed fingerprint with the element there once is a warning, recorded as `screen_elsewhere: changed`, and the step goes on. The fingerprint is never the upstream's own version stamp. The upstream must refuse a locator that matches nothing or several and never fall back to text or a place; its refusal is sorted by the mapping's `errors`.
 
 ## Verbs and how they lower
 
@@ -121,6 +136,7 @@ A definition's digest is taken over its canonical form, with SHA-256: one JSON t
 - **Every failure says whether the call was sent.** A lost connection, or a lost program, after a write call was sent is `possible_commit`. The supervisor reports whether a request on a lost connection ran.
 - **A write is verified only by the read tool.** A write with no mapped read tool is `irreversible`.
 - A step marked as a lookup may report a record absent.
+- **Each call names its run and the chain it acts for, as a label.** Every `tools/call` carries `_meta` with `anything2mcp/run_id`, the run's id, and `anything2mcp/principal_chain`, the list from the outside in: `{"kind": "person", "id"}`, one `{"kind": "agent", "id"}` per agent link (none until agents are told apart), `{"kind": "client", "label"}`, redacted, and `{"kind": "tool", "name"}`, the served tool. A step given no chain sends the run id alone; `tools/list` carries neither. It lets a server's own record say which run and person a call was for; it is never authorization, and the server must not decide by it ([decision 0538](../../decisions/0538-an-mcp-call-names-its-run-and-the-chain-it-acts-for-in-its-meta-as-a-label.md))
 
 ## Change detection
 
@@ -175,6 +191,8 @@ As built, the drafter writes the mapping entry for either kind of tool, and the 
 | `mcp.free_text` | Warning at the mapping, error at a binding | A mapped tool whose entry says `free_text: true`: a reviewer found that the server runs the text it is given. The tool is never called, and a binding that uses it does not compile. The compiler sees a tool's digest and not its schema, so the driver is what refuses a one-string tool that no reviewer has cleared |
 | `mcp.untrusted_unmarked` | Error | An output of an operation bound in this mode that is or holds text, and whose field type is not marked untrusted |
 | `mcp.service_unpinned` | Error | A surface named by a discovery file that pins no key, or one in another form, whose path is not absolute, steps back, or is on a share, or that names a program; or a key on a surface not named by a discovery file |
+| `mcp.screen_binding` | Error | A binding whose `screen`, `element`, or arguments do not fit its tool's `locator` or its screen's model, or whose screen's read tool is not mapped as a read ([decision 0539](../../decisions/0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md)) |
+| `mcp.screen_invalid` | Error | A screen model with a fingerprint that is not one, or an element with an empty role, name, or resource id |
 | `mcp.unencrypted_credentials` | Warning | A surface declares `unencrypted_credentials: accepted`: its credentials cross an unencrypted link to another machine |
 
 ## Effects and hazards
@@ -194,7 +212,11 @@ Hazards come from operations ([section 213](../2-kernel/213-effects-hazards-and-
 | --- | --- | --- |
 | `drift` | `upstream_tool_changed` | A pin does not match |
 | `drift` | `response_schema_mismatch` | A result that does not fit the pinned output schema, or that lacks a member the mapping names under `key` or `records` |
-| `rejected` | `app_validation_error` | The tool's own error result, for a call that was well formed |
+| `rejected` | `app_validation_error` | The tool's own error result, for a call that was well formed, whose code the mapping does not sort |
+| `busy` | `upstream_busy` | The tool's own error result, whose code the mapping's `errors` sorts as `busy`: what it acts on is held by a person, leased, paused for agents, or cooling down. Passes by itself; a run stopped by it is queued again without a person ([decision 0537](../../decisions/0537-an-mcp-mapping-sorts-an-upstreams-error-codes-into-the-engines-failure-classes.md)) |
+| `drift` | `upstream_drift` | The tool's own error result, whose code the mapping sorts as `drift`, such as an element that went stale |
+| `drift` | `screen_changed` | Before a step acts through a screen's element, the tree the screen's read tool returned holds the element's locator not exactly once; nothing was pressed ([decision 0539](../../decisions/0539-a-screen-model-sits-on-an-upstreams-ui-tree-read-tool-and-a-step-checks-it-before-it-acts.md)) |
+| `policy` | `upstream_refused` | The tool's own error result, whose code the mapping sorts as `policy`, such as an approval the upstream's person denied |
 | `unknown_variant` | `unexpected_status` | A protocol error the mapping did not foresee; an answer in another revision, or that is not a response; on an event stream, an event of another type, data that is not JSON, or a response to another request; an answer or a message on a stream longer than `max_message_bytes`; a stream up to its response longer than `max_stream_bytes`; a tool list of more pages than `max_tool_pages` |
 | `possible_commit` | `no_confirmation` | A write call was sent and the connection or the program was lost before its result. The contract's code: the handle raises it for a committing step whose fate is unknown |
 | `possible_commit` | `ambiguous_match` | A lookup found more than one record |
@@ -223,6 +245,7 @@ A small MCP server at `targets/example-mcp` ([README](../../../targets/example-m
 | Text from the server reaches a caller only marked untrusted | Test-application case 27, played by the stand |
 | Discovery calls no tool | The stand counts calls during `mcp_tools` |
 | Two identities never share a connection | A test with two sessions on one server |
+| A changed control stops the step before any input, and a change elsewhere is a warning | The stand's order-entry window, with a control renamed, doubled, or added; the stand counts no press for the first two |
 | A port that moves needs no new publish, and another program at the address gets no request | The stand started as a service on one port, then another, with the same compiled target; an impostor, a relay, and a stand with no proof route each count no request |
 
 Each row is proven by a test the [crate's design](../../architecture/crates/a2m-pack-mcp.md) names.

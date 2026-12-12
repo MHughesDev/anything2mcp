@@ -371,6 +371,7 @@ impl Discoverer for StubDiscoverer {
                     key: None,
                     stamp: None,
                     deadline: scope.deadline,
+                    chain: None,
                 };
                 let result = port.act(&step, &input).await;
                 *self.port_result.lock().unwrap() = Some(result);

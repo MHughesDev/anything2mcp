@@ -1004,6 +1004,7 @@ impl<'a> Run<'a> {
                 key: cx.record.and_then(|record| record.key),
                 stamp: cx.record.and_then(|record| record.stamp),
                 deadline,
+                chain: self.job.chain.as_ref(),
             };
             let empty = Values::new();
             let recorded = cx.record.map_or(&empty, |record| record.recorded);

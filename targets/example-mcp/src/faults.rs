@@ -64,6 +64,14 @@ pub enum FaultKind {
         /// The structured content to answer with.
         content: serde_json::Value,
     },
+    /// Do nothing and answer with an error result whose structured content
+    /// is this, as a server that signals its own error codes does: a
+    /// device held by a person, an element gone stale, an approval denied.
+    /// Nothing runs and nothing is stored. Applies to `tools/call` only.
+    ToolError {
+        /// The structured content of the error result.
+        content: serde_json::Value,
+    },
     /// Do nothing and answer with this HTTP status. Applies over HTTP only.
     HttpStatus {
         /// The HTTP status to answer with.
@@ -215,6 +223,14 @@ pub struct Settings {
     /// JSON, as the protocol's reference servers do by default.
     #[serde(default)]
     pub event_stream: bool,
+    /// List the tools of the order-entry window, `screen_read` and
+    /// `screen_press`, after the others.
+    #[serde(default)]
+    pub screens: bool,
+    /// The changes made to the order-entry window, in the order they were
+    /// set.
+    #[serde(default)]
+    pub screen_changes: Vec<crate::screen::ScreenChange>,
 }
 
 impl Default for Settings {
@@ -231,6 +247,8 @@ impl Default for Settings {
             drift: Vec::new(),
             announce: 0,
             event_stream: false,
+            screens: false,
+            screen_changes: Vec::new(),
         }
     }
 }

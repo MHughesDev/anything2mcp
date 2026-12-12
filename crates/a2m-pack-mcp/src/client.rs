@@ -925,14 +925,14 @@ impl Client {
         if self.revision == Revision::NoHandshake
             && let Some(object) = params.as_object_mut()
         {
-            object.insert(
-                "_meta".to_owned(),
-                json!({
-                    META_VERSION: self.revision.as_str(),
-                    META_CAPABILITIES: {},
-                    META_CLIENT: client_info(),
-                }),
-            );
+            let meta = object
+                .entry("_meta")
+                .or_insert_with(|| Json::Object(serde_json::Map::new()));
+            if let Some(meta) = meta.as_object_mut() {
+                meta.insert(META_VERSION.to_owned(), json!(self.revision.as_str()));
+                meta.insert(META_CAPABILITIES.to_owned(), json!({}));
+                meta.insert(META_CLIENT.to_owned(), client_info());
+            }
         }
         params
     }
@@ -1034,20 +1034,21 @@ impl Client {
         )))
     }
 
-    /// Calls one tool, once.
+    /// Calls one tool, once. `meta`, when given, is the request's `_meta`:
+    /// labels for the server, such as who the run acts for (decision 0538).
     pub(crate) async fn call_tool(
         &self,
         tool: &str,
         arguments: Json,
+        meta: Option<Json>,
         deadline: Deadline,
     ) -> Result<ToolResult, StepFailure> {
+        let mut params = json!({"name": tool, "arguments": arguments});
+        if let (Some(meta), Some(object)) = (meta, params.as_object_mut()) {
+            object.insert("_meta".to_owned(), meta);
+        }
         let raw = self
-            .request(
-                "tools/call",
-                json!({"name": tool, "arguments": arguments}),
-                Some(tool),
-                deadline,
-            )
+            .request("tools/call", params, Some(tool), deadline)
             .await?;
         // A result that asks for more input, or that stands for a task, is
         // one this build has no rule for.

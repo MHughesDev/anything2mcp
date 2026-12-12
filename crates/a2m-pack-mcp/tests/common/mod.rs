@@ -144,7 +144,7 @@ pub async fn listed_pins(url: &str) -> Vec<(String, String)> {
 /// text. The edit is given the file's path within the target.
 pub fn write_target(to: &Path, edit: &dyn Fn(&str, String) -> String) {
     let root = fixture_root();
-    for folder in ["", "mappings", "operations"] {
+    for folder in ["", "mappings", "operations", "screens"] {
         let from = root.join(folder);
         std::fs::create_dir_all(to.join(folder)).unwrap();
         for entry in std::fs::read_dir(&from).unwrap() {
@@ -248,8 +248,10 @@ pub fn remapped(
     let section = compiled_target
         .packs
         .iter_mut()
-        .find(|section| section.pack == a2m_pack_mcp::PACK)
-        .expect("the compiled target has the pack's section");
+        .find(|section| {
+            section.pack == a2m_pack_mcp::PACK && section.kind == a2m_pack_mcp::MAPPING_KIND
+        })
+        .expect("the compiled target has the pack's mapping section");
     let mut body: serde_json::Value = section.payload.decode().unwrap();
     let entry = &mut body["surfaces"][surface]["tools"][tool];
     assert!(entry.is_object(), "the mapping names the tool `{tool}`");

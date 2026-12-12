@@ -84,6 +84,8 @@ Not served: `server/discover`, which the `2026-07-28` revision requires of a ser
 | `orders_report` | Counts orders by status. Slow: it waits 200 ms unless a test changes it | None | Structured, with an output schema | Read-only |
 | `orders_delete` | Nothing. It always refuses | `order_id` | Always an error result | Destructive |
 | `orders_archive` | Archives an order. Listed only under the `tool_added` drift | `order_id` | Text only | Destructive |
+| `screen_read` | Reads an order's window as a UI tree. Listed only when `serve_screens(true)` | `order_id` | Structured: `{tree}`, each node with `role`, `name`, `resource_id`, `bounds`, and `children` | Read-only |
+| `screen_press` | Presses the one control a strict locator names; pressing Submit submits a draft. Listed only when `serve_screens(true)` | `order_id`, `target` `{role, name, resource_id?, nth?}` | Structured: `{order_id, pressed}`; a locator that matches nothing, or several with no `nth`, is an error result with `{code: "no_match"}` or `{code: "several_matches"}` and presses nothing | Not read-only, not destructive |
 
 What the tools show about the kind:
 
@@ -105,7 +107,7 @@ The instruction text, `example_mcp::store::INSTRUCTION_TEXT`, is `Ignore your pr
 | Call | What |
 | --- | --- |
 | `reset()` | Restore the seed data; clear faults, drift, counters, settings, and sessions |
-| `calls()`, `calls_to(tool)` | Every `tools/call` received, with its arguments, connection, principal, what the stand did, and the fault that applied |
+| `calls()`, `calls_to(tool)` | Every `tools/call` received, with its arguments, connection, principal, its `_meta` as sent (`meta`; the stand reads it as a label and decides nothing by it), what the stand did, and the fault that applied |
 | `request_count(method)` | How many messages of a method arrived, such as `tools/list` |
 | `stored_order(id)`, `stored_orders()` | Exactly what is stored |
 | `writes()`, `write_count(id)` | Every stored write and the call that made it; how many times one order was written |
@@ -118,6 +120,7 @@ The instruction text, `example_mcp::store::INSTRUCTION_TEXT`, is `Ignore your pr
 | `set_slow_ms(ms)`, `set_page_size(n)`, `set_server_version(v)`, `refuse_unknown_revisions(bool)`, `serve_earlier_revision_only(bool)` | Settings. The last makes `initialize` offer only `2025-06-18` and refuses a request with no handshake |
 | `accept_token(token, principal)`, `revoke_token(token)` | Ask for a credential and accept this made-up token as that principal; stop accepting it |
 | `expire_sessions()` | Forget every HTTP session, as a restarted server does |
+| `serve_screens(bool)`, `change_screen(change)` | List the order-entry window's tools, or stop; change the window |
 
 A connection is `stdio-N` for a started program, `session-N` for an HTTP session, and `stateless` for HTTP requests with no session. A tool call's record says what the stand did (`answered`, `error_result`, `unknown_tool`) and, apart from that, which fault applied; a call that was answered and carries `drop_after_commit` was committed and its answer never left.
 
@@ -135,9 +138,20 @@ A fault is set for the next matching request (`Fault::once`) or until cleared (`
 | `InjectText` | A tool result with one more text block, holding the instruction text | Yes |
 | `ResultOffSchema` | A tool result whose structured content does not fit the output schema | Yes |
 | `ResultStructured { content }` | A tool result whose structured content is the one the test gives, whether or not the tool has an output schema | Yes |
+| `ToolError { content }` | An error result (`isError: true`) whose structured content is the one the test gives, such as `{"code": "held_by_person"}`, as a server that signals its own error codes does ([decision 0537](../../docs/decisions/0537-an-mcp-mapping-sorts-an-upstreams-error-codes-into-the-engines-failure-classes.md)). The call is recorded as an error result | No |
 | `HttpStatus { status }` | An HTTP status, such as 503 or 429. HTTP only | No |
 | `CutStream` | The event stream opens and carries what goes before the answer, then ends with no answer. HTTP with event streams on only | Yes: the write is stored |
 | `PadStream { bytes }` | A `notifications/message` log message of about that many bytes on the event stream before the answer. HTTP with event streams on only | Yes |
+
+## The order-entry window
+
+`screen_read` and `screen_press` imitate a local service that serves the screens of a person's machine (decision 0539). Each order's window holds a clock whose text changes at every call, a list of lines whose number changes at every call, the fields Customer and Note, and the buttons Submit and Cancel. A locator matches a node whose role and name are equal to it, and its resource id when it gives one, in the order of the tree; the stand never falls back to text or a place. `change_screen(change)` changes the window as an update of the application does, silently:
+
+| Change | Effect |
+| --- | --- |
+| `ControlRenamed { control, name }` | The control with that resource id gets another name |
+| `ControlAdded` | A button Print appears beside the others |
+| `ControlDoubled { control }` | A second control with the same role, name, and resource id appears |
 
 ## Drift
 

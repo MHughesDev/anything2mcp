@@ -59,6 +59,10 @@ pub struct CallRecord {
     /// The fault that applied. The outcome says what the stand did; the fault
     /// says what became of the answer.
     pub fault: Option<FaultKind>,
+    /// The request's `_meta` exactly as received, if it had one: where a
+    /// client labels the call, such as with the run and who it is for.
+    #[serde(default)]
+    pub meta: Option<Value>,
 }
 
 /// One connection the stand has seen.

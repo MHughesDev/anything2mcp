@@ -262,6 +262,23 @@ async fn an_mcp_server_is_read_through_the_mcp_pack() {
     assert_eq!(read["note"], held.note.as_str(), "{read}");
     assert_eq!(stand.control().calls_to("orders_get").unwrap(), 2);
     assert_eq!(stand.control().write_count("A-100").unwrap(), 0);
+    // Each call named its own run and who the run acted for, as labels in
+    // its `_meta`: the person, the client, and the tool (decision 0538).
+    let mut runs = Vec::new();
+    for call in stand.control().calls().unwrap() {
+        let meta = call.meta.expect("the call carried a `_meta`");
+        runs.push(meta["anything2mcp/run_id"].as_str().unwrap().to_owned());
+        let chain = meta["anything2mcp/principal_chain"].as_array().unwrap();
+        let kinds: Vec<&str> = chain
+            .iter()
+            .map(|link| link["kind"].as_str().unwrap())
+            .collect();
+        assert_eq!(kinds, ["person", "client", "tool"], "{chain:?}");
+        assert!(chain[0]["id"].as_str().is_some_and(|id| !id.is_empty()));
+        assert_eq!(chain[2]["name"], "example_order_get");
+    }
+    runs.dedup();
+    assert_eq!(runs.len(), 2, "{runs:?}");
     world.close().await;
 }
 

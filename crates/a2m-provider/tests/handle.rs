@@ -273,6 +273,7 @@ fn input<'a>(
         key,
         stamp: None,
         deadline: Deadline::after(Duration::from_secs(30)),
+        chain: None,
     }
 }
 
