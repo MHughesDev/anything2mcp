@@ -109,8 +109,9 @@ impl Observer {
     pub async fn observing_tab(&self, profile: &ProfileKey, env: &PageEnvironment, allow: &SafeRequests,
         origins: &Origins) -> Result<ObserveTab, BrowserError>;
     /// A tab a person uses in a window while the engine watches (decision 0392, point 1): sent once to `start`, nowhere after.
+    /// `wait` is the first address's, counted once the window's browser has started (decision 0543).
     pub async fn watching_tab(&self, profile: &ProfileKey, env: &PageEnvironment, notice: &str, origins: &Origins,
-        start: &WatchStart, deadline: Deadline) -> Result<WatchTab, BrowserError>;
+        start: &WatchStart, wait: Duration) -> Result<WatchTab, BrowserError>;
     pub fn availability(&self) -> Availability;
 }
 /// The first address of a watching tab: on the origins, and not looking like an action (decision 0144).
@@ -333,7 +334,7 @@ In an `ActTab` the page may write, and these rows still hold: the tab's own docu
 
 ### The watching tab
 
-A `WatchTab` ([decision 0392](../../decisions/0392-a-page-that-reads-by-a-method-that-may-write-is-learned-from-a-persons-watched-use-and-read-through-an-asserted-request.md), point 1; built in package E2c, [decision 0411](../../decisions/0411-the-watching-tab-records-from-the-browsers-network-events-and-keeps-each-screen-without-its-values.md)) is a tab of a window, opened as the sign-in window is: the browser started afresh, its first tab the engine's notice, which says what is kept. `Observer::watching_tab` sends it once to a `WatchStart`, an address on the surface's origins that does not look like an action, and the engine sends it nowhere after that. It has no `Look`, no input, no `fetch`, and no read from inside the page: its public methods are listed above, and a test of the crate's source holds them to that list.
+A `WatchTab` ([decision 0392](../../decisions/0392-a-page-that-reads-by-a-method-that-may-write-is-learned-from-a-persons-watched-use-and-read-through-an-asserted-request.md), point 1; built in package E2c, [decision 0411](../../decisions/0411-the-watching-tab-records-from-the-browsers-network-events-and-keeps-each-screen-without-its-values.md)) is a tab of a window, opened as the sign-in window is: the browser started afresh, its first tab the engine's notice, which says what is kept. `Observer::watching_tab` sends it once to a `WatchStart`, an address on the surface's origins that does not look like an action, and the engine sends it nowhere after that. The `wait` it is given is the first address's `goto`, counted once the window's browser has started and its tab is open: a start waits for every other start of a browser in the process and is bounded by `launch_deadline`, and on a busy machine took longer than the whole wait, which a deadline made before the start had spent before the page was asked for ([decision 0543](../../decisions/0543-a-wait-is-counted-from-what-it-waits-for-and-a-discovery-is-answered-once-it-has-ended.md)). It has no `Look`, no input, no `fetch`, and no read from inside the page: its public methods are listed above, and a test of the crate's source holds them to that list.
 
 | What | How |
 | --- | --- |
