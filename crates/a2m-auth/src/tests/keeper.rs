@@ -630,6 +630,48 @@ async fn a_chosen_credential_of_one_byte_is_refused_and_nothing_is_stored() {
     assert!(!world.is_registered("q"));
 }
 
+/// A stored credential is removed for its owner alone: removing it for
+/// another person removes nothing, and removing it twice finds nothing the
+/// second time (decision 0535).
+#[tokio::test]
+async fn a_stored_credential_is_removed_for_its_owner_alone() {
+    let world = World::new(STORED_RENEWING).await;
+    let (owner, other) = (person_key(1), person_key(2));
+    let password = reference("password");
+    world
+        .credentials
+        .put(
+            &owner.workspace,
+            &owner.identity,
+            &password,
+            &Secret::new("secret-for-tests-removal"),
+        )
+        .await
+        .unwrap();
+    let credentials = &world.credentials;
+    let removes = async |key: &SessionKey| {
+        credentials
+            .remove(&key.workspace, &key.identity, &password)
+            .await
+            .unwrap()
+    };
+    assert!(!removes(&other).await);
+    assert!(
+        credentials
+            .holds(&owner.workspace, &owner.identity, &password)
+            .await
+            .unwrap()
+    );
+    assert!(removes(&owner).await);
+    assert!(
+        !credentials
+            .holds(&owner.workspace, &owner.identity, &password)
+            .await
+            .unwrap()
+    );
+    assert!(!removes(&owner).await);
+}
+
 /// The count of a refused credential is the session's record's, so a
 /// restart of the engine does not clear it: a program that asks again, and
 /// every lease, is refused without sending. It is cleared when the person

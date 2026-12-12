@@ -438,6 +438,26 @@ pub(crate) fn put_credential(
     Ok(())
 }
 
+/// Removes the sealed credential stored under a reference for one owner.
+/// `true` when one was there.
+pub(crate) fn remove_credential(
+    tx: &mut Tx<'_>,
+    workspace: &WorkspaceId,
+    owner: &str,
+    reference: &CredentialRef,
+) -> Result<bool, Failure> {
+    let removed = tx.tables(OWNER).execute(
+        "DELETE FROM session_credentials
+         WHERE workspace_id = ?1 AND owner = ?2 AND reference = ?3",
+        &[
+            SqlValue::from(workspace.to_string()),
+            SqlValue::from(owner),
+            SqlValue::from(reference.as_str()),
+        ],
+    )?;
+    Ok(removed > 0)
+}
+
 /// The sealed credential stored under a reference for one owner.
 pub(crate) fn credential(
     tx: &mut Tx<'_>,

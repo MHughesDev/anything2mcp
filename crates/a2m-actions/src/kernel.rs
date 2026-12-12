@@ -683,6 +683,13 @@ impl Kernel {
                 // 0220).
                 let failure = if health.store.strength == a2m_vault::StoreStrength::Passphrase {
                     a2m_vault::PassphraseKeyStore::not_given(crate::paths::PASSPHRASE_VARIABLE)
+                } else if health.store.strength == a2m_vault::StoreStrength::HostKey {
+                    // The host-key route names why it was not taken: no key,
+                    // a key that is not one, or a keychain that does not
+                    // answer (decision 0536).
+                    health.store_failure.clone().unwrap_or_else(|| {
+                        a2m_vault::HostKeyStore::not_given(crate::paths::HOST_KEY_VARIABLE)
+                    })
                 } else {
                     codes::busy(
                         a2m_vault::codes::KEY_STORE_UNREACHABLE,
@@ -1306,4 +1313,23 @@ pub(crate) fn note_published(
         ],
     )?;
     Ok(())
+}
+
+/// Takes `target` out of the published targets of `workspace`, so that no
+/// tool of it is served (decision 0535). Its versions stay in the store as
+/// records; a later publish of a target of the same name puts it back.
+/// `true` when it was among them.
+pub(crate) fn forget_published(
+    tx: &mut Tx<'_>,
+    workspace: &WorkspaceId,
+    target: &TargetName,
+) -> Result<bool, Failure> {
+    let removed = tx.tables(Owner::Actions).execute(
+        "DELETE FROM actions_targets WHERE workspace_id = ?1 AND target = ?2",
+        &[
+            SqlValue::from(workspace.to_string()),
+            SqlValue::from(target.as_str()),
+        ],
+    )?;
+    Ok(removed > 0)
 }

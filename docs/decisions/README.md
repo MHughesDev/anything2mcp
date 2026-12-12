@@ -522,6 +522,8 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0530 | [The page after an act lists what it gave](0530-the-page-after-an-act-lists-what-it-gave.md) | Accepted |
 | 0531 | [The server is listed in the MCP Registry from its pip package](0531-the-server-is-listed-in-the-mcp-registry-from-its-pip-package.md) | Accepted |
 | 0532 | [Agents never authorize themselves, and every served MCP server enforces](0532-agents-never-authorize-themselves-and-every-served-mcp-server-enforces.md) | Accepted (points 1 and 2 an owner decision) |
+| 0535 | [A target and a stored secret are removed through the registry](0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md) | Accepted (point 1 an owner decision) |
+| 0536 | [The vault takes its root key from a key its host gives](0536-the-vault-takes-its-root-key-from-a-key-its-host-gives.md) | Accepted |
 | 0543 | [A wait is counted from what it waits for, and a discovery is answered once it has ended](0543-a-wait-is-counted-from-what-it-waits-for-and-a-discovery-is-answered-once-it-has-ended.md) | Accepted (design decision) |
 | 0544 | [A discovery with no session is prepared in the discovery profile](0544-a-discovery-with-no-session-is-prepared-in-the-discovery-profile.md) | Accepted (design decision) |
 | 0545 | [The MCP door follows only a call whose answer is its run](0545-the-mcp-door-follows-only-a-call-whose-answer-is-its-run.md) | Accepted (design decision) |

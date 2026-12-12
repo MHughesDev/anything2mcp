@@ -14,11 +14,15 @@ use a2m_core::{Failure, FailureClass, Secret};
 use a2m_local::{Launch, codes as local_codes};
 
 use super::Host;
-use crate::engine::{PASSPHRASE_VARIABLE, settings_of};
+use crate::engine::{HOST_KEY_VARIABLE, PASSPHRASE_VARIABLE, settings_of};
 
 /// The flag of `serve` that has it read the vault's passphrase from its
 /// standard input, to its end, before it opens the vault.
 pub(crate) const PASSPHRASE_FROM_STDIN: &str = "--passphrase-from-stdin";
+
+/// The flag of `serve` that has it read the host application's key for the
+/// vault from its standard input before it opens the vault (decision 0536).
+pub(crate) const HOST_KEY_FROM_STDIN: &str = "--host-key-from-stdin";
 
 /// The names of the environment an engine started on demand keeps: where
 /// the directories are, who the user is, the system's own, the language,
@@ -80,7 +84,7 @@ fn kept(name: &str) -> bool {
     } else {
         name.to_owned()
     };
-    if name == PASSPHRASE_VARIABLE {
+    if name == PASSPHRASE_VARIABLE || name == HOST_KEY_VARIABLE {
         return false;
     }
     if let Some(rest) = name.strip_prefix("A2M_")
@@ -173,12 +177,35 @@ pub(crate) fn plan_for(
     // without the passphrase the command stops by the vault's own name for
     // it, and starts no engine that could not open its vault.
     let route = a2m_vault::PassphraseRoute::of_backend(settings.text("vault.backend"));
+    let host_key_route = a2m_vault::HostKeyRoute::of_backend(settings.text("vault.backend"));
+    // A key for a route the settings do not choose starts no engine that
+    // would quietly open another store (decision 0536).
+    if host_key_route != a2m_vault::HostKeyRoute::Enabled
+        && environment
+            .get(HOST_KEY_VARIABLE)
+            .is_some_and(|value| !value.is_empty())
+    {
+        return Err(a2m_vault::HostKeyStore::not_enabled());
+    }
     let input = if route == a2m_vault::PassphraseRoute::Enabled {
         let given = environment
             .get(PASSPHRASE_VARIABLE)
             .filter(|value| !value.is_empty())
             .ok_or_else(|| a2m_vault::PassphraseKeyStore::not_given(PASSPHRASE_VARIABLE))?;
-        Some(Secret::new(given.clone()))
+        Some((PASSPHRASE_FROM_STDIN, Secret::new(given.clone())))
+    } else if host_key_route == a2m_vault::HostKeyRoute::Enabled
+        && settings
+            .text("vault.host_key_entry")
+            .is_none_or(str::is_empty)
+    {
+        // The host-key route, with no keychain entry named: the key comes
+        // the passphrase's way, on the pipe (decision 0536). With an entry
+        // named, the engine reads the keychain itself.
+        let given = environment
+            .get(HOST_KEY_VARIABLE)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| a2m_vault::HostKeyStore::not_given(HOST_KEY_VARIABLE))?;
+        Some((HOST_KEY_FROM_STDIN, Secret::new(given.clone())))
     } else {
         None
     };
@@ -191,9 +218,10 @@ pub(crate) fn plan_for(
     }
     args.push("serve".to_owned());
     args.push(STARTED_ON_DEMAND.to_owned());
-    if input.is_some() {
-        args.push(PASSPHRASE_FROM_STDIN.to_owned());
-    }
+    let input = input.map(|(flag, secret)| {
+        args.push(flag.to_owned());
+        secret
+    });
     // The engine runs in its data directory, which outlives every project
     // folder and is the user's own; it holds no caller's folder open.
     std::fs::create_dir_all(&paths.data)
@@ -224,6 +252,10 @@ mod tests {
             ("LC_ALL", "C"),
             ("XDG_RUNTIME_DIR", "/run/user/1000"),
             ("A2M_VAULT_PASSPHRASE", "secret-for-tests-passphrase"),
+            (
+                "A2M_VAULT_HOST_KEY",
+                "5ec7e7f0a2b14c3d9e8f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5",
+            ),
             ("EXAMPLE_API_TOKEN", "example-token-1"),
             ("EXAMPLE_SECRET_KEY", "example-key-1"),
             ("HTTPS_PROXY", "http://user:secret-for-tests@proxy.example"),
@@ -244,5 +276,73 @@ mod tests {
                 "XDG_RUNTIME_DIR"
             ]
         );
+    }
+
+    /// A command that starts the engine on the host-key route hands the
+    /// key on the pipe, with the flag that has `serve` read it, and never in
+    /// the arguments or the environment; a key for a route the settings do
+    /// not choose starts nothing (decision 0536).
+    #[test]
+    fn the_host_key_goes_on_the_pipe_and_only_for_its_route() {
+        let home = std::env::temp_dir().join(format!(
+            "a2m-start-host-key-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |since| since.as_nanos())
+        ));
+        let paths = a2m_actions::Paths::under(&home);
+        std::fs::create_dir_all(&paths.installation_config).unwrap();
+        let key = "5ec7e7f0a2b14c3d9e8f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5";
+        let environment: BTreeMap<String, String> = [
+            ("A2M_HOME", home.to_str().unwrap()),
+            ("A2M_VAULT_HOST_KEY", key),
+        ]
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .collect();
+        let program = std::path::Path::new("/opt/example/anything2mcp");
+        let settings = paths.installation_config.join("settings.toml");
+
+        std::fs::write(&settings, "[vault]\nbackend = \"host_key\"\n").unwrap();
+        let launch = super::plan_for(Some(program), &environment, &paths, None, true).unwrap();
+        assert!(
+            launch
+                .args
+                .iter()
+                .any(|arg| arg == super::HOST_KEY_FROM_STDIN)
+        );
+        assert_eq!(
+            launch.input.as_ref().map(a2m_core::Secret::expose),
+            Some(key)
+        );
+        assert!(!launch.args.iter().any(|arg| arg.contains(key)));
+        assert!(!launch.environment.values().any(|value| value.contains(key)));
+
+        // With a keychain entry named, the engine reads the keychain, and
+        // the pipe carries nothing.
+        std::fs::write(
+            &settings,
+            "[vault]\nbackend = \"host_key\"\nhost_key_entry = \"example-host/vault\"\n",
+        )
+        .unwrap();
+        let launch = super::plan_for(Some(program), &environment, &paths, None, true).unwrap();
+        assert!(launch.input.is_none());
+        assert!(
+            !launch
+                .args
+                .iter()
+                .any(|arg| arg == super::HOST_KEY_FROM_STDIN)
+        );
+
+        std::fs::write(&settings, "[vault]\nbackend = \"passphrase\"\n").unwrap();
+        let mut with_both = environment.clone();
+        with_both.insert(
+            "A2M_VAULT_PASSPHRASE".to_owned(),
+            "secret-for-tests-passphrase".to_owned(),
+        );
+        let refused = super::plan_for(Some(program), &with_both, &paths, None, true).unwrap_err();
+        assert_eq!(refused.code().as_str(), "vault_host_key_not_enabled");
+        let _ = std::fs::remove_dir_all(&home);
     }
 }
