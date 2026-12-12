@@ -65,8 +65,12 @@ pub struct CommandFace {
     pub args: Vec<CommandArg>,
     /// Whether the client end carries the action out itself.
     pub client: bool,
-    /// Whether the action returns a `run_id` at once.
+    /// Whether the action may take long, as [`ActionDef::long_running`]
+    /// says.
     pub long_running: bool,
+    /// How a long-running action's answer is followed, as
+    /// [`ActionDef::follow_note`] says; `None` for every other action.
+    pub follow_note: Option<&'static str>,
 }
 
 /// The command face of one action.
@@ -124,6 +128,7 @@ pub fn command_faces_of(def: &ActionDef) -> CommandFace {
         args,
         client: def.runs_in == RunsIn::Client,
         long_running: def.long_running,
+        follow_note: def.follow_note(),
     }
 }
 

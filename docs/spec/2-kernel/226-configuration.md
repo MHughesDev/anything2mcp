@@ -177,7 +177,7 @@ Each table gives the key, its type or values, its default on one machine, its sc
 | `identity.default_mode`, `identity.allowed_modes` (not built) | Identity modes ([section 215](215-sessions-and-the-session-keeper.md)) | The user's own sign-in | I | no |
 | `sessions.keep_alive_hours` | Hours after last use | 8 | U | no |
 | `sessions.probe_minutes` | Minutes, used when the auth file declares no idle timeout | 15 | U | no |
-| `sessions.login_wait_minutes` | Minutes an interactive call waits for a sign-in | 5 | U | no |
+| `sessions.login_wait_minutes` | Minutes an interactive call waits for a sign-in. A person's press of Carry out on a sign-in waits for the sign-in to end, up to 10 minutes, whatever this says ([decision 0551](../../decisions/0551-a-press-on-a-sign-in-is-carried-out-until-the-sign-in-has-ended.md)) | 5 | U | no |
 | `sessions.attempt_limit` (not built) | 1 to 3 tries of a stored credential | 1 | I | no |
 
 **The engine.** Retries are fixed by failure class: only `transient` has a count, and only for reads and idempotent steps; `mismatch` re-reads once; every other class never retries.

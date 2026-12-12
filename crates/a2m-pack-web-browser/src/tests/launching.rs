@@ -428,6 +428,49 @@ async fn a_launch_dropped_after_its_program_started_is_stopped_by_the_shutdown()
     stand.end().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_start_holds_the_start_gate_only_to_its_first_answer() {
+    // One browser starts at a time, from the start of its program to its
+    // first answer (decision 0134). Here one set's browser has answered
+    // and its start goes no further; another set's browser must still
+    // start, and not wait for the first one's context, locks, or notice.
+    let stall = Arc::new(crate::browsers::StallOnce::default());
+    let mut stalling = test_support::settings();
+    stalling.stall_after_answer = Some(Arc::clone(&stall));
+    let first = Stand::new("answered-then-stalled", stalling, &[]);
+    let second = Stand::with_browser("starts-after-an-answer");
+    let clerk = profile("clerk");
+    let mut opening = {
+        let (browsers, clerk) = (first.browsers.clone(), clerk.clone());
+        tokio::spawn(async move { browsers.open(&clerk, Visibility::Background).await })
+    };
+    tokio::select! {
+        opened = &mut opening => {
+            must(opened.unwrap());
+            panic!("a stalled start finished");
+        }
+        () = stall.started.notified() => {}
+    }
+    // Bounded by the launch deadline of a start alone: with the gate still
+    // held by the first set, this start would wait for ever.
+    let deadline = second.browsers.shared.settings.launch_deadline;
+    let browser = must(
+        tokio::time::timeout(
+            deadline,
+            second.browsers.open(&clerk, Visibility::Background),
+        )
+        .await
+        .expect("the second start waited for the first after its first answer"),
+    );
+    assert_eq!(browser.health(), BrowserHealth::Idle);
+    drop(browser);
+    // The first start is dropped where it stands, and leaves nothing.
+    opening.abort();
+    assert!(opening.await.unwrap_err().is_cancelled());
+    second.end().await;
+    first.end().await;
+}
+
 /// The program in this crate's examples that stops as a browser does when
 /// it cannot make its sandbox, built by `cargo test` into the `examples`
 /// folder of the build profile this test runs from.

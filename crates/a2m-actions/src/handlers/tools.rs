@@ -2692,9 +2692,16 @@ pub(crate) async fn submit_discovery(
             budgets: Vec::new(),
         })
         .await?;
-    Ok(match admitted {
+    let run = match admitted {
         Admitted::New { run, .. } | Admitted::Existing { run } => run,
-    })
+    };
+    // Every caller waits for the discovery before it answers: the door
+    // that asked is told of it, to say what it does meanwhile (decision
+    // 0549).
+    if let Some(tap) = &call.runs {
+        tap.tell(run);
+    }
+    Ok(run)
 }
 
 handler!(

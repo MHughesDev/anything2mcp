@@ -512,6 +512,7 @@ async fn the_agent_cannot_raise_its_own_level_through_any_door() {
         )),
         given: None,
         decided: None,
+        runs: None,
     };
     let refused = world.kernel.run_handler(&def, call).await.unwrap_err();
     assert_eq!(refused.code().as_str(), "person_required");

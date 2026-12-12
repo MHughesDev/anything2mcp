@@ -239,6 +239,16 @@ mod tests {
     }
 
     #[test]
+    fn a_block_scalar_is_placed_at_its_indicator() {
+        // saphyr-parser 0.4 starts a block scalar's span at its `|` or `>`,
+        // as libyaml does; 0.3 started it at the first line of its text.
+        let docs = parse(&file(), "steps:\n  run: |\n    one\n    two\n").unwrap();
+        let run = docs[0].get("steps").unwrap().get("run").unwrap();
+        assert_eq!(run.as_text(), Some("one\ntwo\n"));
+        assert_eq!((run.at.line, run.at.column), (2, 8));
+    }
+
+    #[test]
     fn other_line_endings_and_a_byte_order_mark_change_nothing() {
         let unix = "a: 1\nb:\n  - x\n  - y\ntext: >\n  one\n  two\n";
         let windows = format!("\u{feff}{}", unix.replace('\n', "\r\n"));
