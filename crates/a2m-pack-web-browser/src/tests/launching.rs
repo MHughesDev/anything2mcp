@@ -705,8 +705,22 @@ async fn a_browser_keeps_its_log_while_it_runs_and_the_engine_removes_it_once_en
         .join("profiles")
         .join(clerk.place())
         .join(crate::launch::LOG_FILE);
-    // The browser opens its log file as it starts; the engine no longer
-    // removes it once the browser has answered (decision 0556).
+    // The engine no longer removes the log once the browser has answered
+    // (decision 0556). A browser opens the file when it first writes at
+    // the level it is given: on Linux and macOS it has written by now, and
+    // its own file is still there. Chromium on Windows may have written
+    // nothing yet, and so has no file (seen on CI's Windows runner); there
+    // the test places a line itself, and what it holds is the removal once
+    // the browser has ended. That the log is kept across the answer is
+    // held on Linux and macOS, also by
+    // `a_browser_silent_after_it_answered_is_a_slow_start_named_with_what_it_last_wrote`.
+    if cfg!(windows) && !log.exists() {
+        std::fs::write(
+            &log,
+            "[1:1:1212/000000.0:ERROR:a/b.cc:1] placed by the test\n",
+        )
+        .unwrap();
+    }
     assert!(log.is_file(), "{}", log.display());
     drop(browser);
     assert!(stand.browsers.close(&clerk).await.complete);

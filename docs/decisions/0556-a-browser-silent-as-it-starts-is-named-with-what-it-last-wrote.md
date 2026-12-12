@@ -49,6 +49,8 @@ The cause of the silence was looked for and not found (the session's journal ent
 - `a_browser_keeps_its_log_while_it_runs_and_the_engine_removes_it_once_ended`, against a real browser: the file is there while the browser runs and gone once the engine has closed it. With the old removal put back, it fails.
 - `a_silent_browsers_log_shows_its_last_lines_in_order_redacted_and_bounded` and `only_the_end_of_a_long_log_is_read_and_from_a_whole_line` (`launch.rs`).
 
+On CI's Windows runner, Chromium had no log file once it had answered: it opens the file when it first writes at the level it is given, and it had written nothing. So the test with a real browser places a line itself on Windows when there is no file, and there holds only the removal once the browser has ended; on Linux and macOS it holds the browser's own file, and the keeping across the answer is also held by the fake browser's test.
+
 ## Revisit if
 
 A CI failure on macOS shows what the browser last wrote: then that line is where the cause is looked for next. If it shows "it wrote no error in its log" every time, the next diagnostic is the browser's exit status and its warnings (the alternatives above).
