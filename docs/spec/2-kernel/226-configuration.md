@@ -151,7 +151,8 @@ Each table gives the key, its type or values, its default on one machine, its sc
 | `store.database` (not built) | A SQLite path, or a Postgres address with a secret reference | One SQLite file in the data directory | I | no |
 | `store.blobs` (not built) | A directory, or an object store address | The data directory | I | no |
 | `store.free_space_floor` | Bytes | A draft: 1 GiB; with fewer bytes free on the disk that holds the evidence blobs, the kernel is `degraded` with the part `evidence_space`: writes stop and reads keep the lowest capture level ([section 224](224-when-the-engine-itself-fails.md)). Measured on Linux and macOS; not yet on Windows, where no free space is checked | I | no |
-| `vault.backend` | `os_keystore`; `passphrase`, which derives the root key from the passphrase the engine is started with, of at least 16 bytes, in the environment variable `A2M_VAULT_PASSPHRASE`; or an external secrets manager by reference | `os_keystore` where the build has an operating-system key store (Windows, macOS); `passphrase` where it has none (Linux) ([decision 0220](../../decisions/0220-a-first-run-on-linux-needs-no-administrators-file.md)) | I | no |
+| `vault.backend` | `os_keystore`; `passphrase`, which derives the root key from the passphrase the engine is started with, of at least 16 bytes, in the environment variable `A2M_VAULT_PASSPHRASE`; `host_key`, which derives it from a key of 32 bytes the host application gives, on the engine's standard input (from `A2M_VAULT_HOST_KEY` of the command that starts it) or from the keychain entry `vault.host_key_entry` names ([decision 0536](../../decisions/0536-the-vault-takes-its-root-key-from-a-key-its-host-gives.md)); or an external secrets manager by reference | `os_keystore` where the build has an operating-system key store (Windows, macOS); `passphrase` where it has none (Linux) ([decision 0220](../../decisions/0220-a-first-run-on-linux-needs-no-administrators-file.md)) | I | no |
+| `vault.host_key_entry` | With `host_key`: the operating system's keychain entry that holds the key, as `<service>/<account>`; it holds 32 bytes, or 64 hexadecimal digits as text | Empty: the key comes on the engine's standard input | I | no |
 | `vault.root_key` (not built) | A key reference | The key store's own | I | no |
 | `files.allowed_roots` | The word `<project>`, which stands for any folder that holds a project file, and full paths of folders | `<project>` | U | yes |
 | `files.max_upload_bytes` | Bytes | A draft | U | no |
@@ -176,7 +177,7 @@ Each table gives the key, its type or values, its default on one machine, its sc
 | `identity.default_mode`, `identity.allowed_modes` (not built) | Identity modes ([section 215](215-sessions-and-the-session-keeper.md)) | The user's own sign-in | I | no |
 | `sessions.keep_alive_hours` | Hours after last use | 8 | U | no |
 | `sessions.probe_minutes` | Minutes, used when the auth file declares no idle timeout | 15 | U | no |
-| `sessions.login_wait_minutes` | Minutes an interactive call waits for a sign-in | 5 | U | no |
+| `sessions.login_wait_minutes` | Minutes an interactive call waits for a sign-in. A person's press of Carry out on a sign-in waits for the sign-in to end, up to 10 minutes, whatever this says ([decision 0551](../../decisions/0551-a-press-on-a-sign-in-is-carried-out-until-the-sign-in-has-ended.md)) | 5 | U | no |
 | `sessions.attempt_limit` (not built) | 1 to 3 tries of a stored credential | 1 | I | no |
 
 **The engine.** Retries are fixed by failure class: only `transient` has a count, and only for reads and idempotent steps; `mismatch` re-reads once; every other class never retries.
@@ -311,7 +312,7 @@ What each pack's section designs beyond the keys below, none of it declared yet:
 | Stream ([section 309](../3-packs/309-the-stream-pack.md)) | The ceiling on every wait, which a channel's `max` may not pass; the size of a discovery sample |
 | Device ([section 310](../3-packs/310-the-device-pack.md)) | Whether serial ports may be listed at all; a floor under every link's `min_gap` and a ceiling on frames per run; the firmware inspection provider, off |
 
-The settings the built packs declare, as their manifests state them: 28 keys. Each is a whole number but the two lists; each pack's design and manifest give its bounds.
+The settings the built packs declare, as their manifests state them: 30 keys. Each is a whole number but the two lists; each pack's design and manifest give its bounds.
 
 | Key | What it bounds | Default |
 | --- | --- | --- |
@@ -337,8 +338,10 @@ The settings the built packs declare, as their manifests state them: 28 keys. Ea
 | `packs.device.reply_within_ms` | How long a reply may take when a map states no pace | 1000 |
 | `packs.device.min_gap_ms` | The least time between two frames when a map states no pace | 250 |
 | `packs.device.max_frames_per_run` | The most frames one run may send on one link | 100 |
-| `packs.mcp.max_message_bytes` | The bytes of one answer from an upstream server that are read | 4194304 |
+| `packs.mcp.max_message_bytes` | The bytes of one answer from an upstream server that are read, and of each message on an event stream | 4194304 |
+| `packs.mcp.max_stream_bytes` | The bytes of one event stream read up to its answer, notifications, comments and framing with them | 67108864 |
 | `packs.mcp.max_tools` | The tools of one upstream server's list that are read | 500 |
+| `packs.mcp.max_tool_pages` | The pages of one upstream server's tool list that are followed | 200 |
 | `packs.mcp.list_max_age_ms` | How old the tool list a read is compared with may be | 10000 |
 | `packs.desktop.max_nodes` | The elements one walk of a window may read | 2000 |
 | `packs.desktop.max_depth` | The deepest element below a window one walk may read | 32 |

@@ -343,8 +343,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # Pinned by commit; this is v2.1.1, which runs cargo-deny 0.20.2 against deny.toml.
-      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25
+      # Pinned by commit; this is v2.1.5, which runs cargo-deny 0.22.2 against deny.toml.
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
         with:
           command: check
       # The notices file carries the licence texts of every third-party
@@ -1053,7 +1053,20 @@ jobs:
           done < "$clients"
           echo "what the permission database now holds for Accessibility:"
           sudo sqlite3 "$db" "SELECT client, client_type, auth_value FROM access WHERE service='kTCCServiceAccessibility';"
-          sudo launchctl kickstart -k system/com.apple.tccd || sudo killall tccd || true
+          # The permission service keeps what it has read: stop every copy of
+          # it so the next question reads the database again. On these images
+          # launchctl does not know it by its service name (it said so on every
+          # run), so the stop is by process, and the log shows it took.
+          echo "the permission service before: $(pgrep -lx tccd | tr '\n' ' ')"
+          sudo launchctl kickstart -k system/com.apple.tccd 2>/dev/null || true
+          sudo killall -9 tccd 2>/dev/null || true
+          for wait in 1 2 3 4 5 6 7 8 9 10; do
+            pgrep -x tccd > /dev/null || break
+            sleep 1
+          done
+          echo "the permission service after: $(pgrep -lx tccd | tr '\n' ' ')"
+          # It starts again when it is next asked; give it a moment.
+          sleep 3
       # What the system now says for one test program: this test fails, naming
       # the program, when the system still says the program is not trusted.
       - name: Ask the system whether a test program may use the interface

@@ -811,7 +811,7 @@ impl Uia {
             out.push(Window {
                 el,
                 role: role_word(control.0, false, false),
-                title: title.to_string(),
+                title: title.display().to_string(),
             });
         }
         Ok(out)
@@ -870,13 +870,17 @@ impl Uia {
             element.CurrentIsOffscreen()
         })?;
         let has_text = Self::flag(element, UIA_IsValuePatternAvailablePropertyId)?;
-        let mut name = ask("CurrentName", || unsafe { element.CurrentName() })?.to_string();
+        let mut name = ask("CurrentName", || unsafe { element.CurrentName() })?
+            .display()
+            .to_string();
         let label = ask_optional("CurrentLabeledBy", || unsafe { element.CurrentLabeledBy() })?;
         if name.is_empty()
             && let Some(label) = &label
         {
             // A screen reader's name: what labels it.
-            name = ask("CurrentName", || unsafe { label.CurrentName() })?.to_string();
+            name = ask("CurrentName", || unsafe { label.CurrentName() })?
+                .display()
+                .to_string();
         }
         let node = Node {
             depth,
@@ -1037,7 +1041,9 @@ impl Uia {
         let value: IUIAutomationValuePattern = ask("GetCurrentPatternAs", || unsafe {
             element.GetCurrentPatternAs::<IUIAutomationValuePattern>(pattern)
         })?;
-        let shown = ask("CurrentValue", || unsafe { value.CurrentValue() })?.to_string();
+        let shown = ask("CurrentValue", || unsafe { value.CurrentValue() })?
+            .display()
+            .to_string();
         if shown.chars().count() > limits.chars {
             return Err(AxError::TooLarge);
         }

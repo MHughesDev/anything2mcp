@@ -70,6 +70,39 @@ pub enum Dispatch {
     Unknown,
 }
 
+/// What a passed deadline was waiting for (decision 0554). A method that
+/// only looks says [`Dispatch::NotSent`] whatever it wrote to the browser
+/// (decision 0110), so its timeout keeps here what became of its request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Waited {
+    /// For the request to be written: nothing of it reached the browser.
+    Unwritten,
+    /// For the browser: the request was written, or an event of the page
+    /// was waited for, and no answer came.
+    Answer,
+    /// It cannot be told whether the request was written whole.
+    Unknown,
+    /// For nothing: the tab had stopped answering, and the request was not
+    /// written to it.
+    Hung,
+    /// For a condition of the page: the browser answered each look, and
+    /// what was waited for did not come to hold.
+    Condition,
+}
+
+impl Waited {
+    /// What a deadline that passed on one protocol call was waiting for,
+    /// by whether its request had been written.
+    #[must_use]
+    pub const fn of(dispatch: Dispatch) -> Self {
+        match dispatch {
+            Dispatch::NotSent => Self::Unwritten,
+            Dispatch::Sent => Self::Answer,
+            Dispatch::Unknown => Self::Unknown,
+        }
+    }
+}
+
 /// Why an element cannot be acted on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Reason {
@@ -121,8 +154,10 @@ pub enum LaunchReason {
     /// a sandbox it cannot make. It was closed (decision 0450).
     Stopped(String),
     /// The program started, its pipe stayed open, and it did not answer
-    /// before the launch deadline. It was closed. It may be a browser that
-    /// starts slowly, so this passes: nothing reached any system.
+    /// before the launch deadline, or gave no answer to its context or one
+    /// of its locks by the call deadline; the text ends with what it last
+    /// wrote in its log (decision 0556). It was closed. It may be a browser
+    /// that starts slowly, so this passes: nothing reached any system.
     NoAnswer(String),
     /// The data directory could not be made inside the profile root.
     DataDirectory(Failure),
@@ -213,8 +248,11 @@ pub enum BrowserError {
     NotActionable(Reason),
     /// The deadline passed.
     Timeout {
-        /// Whether the request had reached the browser.
+        /// Whether the request had reached the browser. A method that only
+        /// looks always says `NotSent` (decision 0110).
         dispatch: Dispatch,
+        /// What the deadline was waiting for when it passed.
+        waited: Waited,
     },
     /// The page crashed.
     Crashed {
@@ -278,7 +316,7 @@ impl BrowserError {
     #[must_use]
     pub fn dispatch(&self) -> Dispatch {
         match self {
-            Self::Timeout { dispatch }
+            Self::Timeout { dispatch, .. }
             | Self::Crashed { dispatch }
             | Self::Disconnected { dispatch }
             | Self::UnexpectedDialog { dispatch } => *dispatch,
@@ -360,11 +398,33 @@ impl BrowserError {
             ),
             Self::Timeout {
                 dispatch: Dispatch::NotSent,
+                waited,
             } => made(
                 FailureClass::Transient,
                 codes::TIMEOUT,
-                "The deadline passed before the request was sent to the browser.",
-                "Try again, or allow more time.",
+                match waited {
+                    Waited::Unwritten => {
+                        "The deadline passed before the request was sent to the browser."
+                    }
+                    Waited::Answer => {
+                        "The browser did not answer by the deadline. Nothing that changes the page was sent."
+                    }
+                    Waited::Unknown => {
+                        "The deadline passed while the request was being written to the browser. Nothing that changes the page was sent."
+                    }
+                    Waited::Hung => {
+                        "The tab had stopped answering, so the request was not sent to it."
+                    }
+                    Waited::Condition => {
+                        "The deadline passed before the page came to the state waited for. Nothing that changes the page was sent."
+                    }
+                },
+                match waited {
+                    Waited::Hung => {
+                        "Try again; the tab that stopped answering is closed."
+                    }
+                    _ => "Try again, or allow more time.",
+                },
             ),
             Self::PasswordField => made(
                 FailureClass::Policy,
@@ -404,7 +464,24 @@ impl fmt::Display for BrowserError {
             }
             Self::Ambiguous { count } => write!(f, "{count} elements match, and exactly one must"),
             Self::NotActionable(reason) => write!(f, "the element cannot take the input: {reason}"),
-            Self::Timeout { dispatch } => write!(f, "the deadline passed; {}", sent(dispatch)),
+            Self::Timeout { dispatch, waited } => match (dispatch, waited) {
+                (_, Waited::Unwritten) => {
+                    f.write_str("the deadline passed before the request was written to the browser")
+                }
+                (_, Waited::Hung) => {
+                    f.write_str("the tab had stopped answering; the request was not written to it")
+                }
+                (Dispatch::NotSent, Waited::Answer) => f.write_str(
+                    "the deadline passed waiting for the browser's answer; nothing that changes the page was sent",
+                ),
+                (Dispatch::NotSent, Waited::Unknown) => f.write_str(
+                    "the deadline passed while the request was being written to the browser; nothing that changes the page was sent",
+                ),
+                (Dispatch::NotSent, Waited::Condition) => f.write_str(
+                    "the deadline passed before the page came to the state waited for; nothing that changes the page was sent",
+                ),
+                (dispatch, _) => write!(f, "the deadline passed; {}", sent(dispatch)),
+            },
             Self::Crashed { dispatch } => write!(f, "the page crashed; {}", sent(dispatch)),
             Self::Disconnected { dispatch } => {
                 write!(f, "the browser was lost; {}", sent(dispatch))

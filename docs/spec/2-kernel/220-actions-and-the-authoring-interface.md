@@ -28,7 +28,7 @@ Every action is defined once, in Rust, in `a2m-actions` ([crate design](../../ar
 | Effect | A fixed effect class, or, for `tool.call`, the effect of the published tool called |
 | Lowest role | The role column of the catalog ([section 214](214-access-control-toolsets-and-tenancy.md)) |
 | Listed | Whether its MCP tool appears in the `use` or `build` toolset, or is reached through `a2m_action_run` |
-| Long-running | Whether it returns a `run_id` at once |
+| Long-running | Whether it may take long: it waits for the work it starts, its runs or its gates, before it answers, as `wait_seconds` or its own rule says, and an answer given before that work has ended says so. Only an action whose answer is its run, as `run.get` gives it, names a `run_id`, and only with `wait_seconds` 0 at once ([decision 0548](../../decisions/0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md)) |
 | Health need | Whether it can run with the engine degraded or stopped ([section 224](224-when-the-engine-itself-fails.md)) |
 | Person need | Whether the act is a person's, such as `version.publish` or a protected `config.set`, and needs proof that a person is present |
 | Handler | The kernel's own function, a provider's handler, or, for the `engine.*` actions that act on the process, the client end ([section 222](222-front-doors-and-the-local-engine.md)) |
@@ -58,7 +58,7 @@ A front door authenticates the caller and builds a request; it decides nothing. 
 3. **Health.** The action's health need against the engine's health state.
 4. **Decide.** One decision from the policy engine, recorded whether it allows or refuses. The dispatcher refuses to go on without one.
 5. **Person.** For an act that is a person's, proof of presence from the role's person surface. A caller marked as an agent never satisfies it: its ask is shown to the person on a page of the person surface, and only a press there, and the prompt it raises, carries the act out, once ([decision 0163](../../decisions/0163-a-persons-act-an-agent-asks-for-is-carried-out-on-a-page-of-the-person-surface.md)); on one machine the proof comes only from the operating system's prompt.
-6. **Run.** The handler. A long-running action is submitted to the scheduler and returns its `run_id` at once.
+6. **Run.** The handler. A long-running action submits its work to the scheduler and waits for it as its `wait_seconds` or its own rule says: `tool.call` and `run.resume`, whose answer is their run, answer with its `run_id` once it rests or ends or the wait is over; one that answers from its runs, such as `target.probe` or `scout.run`, says in its answer what has not ended ([decision 0548](../../decisions/0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md)).
 7. **Shape.** Every outgoing string passes the redactor. Text that came from a target is marked untrusted. The result is cut to its size cap, and says which limit cut it. A large result is kept as a blob and returned as a reference with a size and a summary. `next` is added.
 
 The response has the same structure for every face: `ok`, `action`, `result` or `error`, `warnings`, `next`, and an exit class. Each face renders it without branching on its content.
@@ -139,6 +139,8 @@ my-targets/
 ## Drafts and versions
 
 Files in the project are drafts. `version.publish` copies them into the store as an immutable, hashed version: one compiled target ([section 206](206-the-compiler-and-the-compiled-target.md)); a person publishes, never an agent. Normal callers run only published versions. `draft.try` and `test.run` run drafts, inside the sandbox, where writes go only to declared test records.
+
+`target.remove` removes a target: its folder of drafts in the project, and, where it has published versions, its place among the published targets, so that none of its tools is served. The versions stay in the store as records, and publishing again serves the target again. Removing drafts that were never published is any builder's, an agent included; taking a published target out of service also needs the role `publisher` and is a person's act, shown which version is in force and which tools stop. Each removal is in the audit log before anything is taken away and again once it was read back ([decision 0535](../../decisions/0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md)).
 
 ## The build loop as a visible state
 

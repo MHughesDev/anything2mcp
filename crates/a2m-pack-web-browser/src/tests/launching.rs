@@ -428,6 +428,49 @@ async fn a_launch_dropped_after_its_program_started_is_stopped_by_the_shutdown()
     stand.end().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_start_holds_the_start_gate_only_to_its_first_answer() {
+    // One browser starts at a time, from the start of its program to its
+    // first answer (decision 0134). Here one set's browser has answered
+    // and its start goes no further; another set's browser must still
+    // start, and not wait for the first one's context, locks, or notice.
+    let stall = Arc::new(crate::browsers::StallOnce::default());
+    let mut stalling = test_support::settings();
+    stalling.stall_after_answer = Some(Arc::clone(&stall));
+    let first = Stand::new("answered-then-stalled", stalling, &[]);
+    let second = Stand::with_browser("starts-after-an-answer");
+    let clerk = profile("clerk");
+    let mut opening = {
+        let (browsers, clerk) = (first.browsers.clone(), clerk.clone());
+        tokio::spawn(async move { browsers.open(&clerk, Visibility::Background).await })
+    };
+    tokio::select! {
+        opened = &mut opening => {
+            must(opened.unwrap());
+            panic!("a stalled start finished");
+        }
+        () = stall.started.notified() => {}
+    }
+    // Bounded by the launch deadline of a start alone: with the gate still
+    // held by the first set, this start would wait for ever.
+    let deadline = second.browsers.shared.settings.launch_deadline;
+    let browser = must(
+        tokio::time::timeout(
+            deadline,
+            second.browsers.open(&clerk, Visibility::Background),
+        )
+        .await
+        .expect("the second start waited for the first after its first answer"),
+    );
+    assert_eq!(browser.health(), BrowserHealth::Idle);
+    drop(browser);
+    // The first start is dropped where it stands, and leaves nothing.
+    opening.abort();
+    assert!(opening.await.unwrap_err().is_cancelled());
+    second.end().await;
+    first.end().await;
+}
+
 /// The program in this crate's examples that stops as a browser does when
 /// it cannot make its sandbox, built by `cargo test` into the `examples`
 /// folder of the build profile this test runs from.
@@ -540,5 +583,147 @@ async fn a_browser_gone_before_its_first_request_is_written_is_named_with_what_i
     );
     // The program, which waited to be stopped, was stopped.
     assert!(stand.supervisor.list().is_empty());
+    stand.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_browser_silent_as_it_starts_is_named_with_what_it_last_wrote() {
+    // As a browser that goes silent while it starts, its pipe still open,
+    // as on the hosted macOS runners of 2026-12 (decision 0556): it wrote
+    // its log and answers nothing.
+    let program = stops_as_it_starts();
+    let planted = "secret-for-tests-silent-line";
+    let mut settings = BrowserSettings::default().with_program(program.clone());
+    settings.environment_for_tests = vec![
+        (
+            "STOP_LINE_FOR_TESTS".to_owned(),
+            format!("it also wrote {planted}").into(),
+        ),
+        ("STOP_ORDER_FOR_TESTS".to_owned(), "silent".into()),
+    ];
+    settings.launch_deadline = Duration::from_secs(2);
+    let stand = Stand::with_redactor(
+        "silent-start",
+        settings,
+        &[&program],
+        Arc::new(Knows(planted)),
+    );
+    let error = stand
+        .browsers
+        .open(&profile("clerk"), Visibility::Background)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, BrowserError::LaunchFailed(LaunchReason::NoAnswer(_))),
+        "{error}"
+    );
+    let failure = error.failure().unwrap();
+    assert_eq!(
+        (failure.class(), failure.code()),
+        (FailureClass::Transient, &codes::TIMEOUT)
+    );
+    // The silence, then the browser's own last lines, in the order it
+    // wrote them, without the secret.
+    assert!(
+        failure.message().contains(
+            "it did not answer over its pipe within 2 s, and its pipe stayed open; the first request was written to it; the last it wrote in its log: Zygote process exited prematurely with exit code 82 (setuid sandbox: failed to move to new namespaces); it also wrote [redacted]."
+        ),
+        "{}",
+        failure.message()
+    );
+    assert!(!format!("{failure:?}").contains(planted));
+    assert!(!error.to_string().contains(planted));
+    // The program, which waited to be stopped, was stopped.
+    assert!(stand.supervisor.list().is_empty());
+    stand.end().await;
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_browser_silent_after_it_answered_is_a_slow_start_named_with_what_it_last_wrote() {
+    // The variant the macOS runners showed: the browser answers with its
+    // version and makes its context, and then does not take its first
+    // lock. What it wrote after it answered is still read, so the log is
+    // kept once it has answered (decision 0556), and the silence is a slow
+    // start, not a program the engine cannot own (decision 0134).
+    let program = stops_as_it_starts();
+    let planted = "secret-for-tests-answered-line";
+    let mut settings = BrowserSettings::default().with_program(program.clone());
+    settings.environment_for_tests = vec![
+        (
+            "STOP_LINE_FOR_TESTS".to_owned(),
+            format!("it also wrote {planted}").into(),
+        ),
+        (
+            "STOP_ORDER_FOR_TESTS".to_owned(),
+            "answer_then_silent".into(),
+        ),
+    ];
+    // Room enough for the program to answer the context on a busy
+    // machine; only the lock after it goes unanswered.
+    settings.call_deadline = Duration::from_secs(5);
+    let stand = Stand::with_redactor(
+        "silent-after-answer",
+        settings,
+        &[&program],
+        Arc::new(Knows(planted)),
+    );
+    let error = stand
+        .browsers
+        .open(&profile("clerk"), Visibility::Background)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, BrowserError::LaunchFailed(LaunchReason::NoAnswer(_))),
+        "{error}"
+    );
+    let failure = error.failure().unwrap();
+    assert_eq!(
+        (failure.class(), failure.code()),
+        (FailureClass::Transient, &codes::TIMEOUT)
+    );
+    assert!(
+        failure.message().contains(
+            "it did not take the refusal of downloads: it did not answer over its pipe within 5 s, and its pipe stayed open; the first request was written to it; the last it wrote in its log: it also wrote [redacted]; it went silent after it answered."
+        ),
+        "{}",
+        failure.message()
+    );
+    assert!(!format!("{failure:?}").contains(planted));
+    assert!(stand.supervisor.list().is_empty());
+    stand.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_browser_keeps_its_log_while_it_runs_and_the_engine_removes_it_once_ended() {
+    let stand = Stand::with_browser("log-kept");
+    let clerk = profile("clerk");
+    let browser = stand.open(&clerk).await;
+    let log = stand
+        .folder
+        .0
+        .join("profiles")
+        .join(clerk.place())
+        .join(crate::launch::LOG_FILE);
+    // The engine no longer removes the log once the browser has answered
+    // (decision 0556). A browser opens the file when it first writes at
+    // the level it is given: on Linux and macOS it has written by now, and
+    // its own file is still there. Chromium on Windows may have written
+    // nothing yet, and so has no file (seen on CI's Windows runner); there
+    // the test places a line itself, and what it holds is the removal once
+    // the browser has ended. That the log is kept across the answer is
+    // held on Linux and macOS, also by
+    // `a_browser_silent_after_it_answered_is_a_slow_start_named_with_what_it_last_wrote`.
+    if cfg!(windows) && !log.exists() {
+        std::fs::write(
+            &log,
+            "[1:1:1212/000000.0:ERROR:a/b.cc:1] placed by the test\n",
+        )
+        .unwrap();
+    }
+    assert!(log.is_file(), "{}", log.display());
+    drop(browser);
+    assert!(stand.browsers.close(&clerk).await.complete);
+    assert!(!log.exists(), "{}", log.display());
     stand.end().await;
 }

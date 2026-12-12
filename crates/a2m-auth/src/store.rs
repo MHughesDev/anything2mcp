@@ -324,6 +324,19 @@ impl SessionStore {
             .await
     }
 
+    pub(crate) async fn remove_credential(
+        &self,
+        workspace: WorkspaceId,
+        owner: String,
+        reference: CredentialRef,
+    ) -> Result<bool, Failure> {
+        self.store
+            .write(Durability::Synced, move |tx| {
+                tables::remove_credential(tx, &workspace, &owner, &reference)
+            })
+            .await
+    }
+
     pub(crate) async fn credential(
         &self,
         workspace: WorkspaceId,

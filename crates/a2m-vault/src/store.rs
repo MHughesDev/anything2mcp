@@ -6,6 +6,7 @@
 //! and never releases the root.
 
 mod creation;
+mod host_key;
 mod memory;
 mod os;
 mod passphrase;
@@ -13,7 +14,7 @@ mod passphrase;
 use std::future::Future;
 use std::pin::Pin;
 
-use a2m_core::Failure;
+use a2m_core::{Failure, Secret};
 use zeroize::Zeroizing;
 
 use crate::cipher::{self, BoundTo};
@@ -21,6 +22,7 @@ use crate::failure;
 use crate::material::{KeyMaterial, RandomSource, Wrapped};
 use crate::names::Binding;
 
+pub use host_key::{BACKEND_HOST_KEY, HostKey, HostKeyEntry, HostKeyRoute, HostKeyStore};
 pub use memory::MemoryKeyStore;
 pub use os::OsKeyStore;
 pub use passphrase::{
@@ -60,6 +62,20 @@ pub trait KeyStore: Send + Sync {
 
     /// Whether the back end answers and holds a root.
     fn health(&self) -> BoxFuture<'_, StoreHealth>;
+
+    /// Why the back end does not answer, where it knows the failure a
+    /// person acts on. `None` by default, and for a back end that answers.
+    fn why_unreachable(&self) -> Option<Failure> {
+        None
+    }
+
+    /// The secrets the back end was handed to find its root, in every form
+    /// a text could carry them in, such as a host's key as hexadecimal
+    /// digits. The vault registers each with its redactor when it is made,
+    /// so that no log, error, or result shows one. None by default.
+    fn handed_secrets(&self) -> Vec<Secret> {
+        Vec::new()
+    }
 }
 
 /// Which key store is in use.
@@ -82,6 +98,10 @@ pub enum StoreStrength {
     /// A root derived from a passphrase given at start. Weaker than either
     /// above.
     Passphrase,
+    /// A root derived from a key of 32 bytes the host application hands
+    /// over at start, from wherever it keeps it (decision 0536). As strong
+    /// as that place, which the engine cannot see; not reported as weaker.
+    HostKey,
     /// A root held in this process's memory and lost when it ends. For tests
     /// only.
     Memory,
@@ -95,6 +115,7 @@ impl StoreStrength {
             Self::OsStore => "os_store",
             Self::KeyService => "key_service",
             Self::Passphrase => "passphrase",
+            Self::HostKey => "host_key",
             Self::Memory => "memory",
         }
     }

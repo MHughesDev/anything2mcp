@@ -67,7 +67,9 @@ use crate::shape::Shape;
 /// screen was seen as a person used it, and the value it holds.
 pub const SEEN_BY: (&str, &str) = ("seen_by", "person");
 
-/// How long the window is given to open.
+/// How long the first page of the window is given to load, once its
+/// browser has started: the start has its own bound, and waits for any
+/// other start in the process (decision 0543).
 const OPEN_WAIT: Duration = Duration::from_secs(60);
 
 /// How long the requests of a screen are waited for, at most, once its
@@ -715,10 +717,7 @@ impl WebUse {
         if end.is_set() {
             return Ok(DiscoveryReport::default());
         }
-        let opening = core.watching_tab(
-            scope,
-            Deadline::after(OPEN_WAIT.min(scope.deadline.remaining())),
-        );
+        let opening = core.watching_tab(scope, OPEN_WAIT.min(scope.deadline.remaining()));
         let tab = tokio::select! {
             tab = opening => tab?,
             () = end.ended() => return Ok(DiscoveryReport::default()),

@@ -287,7 +287,7 @@
     [
      "mcp-call",
      "mcp-long",
-     "a run id, at once",
+     "a run id, once the run rests or the wait is over",
      "use"
     ],
     [
@@ -336,7 +336,7 @@
      ]
     },
     {
-     "text": "A long run returns its run id at once; progress goes only to a caller that asked.",
+     "text": "A call whose answer is its run returns its run id once the run rests, ends, or the wait is over; progress goes only to a caller that asked.",
      "at": [
       "mcp-long"
      ]
@@ -7584,7 +7584,7 @@
      ]
     },
     {
-     "text": "Run the handler. A long action is submitted to the scheduler and returns a run id at once.",
+     "text": "Run the handler. A long action submits its work to the scheduler and waits for it as its wait says; only an action whose answer is its run returns a run id.",
      "at": [
       "reg-d-run"
      ]
@@ -7642,7 +7642,7 @@
    "name": "Handler Execution",
    "group": "Kernel",
    "state": "p",
-   "text": "Runs the action's own code. A long-running action goes to the scheduler and returns a run id.",
+   "text": "Runs the action's own code. A long-running action submits its work to the scheduler and waits for it as its wait says.",
    "where": "a2m-actions: src/handlers/"
   },
   "reg-d-shape": {
@@ -8393,7 +8393,7 @@
    "name": "Progress and Long Runs",
    "group": "Front Door",
    "state": "p",
-   "text": "A long action returns a run id. Pipelines map onto the protocol's tasks extension, answered from the run. Progress is sent only to a caller that asked.",
+   "text": "A call whose answer is its run returns its run id. Pipelines map onto the protocol's tasks extension, answered from the run. Progress is sent only to a caller that asked.",
    "where": "a2m-mcp: src/tools.rs"
   },
   "rest-actions": {

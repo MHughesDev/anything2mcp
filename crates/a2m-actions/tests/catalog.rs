@@ -171,6 +171,48 @@ fn every_action_has_all_four_faces_and_they_share_its_name() {
 }
 
 #[test]
+fn the_two_removals_have_a_command_a_tool_a_route_and_a_method() {
+    // Decision 0535: a target and a stored secret are removed through
+    // actions defined once, so each has all four faces.
+    let registry = ActionRegistry::kernel_only();
+    let commands = command_faces(&registry);
+    let routes = rest_routes(&registry);
+    let methods = sdk_methods(&registry);
+    for (action, usage, tool, positional) in [
+        (
+            "target.remove",
+            "anything2mcp target remove",
+            "a2m_target_remove",
+            "target",
+        ),
+        (
+            "secret.remove",
+            "anything2mcp secret remove",
+            "a2m_secret_remove",
+            "name",
+        ),
+    ] {
+        let def = registry.find(action).unwrap();
+        assert!(def.built(), "{action} has no handler");
+        let command = commands.iter().find(|face| face.action == action).unwrap();
+        assert!(command.usage.starts_with(usage), "{}", command.usage);
+        assert!(
+            command
+                .args
+                .iter()
+                .any(|arg| arg.positional && arg.field == positional)
+        );
+        assert_eq!(registry.by_tool_name(tool).unwrap().name.as_str(), action);
+        assert!(routes.iter().any(
+            |route| route.method == "POST" && route.path == format!("/api/v1/actions/{action}")
+        ));
+        assert!(methods.iter().any(|face| face.action == action));
+        // It removes, so its tool is destructive.
+        assert!(!def.additive, "{action}");
+    }
+}
+
+#[test]
 fn an_action_has_a_client_method_only_when_it_has_a_handler() {
     // Decision 0437, point 5: an action with no handler is described with
     // `x-sdk: false` and has no method in either client; when it gains a

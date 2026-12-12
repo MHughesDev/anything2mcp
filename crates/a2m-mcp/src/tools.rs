@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use a2m_actions::{
     BuiltInToolset, Caller, ErrorBody, Followed, Kernel, McpResultFace, ProjectFolder, Request,
-    Response, RunEvents, ToolAnnotationsFace, mcp_tools,
+    Response, RunEvents, RunTap, ToolAnnotationsFace, mcp_tools,
 };
 use a2m_core::{FailureClass, OperationName, RunId, RunState};
 use a2m_policy::ToolsetName;
@@ -32,9 +32,12 @@ use crate::settings::{Listing, McpSettings};
 const PAGE: usize = 20;
 
 /// The input field that says how long an action waits for its run.
-const WAIT_FIELD: &str = "wait_seconds";
+const WAIT_FIELD: &str = a2m_actions::WAIT_FIELD;
 /// The input field that names the run an action continues.
 const RUN_FIELD: &str = "run_id";
+/// The action that reads one run, whose answer is the answer to a call
+/// whose run was followed to its end.
+const RUN_READ: &str = "run.get";
 /// How long an action waits for its run when the call does not say, in
 /// seconds, as the action registry has it.
 const DEFAULT_WAIT: u64 = 60;
@@ -165,8 +168,8 @@ pub(crate) const KEY_META: &str = "anything2mcp/idempotency_key";
 /// How a call's run is followed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Follows {
-    /// The call has no run to follow, or does not wait for one: it is
-    /// dispatched whole.
+    /// The call has no run to follow, does not wait for one, or answers
+    /// with something other than its run: it is dispatched whole.
     Nothing,
     /// The call starts a run and waits for it this long. It is started
     /// without the wait, and the run is followed in its place.
@@ -209,6 +212,9 @@ pub(crate) struct Following {
     /// What the call that started the run answered: the answer, should
     /// nothing better be had.
     started: Option<Box<Rendered>>,
+    /// Whether its notes name the run: a call may wait for several runs
+    /// of its own at once (decision 0549).
+    named: bool,
 }
 
 impl Following {
@@ -221,7 +227,24 @@ impl Following {
             verified: 0,
             failed: 0,
             started: None,
+            named: false,
         }
+    }
+
+    /// A run the call itself started, or was given back, and waits for
+    /// before it answers, such as a probe's discovery: followed from its
+    /// first event for as long as the call is, and named in each note
+    /// (decision 0549).
+    pub(crate) fn of_the_call(run: RunId) -> Self {
+        Self {
+            named: true,
+            ..Self::new(run, Followed::default(), Duration::from_secs(LONGEST_WAIT))
+        }
+    }
+
+    /// Whether the run is one the call itself waits for.
+    pub(crate) const fn named(&self) -> bool {
+        self.named
     }
 
     /// Whether the run may still say something within the caller's wait.
@@ -247,7 +270,11 @@ impl Following {
                 "state_changed" => {
                     let to = event.detail["to"].as_str();
                     if let Some(state) = to.and_then(|name| name.parse::<RunState>().ok()) {
-                        notes.push(format!("The run is now `{state}`."));
+                        notes.push(if self.named {
+                            format!("The run `{}` is now `{state}`.", self.run)
+                        } else {
+                            format!("The run is now `{state}`.")
+                        });
                     }
                 }
                 "step_started" => {
@@ -297,10 +324,26 @@ impl Core {
         key: Option<&str>,
         asker: &Asker,
     ) -> Response {
+        self.dispatch_telling(action, input, key, None, asker).await
+    }
+
+    /// The same, telling `runs` each run the call waits for before it
+    /// answers, when it is given.
+    async fn dispatch_telling(
+        &self,
+        action: &str,
+        input: Json,
+        key: Option<&str>,
+        runs: Option<RunTap>,
+        asker: &Asker,
+    ) -> Response {
         self.dispatched.fetch_add(1, Ordering::Relaxed);
         let mut request = Request::new(action, input, asker.caller.clone())
             .in_project_folder(asker.project.as_ref());
         request.idempotency_key = key.map(str::to_owned);
+        if let Some(runs) = runs {
+            request = request.telling_runs_to(runs);
+        }
         self.kernel.dispatch(request).await
     }
 
@@ -421,15 +464,19 @@ impl Core {
                 true,
             )
         };
-        // An action that waits for a run says so in its input. A wait that
-        // is not what the schema takes is left for the dispatcher to
-        // refuse, and a call that asks for no wait gets none.
-        let waits = registry.find(&action).is_some_and(|def| {
-            def.input
-                .fields
-                .iter()
-                .any(|field| field.name == WAIT_FIELD)
-        });
+        // A call is followed while it waits only when its action waits for
+        // one run and answers with that run, as `run.get` gives it:
+        // `tool.call` and `run.resume`. Only such a call, started without
+        // its wait, names its run at once, and only its answer is the
+        // run's. An action that waits for runs and answers from what they
+        // found, such as `target.probe` or `auth.detect`, is dispatched as
+        // it was written: started without its wait, it would answer from a
+        // discovery that had barely begun (decision 0545). A wait that is
+        // not what the schema takes is left for the dispatcher to refuse,
+        // and a call that asks for no wait gets none.
+        let waits = registry
+            .find(&action)
+            .is_some_and(a2m_actions::ActionDef::answers_with_its_run);
         let wait = match input.get(WAIT_FIELD) {
             None => Some(DEFAULT_WAIT),
             Some(given) => given.as_u64().filter(|seconds| *seconds <= LONGEST_WAIT),
@@ -456,9 +503,19 @@ impl Core {
     /// Makes the call, whole: one dispatch, answered when the action is
     /// done. The input is validated by the dispatcher against the full
     /// schema, whatever a list showed.
-    pub(crate) async fn call(&self, route: Route, asker: &Asker) -> Called {
+    ///
+    /// Given `runs`, the call tells it each run it starts and waits for
+    /// before it answers, so that they can be followed meanwhile (decision
+    /// 0549).
+    pub(crate) async fn call(&self, route: Route, runs: Option<RunTap>, asker: &Asker) -> Called {
         let response = self
-            .dispatch_keyed(&route.action, route.input, route.key.as_deref(), asker)
+            .dispatch_telling(
+                &route.action,
+                route.input,
+                route.key.as_deref(),
+                runs,
+                asker,
+            )
             .await;
         self.called(&response, route.published)
     }
@@ -573,6 +630,33 @@ impl Core {
         following.notes(&page)
     }
 
+    /// What a run of the call said since it was last read, without a
+    /// wait: what is told of it before the call's answer, once the call
+    /// has answered (decision 0549).
+    pub(crate) async fn caught_up(&self, following: &mut Following, asker: &Asker) -> Vec<String> {
+        let mut notes = Vec::new();
+        loop {
+            let page = self
+                .kernel
+                .events(
+                    &asker.caller.principal,
+                    following.run,
+                    following.seen.after,
+                    EVENTS,
+                )
+                .await;
+            let Ok(page) = page else {
+                return notes;
+            };
+            let more = !page.events.is_empty();
+            following.seen = page.followed();
+            notes.extend(following.notes(&page));
+            if !more {
+                return notes;
+            }
+        }
+    }
+
     /// The answer to a call whose run was followed.
     ///
     /// A run that has ended, or is still worked on when the caller's wait
@@ -592,7 +676,7 @@ impl Core {
             .await
         } else {
             self.dispatch(
-                "run.get",
+                RUN_READ,
                 json!({RUN_FIELD: following.run.to_string()}),
                 asker,
             )

@@ -170,6 +170,38 @@ pub struct Request {
     /// The dispatcher checks it before any handler sees it: see
     /// [`Request::in_project_folder`].
     pub project: Option<PathBuf>,
+    /// Where the call tells the runs it starts and waits for before it
+    /// answers: see [`Request::telling_runs_to`].
+    pub(crate) runs: Option<RunTap>,
+}
+
+/// Where a call that waits for runs of its own before it answers tells
+/// each run as it starts it, so that a door can say what the runs do while
+/// the call is waited for (decision 0549). Only the run's identifier is
+/// told; the door reads the run's events as the caller, as `run.events`
+/// would. A tap nobody reads any more is let be.
+#[derive(Clone, Debug)]
+pub struct RunTap(tokio::sync::mpsc::UnboundedSender<a2m_core::RunId>);
+
+impl RunTap {
+    /// A tap, and where what it is told is read.
+    #[must_use]
+    pub fn new() -> (Self, tokio::sync::mpsc::UnboundedReceiver<a2m_core::RunId>) {
+        let (tell, told) = tokio::sync::mpsc::unbounded_channel();
+        (Self(tell), told)
+    }
+
+    /// Tells a run the call started, or was given back, and waits for.
+    pub(crate) fn tell(&self, run: a2m_core::RunId) {
+        let _unread = self.0.send(run);
+    }
+}
+
+impl PartialEq for RunTap {
+    /// The same tap: one that tells the same reader.
+    fn eq(&self, other: &Self) -> bool {
+        self.0.same_channel(&other.0)
+    }
 }
 
 /// The names of an input's fields, for a debug print that shows no value.
@@ -200,7 +232,18 @@ impl Request {
             caller,
             idempotency_key: None,
             project: None,
+            runs: None,
         }
+    }
+
+    /// The same request, telling `tap` each run the call starts and waits
+    /// for before it answers: the discoveries of `target.probe`,
+    /// `auth.detect`, `discover.run`, `scout.run` and `spec.import`
+    /// (decision 0549). A call that starts no such run tells nothing.
+    #[must_use]
+    pub fn telling_runs_to(mut self, tap: RunTap) -> Self {
+        self.runs = Some(tap);
+        self
     }
 
     /// The same request, run in a project folder.
@@ -462,6 +505,8 @@ pub struct Call {
     /// by the time it looks. `None` for `tool.call` of a tool that was not
     /// found.
     pub decided: Option<(EffectClass, Hazard)>,
+    /// Where the request asked the runs the call waits for to be told.
+    pub(crate) runs: Option<RunTap>,
 }
 
 impl std::fmt::Debug for Call {
@@ -878,6 +923,7 @@ impl Kernel {
             presence,
             given: None,
             decided,
+            runs: request.runs,
         };
         let mut output = self
             .run_handler(&def, call)
@@ -1289,6 +1335,10 @@ fn loosens(def: &ActionDef, input: &Map<String, Json>) -> bool {
         // compiled: the handler asks, as a person's act, when it does
         // (decision 0189).
         "binding.promote" => false,
+        // Whether a removal takes away what a person published, or what a
+        // sign-in uses, is known only from the store and the project: the
+        // handler asks, as a person's act, when it does (decision 0535).
+        "target.remove" | "secret.remove" => false,
         _ => true,
     }
 }

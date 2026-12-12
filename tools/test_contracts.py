@@ -127,7 +127,7 @@ pub const SCHEMA: &[SettingDef] = &[
         # the pack's manifest is (decision 0455, point 1).
         text = (HERE.parent / "docs/spec/2-kernel/226-configuration.md").read_text(encoding="utf-8")
         named = set(re.findall(r"^\| `(packs\.[a-z_]+\.[a-z_]+)` \|", text, re.M))
-        self.assertEqual(len(named), 28, sorted(named))
+        self.assertEqual(len(named), 30, sorted(named))
         missing = sorted(named - set(TODAY["settings.json"]))
         self.assertEqual(missing, [], "pack settings section 226 names and the kept contract misses")
         kept = {k for k in TODAY["settings.json"] if PACK_SETTING.match(k)}

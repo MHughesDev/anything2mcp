@@ -1675,7 +1675,8 @@ pub(crate) async fn run_gates(
     let engine = kernel.engine().await?;
     // The engine's future is not `Send`: a driver's prepared state is held
     // across its waits. So the tests run on a thread of their own, driven
-    // by this same runtime, as the runner loop runs a job.
+    // by this same runtime and tied to it, as the runner loop runs a job:
+    // the runtime's end stops them at their next wait (decision 0546).
     let (runs_compiled_target, hash) = (Arc::clone(&compiled_target), compiled.encoded.hash);
     // Each test runs the binding it is evidence for (audit finding AC-6).
     let pins: Vec<Option<BindingPin>> = compiled_target
@@ -1687,9 +1688,8 @@ pub(crate) async fn run_gates(
             test_pin(&compiled_target, test, named, promoting.as_ref())
         })
         .collect();
-    let runtime = tokio::runtime::Handle::current();
-    let outcomes = tokio::task::spawn_blocking(move || {
-        runtime.block_on(async move {
+    let outcomes = crate::runner::on_a_thread_of_its_own(move || async move {
+        {
             let mut outcomes = Vec::new();
             for ((test, fixture), pin) in runs_compiled_target.tests.iter().zip(fixtures).zip(pins)
             {
@@ -1706,10 +1706,12 @@ pub(crate) async fn run_gates(
                 );
             }
             outcomes
-        })
+        }
     })
     .await
-    .map_err(|_| {
+    .ok()
+    .flatten()
+    .ok_or_else(|| {
         codes::busy(
             codes::ENGINE_DEGRADED,
             "The offline tests were interrupted.",

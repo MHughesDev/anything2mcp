@@ -80,7 +80,7 @@ pub use browsers::{
 pub use capture::captured;
 pub use error::{
     BrowserError, Dispatch, LaunchReason, MemoryShort, REFUSED_WHEN_MADE, Reason, RequestShape,
-    codes,
+    Waited, codes,
 };
 pub use har::{HAR_VERSION, HarRequest, HarTraffic, HarUnreadable, MOST_HAR_ENTRIES, har_traffic};
 pub use launch::{FIXED_ARGUMENTS, KNOWN_PLACES, KnownPlace, known_places};

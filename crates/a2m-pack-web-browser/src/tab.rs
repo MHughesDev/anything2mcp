@@ -19,7 +19,7 @@ use tokio::sync::{mpsc, watch};
 
 use crate::browsers::{Address, BrowserInner, Shared};
 use crate::client::{Client, ClientError};
-use crate::error::{BrowserError, Dispatch, REFUSED_WHEN_MADE, Reason, RequestShape};
+use crate::error::{BrowserError, Dispatch, REFUSED_WHEN_MADE, Reason, RequestShape, Waited};
 use crate::origin::{Origins, origin_of, path_of, shown_origin};
 use crate::page_ask::PageAsk;
 use crate::page_read::{PageAnswer, PagePath};
@@ -65,6 +65,21 @@ pub const OUTSIDE: &str = "OUTSIDE";
 /// decision 0143).
 const ABORTED: &str = "Aborted";
 const BLOCKED: &str = "BlockedByClient";
+
+/// The most a page's wait for a condition is cut short by, so that the
+/// page's own "not yet" reaches the engine before the engine's deadline
+/// (decision 0554). A wait shorter than twice this is cut by half.
+const REPLY_ROOM_MOST: Duration = Duration::from_secs(1);
+
+/// How long the page itself waits for a condition when the engine has
+/// `left` until its deadline. The page and the engine both ending at the
+/// one deadline would leave it to chance whether a condition that did not
+/// hold is reported as such or as a browser that did not answer; with the
+/// room kept here, a deadline that passes before the page's answer means
+/// the browser did not answer in that room.
+fn page_wait(left: Duration) -> Duration {
+    left.saturating_sub((left / 2).min(REPLY_ROOM_MOST))
+}
 
 /// The helper's source for a tab opened for these origins.
 fn helper_for(origins: &Origins) -> String {
@@ -1261,7 +1276,10 @@ impl Page {
         match error {
             ClientError::Protocol { message, .. } => BrowserError::Unexpected(self.shown(&message)),
             ClientError::Closed { dispatch, .. } => BrowserError::Disconnected { dispatch },
-            ClientError::Timeout { dispatch } => BrowserError::Timeout { dispatch },
+            ClientError::Timeout { dispatch } => BrowserError::Timeout {
+                dispatch,
+                waited: Waited::of(dispatch),
+            },
             ClientError::Shape { method } => {
                 BrowserError::Unexpected(format!("the reply of {method} has another shape"))
             }
@@ -1272,7 +1290,16 @@ impl Page {
         match status {
             Status::Crashed => Some(BrowserError::Crashed { dispatch }),
             Status::Gone => Some(BrowserError::Disconnected { dispatch }),
-            Status::Hung => Some(BrowserError::Timeout { dispatch }),
+            // A request refused because the tab hung was never written to
+            // it; one in flight waited for an answer that did not come.
+            Status::Hung => Some(BrowserError::Timeout {
+                dispatch,
+                waited: match dispatch {
+                    Dispatch::NotSent => Waited::Hung,
+                    Dispatch::Sent => Waited::Answer,
+                    Dispatch::Unknown => Waited::Unknown,
+                },
+            }),
             Status::Dialog if heed_dialog => Some(BrowserError::UnexpectedDialog { dispatch }),
             Status::Dialog | Status::Open => None,
         }
@@ -1528,7 +1555,12 @@ impl Page {
                 }
                 _ = status.changed() => {}
                 () = tokio::time::sleep_until(deadline.at()) => {
-                    return Err(BrowserError::Timeout { dispatch: Dispatch::NotSent });
+                    // An event of the browser was waited for: the world
+                    // of the new document.
+                    return Err(BrowserError::Timeout {
+                        dispatch: Dispatch::NotSent,
+                        waited: Waited::Answer,
+                    });
                 }
             }
         }
@@ -1728,7 +1760,10 @@ impl Page {
                     }
                     _ = status.changed() => {}
                     () = tokio::time::sleep_until(deadline.at()) => {
-                        return Err(BrowserError::Timeout { dispatch: Dispatch::Sent });
+                        return Err(BrowserError::Timeout {
+                            dispatch: Dispatch::Sent,
+                            waited: Waited::Answer,
+                        });
                     }
                 }
             }
@@ -1881,6 +1916,7 @@ impl Page {
         } else {
             Err(BrowserError::Timeout {
                 dispatch: Dispatch::NotSent,
+                waited: Waited::Condition,
             })
         }
     }
@@ -1917,7 +1953,8 @@ impl Page {
                 "function (condition, timeout) { return __a2m.until(condition, timeout); }",
                 || {
                     let left = if page_waits {
-                        u64::try_from(deadline.remaining().as_millis()).unwrap_or(u64::MAX)
+                        u64::try_from(page_wait(deadline.remaining()).as_millis())
+                            .unwrap_or(u64::MAX)
                     } else {
                         0
                     };
@@ -2576,6 +2613,7 @@ impl Page {
             }),
             Err(_) => Err(BrowserError::Timeout {
                 dispatch: Dispatch::Sent,
+                waited: Waited::Answer,
             }),
         }
     }
@@ -2675,7 +2713,10 @@ impl Page {
                 }
                 _ = status.changed() => {}
                 () = tokio::time::sleep_until(deadline.at()) => {
-                    return Err(BrowserError::Timeout { dispatch: Dispatch::NotSent });
+                    return Err(BrowserError::Timeout {
+                        dispatch: Dispatch::NotSent,
+                        waited: Waited::Condition,
+                    });
                 }
             }
         }
@@ -3533,11 +3574,13 @@ fn credential_header(name: &str) -> bool {
 }
 
 /// A method that only looks sent no input, whatever was written to the
-/// browser on its way.
+/// browser on its way (decision 0110). A timeout keeps what it waited
+/// for, so that it never says its request was not written when it was
+/// (decision 0554).
 fn looked(error: BrowserError) -> BrowserError {
     let dispatch = Dispatch::NotSent;
     match error {
-        BrowserError::Timeout { .. } => BrowserError::Timeout { dispatch },
+        BrowserError::Timeout { waited, .. } => BrowserError::Timeout { dispatch, waited },
         BrowserError::Crashed { .. } => BrowserError::Crashed { dispatch },
         BrowserError::Disconnected { .. } => BrowserError::Disconnected { dispatch },
         BrowserError::UnexpectedDialog { .. } => BrowserError::UnexpectedDialog { dispatch },
@@ -3549,7 +3592,7 @@ fn looked(error: BrowserError) -> BrowserError {
 fn after_sent(error: BrowserError) -> BrowserError {
     let dispatch = Dispatch::Sent;
     match error {
-        BrowserError::Timeout { .. } => BrowserError::Timeout { dispatch },
+        BrowserError::Timeout { waited, .. } => BrowserError::Timeout { dispatch, waited },
         BrowserError::Crashed { .. } => BrowserError::Crashed { dispatch },
         BrowserError::Disconnected { .. } => BrowserError::Disconnected { dispatch },
         BrowserError::UnexpectedDialog { .. } => BrowserError::UnexpectedDialog { dispatch },
@@ -3767,7 +3810,10 @@ pub(crate) async fn open_page(
     let deadline = Deadline::after(settings.call_deadline);
     let lost = |error: ClientError| match error {
         ClientError::Closed { dispatch, .. } => BrowserError::Disconnected { dispatch },
-        ClientError::Timeout { dispatch } => BrowserError::Timeout { dispatch },
+        ClientError::Timeout { dispatch } => BrowserError::Timeout {
+            dispatch,
+            waited: Waited::of(dispatch),
+        },
         ClientError::Protocol { message, .. } => {
             BrowserError::Unexpected(shown(shared.redact.as_ref(), &message))
         }
@@ -4704,6 +4750,89 @@ impl ObserveTab {
 mod tests {
     use super::*;
     use crate::protocol::PausedRequest;
+
+    #[test]
+    fn a_page_stops_waiting_for_a_condition_in_time_to_say_so() {
+        assert_eq!(
+            page_wait(Duration::from_millis(300)),
+            Duration::from_millis(150)
+        );
+        assert_eq!(page_wait(Duration::from_secs(2)), Duration::from_secs(1));
+        assert_eq!(page_wait(Duration::from_secs(30)), Duration::from_secs(29));
+        assert_eq!(page_wait(Duration::ZERO), Duration::ZERO);
+    }
+
+    #[test]
+    fn a_look_that_times_out_says_what_it_waited_for_and_that_it_sent_no_input() {
+        // Before decision 0554 a look's timeout said only `NotSent`, and its
+        // failure that the deadline passed before the request was sent to
+        // the browser, even when the browser had the request and gave no
+        // answer.
+        for (from, waited, said) in [
+            (
+                Dispatch::NotSent,
+                Waited::Unwritten,
+                "The deadline passed before the request was sent to the browser.",
+            ),
+            (
+                Dispatch::Sent,
+                Waited::Answer,
+                "The browser did not answer by the deadline. Nothing that changes the page was sent.",
+            ),
+            (
+                Dispatch::Unknown,
+                Waited::Unknown,
+                "The deadline passed while the request was being written to the browser. Nothing that changes the page was sent.",
+            ),
+        ] {
+            // What a call on the tab gives when its deadline passes.
+            let ended = BrowserError::Timeout {
+                dispatch: from,
+                waited: Waited::of(from),
+            };
+            let looked = looked(ended);
+            // Whatever reached the browser, a look sent no input: its
+            // retry and its doubt are as they were (decision 0110).
+            assert_eq!(
+                looked,
+                BrowserError::Timeout {
+                    dispatch: Dispatch::NotSent,
+                    waited,
+                }
+            );
+            let failure = looked.failure().unwrap();
+            assert_eq!(failure.class(), a2m_core::FailureClass::Transient);
+            assert_eq!(failure.code(), &crate::codes::TIMEOUT);
+            assert_eq!(failure.message(), said);
+        }
+        // A call refused because the tab hung was never written to it; one
+        // in flight when the tab was found hung had been.
+        for (dispatch, waited) in [
+            (Dispatch::NotSent, Waited::Hung),
+            (Dispatch::Sent, Waited::Answer),
+        ] {
+            let refused = Page::interrupted(Status::Hung, true, dispatch).unwrap();
+            assert_eq!(
+                looked(refused),
+                BrowserError::Timeout {
+                    dispatch: Dispatch::NotSent,
+                    waited,
+                }
+            );
+        }
+        // An act's timeout after its input was sent is the crate above's
+        // to class, and keeps what it waited for.
+        let after = after_sent(BrowserError::Timeout {
+            dispatch: Dispatch::NotSent,
+            waited: Waited::Answer,
+        });
+        assert_eq!(after.dispatch(), Dispatch::Sent);
+        assert!(after.failure().is_none());
+        assert_eq!(
+            after.to_string(),
+            "the deadline passed; the request was sent"
+        );
+    }
 
     fn held(
         address: &str,
