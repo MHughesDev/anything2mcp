@@ -111,6 +111,15 @@ pub(crate) fn run_output() -> JsonSchema {
         .optional("earlier_run", JsonSchema::bool())
 }
 
+/// What a removal returns beside what it names: whether anything was
+/// removed, and the lines a person read of what it affected (decision
+/// 0535).
+fn removed_output() -> JsonSchema {
+    JsonSchema::object()
+        .required("removed", JsonSchema::bool())
+        .required("affected", list_of(text()))
+}
+
 /// A published version, as `version.publish` returns it.
 fn published() -> JsonSchema {
     JsonSchema::object()
@@ -726,6 +735,16 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .output(JsonSchema::object()
                 .required("targets", list_of(any_map())))
             .done(),
+        act("target.remove", "Remove a target: its folder of drafts from the project, and, where it has published versions, its place among the published targets, so that none of its tools is served; the versions stay in the store as records. Where it has published versions, a person's act, shown what it stops first.", BUILDER, No, "5", Change)
+            .pos("target", TEXT, TARGET)
+            .writes()
+            .person(PersonNeed::PresenceWhenLoosening)
+            .output(removed_output()
+                .required("target", text())
+                .required("folder_removed", JsonSchema::bool())
+                .required("unpublished", list_of(text())))
+            .example(r#"{"target": "example"}"#)
+            .done(),
         act("auth.detect", "The sign-in method of a surface, with evidence, and a recommended identity kind. Read only.", BUILDER, Build, "2", Observe)
             .pos("target", TEXT, TARGET)
             .opt("surface", TEXT, "The surface to look at.")
@@ -1282,6 +1301,14 @@ pub(crate) fn definitions() -> Vec<ActionDef> {
             .output(JsonSchema::object()
                 .required("name", text())
                 .required("stored", JsonSchema::bool()))
+            .done(),
+        act("secret.remove", "Remove the secret stored under a name for the caller's person. Where a target's sign-in names it, in a published version or in the drafts, a person's act, shown which first. Nothing reads it back.", ADMIN, No, "2", Change)
+            .pos("name", TEXT, "The name the secret is stored under, as `secret.set` was given it, such as `example/service/password`.")
+            .writes()
+            .person(PersonNeed::PresenceWhenLoosening)
+            .output(removed_output()
+                .required("name", text()))
+            .example(r#"{"name": "example/service/password"}"#)
             .done(),
         act("secret.request", "Ask the caller's person to type a named secret on the engine's own page, where it is sealed in the vault for them alone. Takes no value, and answers the page's link: the secret is never shown to the program that asked.", BUILDER, Build, "5", Change)
             .pos("target", TEXT, TARGET)

@@ -18,6 +18,7 @@ mod promote;
 mod provider;
 mod reach;
 mod ready;
+mod removals;
 mod repairs;
 mod scout;
 pub(crate) mod scout_report;
@@ -111,6 +112,7 @@ pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
         "target.wrap" => wrap::target_wrap,
         "target.add" => build::target_add,
         "target.list" => drafts::target_list,
+        "target.remove" => removals::target_remove,
         "target.status" => drafts::target_status,
         "draft.read" => drafts::draft_read,
         "draft.try" => tools::draft_try,
@@ -151,6 +153,7 @@ pub(crate) fn handler_for(action: &str) -> Option<HandlerFn> {
         "policy.who_can" => access::policy_who_can,
         "audit.query" => admin::audit_query,
         "secret.set" => admin::secret_set,
+        "secret.remove" => removals::secret_remove,
         "secret.request" => secrets::secret_request,
         "autonomy.grant" => autonomy::autonomy_grant,
         "autonomy.revoke" => autonomy::autonomy_revoke,

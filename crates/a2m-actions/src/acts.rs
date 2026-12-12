@@ -749,6 +749,15 @@ impl Kernel {
             let (input, details) = self.assertion_lines(input, project).await?;
             return Ok((input, details, PublishShown::default(), Vec::new()));
         }
+        if matches!(def.name.as_str(), "target.remove" | "secret.remove") {
+            // What the removal takes away that a person decides: what is
+            // published and stops being served, or which sign-ins use the
+            // secret (decision 0535). The press works it out again.
+            let details = self
+                .removal_lines(def.name.as_str(), caller, &input, project.0.as_deref())
+                .await?;
+            return Ok((input, details, PublishShown::default(), Vec::new()));
+        }
         if def.name.as_str() == "capture.start" {
             // What the person begins is shown from the capture as the
             // kernel holds it: what is watched, its bound, and what is

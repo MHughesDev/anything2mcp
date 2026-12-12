@@ -43,12 +43,14 @@ As built. The asynchronous methods of the two traits return `BoxFuture`, a boxed
 /// the operating system's store and wraps in memory; a key service wraps remotely and never
 /// releases the root.
 pub trait KeyStore: Send + Sync {
-    fn describe(&self) -> StoreDescription;          // name, and strength: os_store, key_service, passphrase, memory
+    fn describe(&self) -> StoreDescription;          // name, and strength: os_store, key_service, passphrase, host_key, memory
     /// A local back end that holds no root yet makes one here.
     fn wrap<'a>(&'a self, key: &'a KeyMaterial, bound_to: &'a Binding) -> BoxFuture<'a, Result<Wrapped, Failure>>;
     /// Never makes a root. A key that another root wrapped is `key_store_entry_missing`.
     fn unwrap<'a>(&'a self, wrapped: &'a Wrapped, bound_to: &'a Binding) -> BoxFuture<'a, Result<KeyMaterial, Failure>>;
     fn health(&self) -> BoxFuture<'_, StoreHealth>;  // ok, unreachable, or entry_missing
+    fn why_unreachable(&self) -> Option<Failure> { None }  // the failure a person acts on, where known
+    fn handed_secrets(&self) -> Vec<Secret> { Vec::new() } // registered with the redactor when the vault is made
 }
 pub struct Binding { pub key: KeyId, pub layer: Layer, pub rotation: KeyRotationNumber }
 
@@ -57,6 +59,13 @@ pub struct OsKeyStore;          // OsKeyStore::open(&InstallationName).await
 pub struct PassphraseKeyStore;  // PassphraseKeyStore::derive(PassphraseRoute, &Secret, &PassphraseSalt).await
                                 // PassphraseKeyStore::SHORTEST_PASSPHRASE is 16 bytes
                                 // PassphraseKeyStore::not_given(variable) -> Failure: input/vault_passphrase_missing
+pub struct HostKeyStore;        // HostKeyStore::derive(HostKeyRoute, &HostKey): keyed BLAKE2b, decision 0536
+                                // HostKeyStore::not_given(variable), not_enabled() -> Failure
+pub struct HostKey;             // 32 bytes, wiped, no Debug that shows them: from_hex(&Secret), from_stored(&[u8]),
+                                // from_keychain(&HostKeyEntry).await
+pub struct HostKeyEntry;        // HostKeyEntry::parse("<service>/<account>")
+pub enum HostKeyRoute { NotEnabled, Enabled }        // HostKeyRoute::of_backend(settings.text("vault.backend"))
+pub const BACKEND_HOST_KEY: &str = "host_key";
 pub struct MemoryKeyStore;      // MemoryKeyStore::new(); remove_root() stands for a reset credential store
 pub enum PassphraseRoute { NotEnabled, Enabled }     // PassphraseRoute::of_backend(settings.text("vault.backend"))
 pub const BACKEND_OS_KEY_STORE: &str = "os_keystore";
@@ -213,7 +222,7 @@ Contracts that the signatures do not show:
 | Every front door | The `Redactor`, as a `Redact`, on every result and error |
 | `a2m-actions` | A back end and `Vault::with_random` at start, with the engine's random source; `keyed_digest` and `redactor` to hand on; `seal` for `secret.set`; `health` for `doctor` and the kernel's health state; later `rotate` for `vault.rotate` |
 | `a2m-provider` | A `KeyStore` adapter for a key-service back end that a plug-in supplies, joined by `a2m-actions` |
-| `anything2mcp` | `OsKeyStore::open`, or `PassphraseKeyStore::derive` with the salt of `PassphraseSalt::load_or_create`, to build the machine's key store; `PassphraseKeyStore::not_given` when the route is chosen and no passphrase came |
+| `anything2mcp` | `OsKeyStore::open`, or `PassphraseKeyStore::derive` with the salt of `PassphraseSalt::load_or_create`, or `HostKeyStore::derive` with a `HostKey` from the start pipe or a keychain entry, to build the machine's key store; `PassphraseKeyStore::not_given` and `HostKeyStore::not_given` when a route is chosen and nothing came |
 | `a2m-actions` (settings) | `DEFAULT_BACKEND`, as the default of `vault.backend` |
 
 It calls only `a2m-core`, and through its two traits, the back end and the key records it was given.
@@ -243,6 +252,10 @@ It calls only `a2m-core`, and through its two traits, the back end and the key r
 | `input` | `vault_passphrase_missing` | The passphrase route is chosen and no passphrase was given. The next step names the environment variable and says what the passphrase is for |
 | `input` | `vault_passphrase_mismatch` | The passphrase given at start is not the one the keys were wrapped under |
 | `input` | `vault_passphrase_too_short` | The passphrase has fewer than 16 bytes. Nothing is derived from it |
+| `policy` | `vault_host_key_not_enabled` | A host key was given and `vault.backend` does not choose its route |
+| `input` | `vault_host_key_missing` | The host-key route is chosen and no key came, or the keychain entry named holds nothing |
+| `input` | `vault_host_key_malformed` | The key is not 64 hexadecimal digits (or 32 bytes in a keychain entry), or the entry's name is not `<service>/<account>`. Holds nothing of either |
+| `input` | `vault_host_key_mismatch` | The host key given is not the one the keys were wrapped under |
 | `busy` | `key_record_conflict` | A key record exists already, or changed before a rotation could replace it; nothing changed |
 | `busy` | `randomness_unavailable` | The source gave no random bytes, or gave the same bytes again, so no key or nonce was made |
 | `input` | `schema_invalid` | An owner, an item identifier, or an installation name is empty, longer than 255 bytes, or holds a control character |
@@ -290,6 +303,7 @@ A failure from this crate never names a key, a value, or a byte of either, and n
 7. Not built: `rotate`, with `vault.rotate`. Phase 9. `KeyRecords` already keeps one row per key rotation number and has `replace` for it.
 8. Done: what the safety audit of [decision 0138](../../decisions/0138-the-vault-and-the-session-keeper-after-their-safety-audit.md) found: the creation lock for the root and the salt, the passphrase floor, the redactor's stream and its further forms, the registered set without digests, and the check on a random source that repeats itself. The creation lock's Windows and macOS code is the standard library's file lock; it is type-checked from Linux and has run only on Linux.
 9. Done: the salt file as a record of the derivation, read in its old form and its new one ([decision 0438](../../decisions/0438-the-passphrase-routes-salt-file-records-the-cost-its-root-was-derived-with.md), package YL3). Raising the cost of an existing installation waits on `rotate`.
+10. Done: the host-key route ([decision 0536](../../decisions/0536-the-vault-takes-its-root-key-from-a-key-its-host-gives.md), package LW4): `HostKeyStore`, keyed BLAKE2b from 32 bytes the host gives, its root held to a value computed apart from the crate; `HostKey` from 64 digits or a keychain entry, proven against the outside crates' in-memory store (the real Keychain and Credential Manager are reached only on macOS and Windows); the key's digits registered with the redactor through `KeyStore::handed_secrets`.
 
 ## Open points
 

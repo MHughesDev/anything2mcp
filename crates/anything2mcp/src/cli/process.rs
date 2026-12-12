@@ -14,7 +14,7 @@ use a2m_policy::ToolsetName;
 use serde_json::json;
 
 use super::parse::{COMPLETION_COMMAND, Globals, Tree};
-use super::start::{self, PASSPHRASE_FROM_STDIN, STARTED_ON_DEMAND};
+use super::start::{self, HOST_KEY_FROM_STDIN, PASSPHRASE_FROM_STDIN, STARTED_ON_DEMAND};
 use super::{Finished, Host, client, project_of, render, stopped};
 use crate::engine::EngineOptions;
 use crate::local::{LocalEngine, StopAsk, StopBy, program_version, stop_word};
@@ -206,10 +206,16 @@ async fn serve(
     json: bool,
 ) -> Result<Finished, Stopped> {
     let mut passphrase_on_stdin = false;
+    let mut host_key_on_stdin = false;
     let mut on_demand = false;
     for word in rest {
-        if word == PASSPHRASE_FROM_STDIN && !passphrase_on_stdin {
+        // Standard input is read once: one of the two flags, never both.
+        if word == PASSPHRASE_FROM_STDIN && !passphrase_on_stdin && !host_key_on_stdin {
             passphrase_on_stdin = true;
+            continue;
+        }
+        if word == HOST_KEY_FROM_STDIN && !host_key_on_stdin && !passphrase_on_stdin {
+            host_key_on_stdin = true;
             continue;
         }
         // Said by the command that started this engine on demand, and by
@@ -222,7 +228,7 @@ async fn serve(
         return Err((
             malformed(
                 format!(
-                    "`{PROGRAM} serve` takes no argument but `{PASSPHRASE_FROM_STDIN}` and `{STARTED_ON_DEMAND}`, and `{}` was given.",
+                    "`{PROGRAM} serve` takes no argument but one of `{PASSPHRASE_FROM_STDIN}` and `{HOST_KEY_FROM_STDIN}`, and `{STARTED_ON_DEMAND}`, and `{}` was given.",
                     super::shown(word)
                 ),
                 format!("Run `{PROGRAM} serve`. Its settings are in the settings files."),
@@ -247,6 +253,16 @@ async fn serve(
             .map_err(|_| failed(passphrase_unreadable()))?
             .map_err(failed)?;
         environment.insert(crate::PASSPHRASE_VARIABLE.to_owned(), read);
+    }
+    if host_key_on_stdin {
+        // The host application's key comes the same way, and stays in this
+        // process's memory alone (decision 0536). Its form is the vault's
+        // to check, which names a key that is not one without showing it.
+        let read = tokio::task::spawn_blocking(read_host_key)
+            .await
+            .map_err(|_| failed(host_key_unreadable()))?
+            .map_err(failed)?;
+        environment.insert(crate::HOST_KEY_VARIABLE.to_owned(), read);
     }
     let clock = Arc::new(SystemClock::new());
     // The person surface of the options is replaced by the local engine's
@@ -362,6 +378,39 @@ fn passphrase_unreadable() -> Failure {
             "Give the passphrase on standard input, or start `{PROGRAM} serve` without the flag."
         ),
     )
+}
+
+/// The most a host key given on standard input may hold: its 64 digits and
+/// room for space around them.
+const HOST_KEY_LIMIT: u64 = 256;
+
+fn host_key_unreadable() -> Failure {
+    // Nothing of what was read is in the message.
+    Failure::new(
+        FailureClass::Input,
+        a2m_vault::codes::VAULT_HOST_KEY_MISSING,
+        format!(
+            "`{HOST_KEY_FROM_STDIN}` was given, and standard input did not hold a key: text of at most {HOST_KEY_LIMIT} bytes."
+        ),
+        format!(
+            "Write the key, 64 hexadecimal digits, on standard input and close it, or start `{PROGRAM} serve` without the flag."
+        ),
+    )
+}
+
+/// The host application's key, read from standard input to its end. The
+/// text is checked by the vault, not here.
+fn read_host_key() -> Result<String, Failure> {
+    use std::io::Read;
+    let mut text = String::new();
+    let read = std::io::stdin()
+        .lock()
+        .take(HOST_KEY_LIMIT + 1)
+        .read_to_string(&mut text);
+    if read.is_err() || text.len() as u64 > HOST_KEY_LIMIT || text.trim().is_empty() {
+        return Err(host_key_unreadable());
+    }
+    Ok(text)
 }
 
 /// The vault's passphrase, read from standard input to its end, without

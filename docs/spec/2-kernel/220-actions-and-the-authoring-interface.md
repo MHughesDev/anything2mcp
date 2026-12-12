@@ -140,6 +140,8 @@ my-targets/
 
 Files in the project are drafts. `version.publish` copies them into the store as an immutable, hashed version: one compiled target ([section 206](206-the-compiler-and-the-compiled-target.md)); a person publishes, never an agent. Normal callers run only published versions. `draft.try` and `test.run` run drafts, inside the sandbox, where writes go only to declared test records.
 
+`target.remove` removes a target: its folder of drafts in the project, and, where it has published versions, its place among the published targets, so that none of its tools is served. The versions stay in the store as records, and publishing again serves the target again. Removing drafts that were never published is any builder's, an agent included; taking a published target out of service also needs the role `publisher` and is a person's act, shown which version is in force and which tools stop. Each removal is in the audit log before anything is taken away and again once it was read back ([decision 0535](../../decisions/0535-a-target-and-a-stored-secret-are-removed-through-the-registry.md)).
+
 ## The build loop as a visible state
 
 Each target has a build state, and `target.status` (the `status` shortcut) reports it with the next action:

@@ -209,10 +209,15 @@ pub struct Machine {
     pub key_store: Option<Arc<dyn KeyStore>>,
     pub place: StorePlace,
     passphrase: Option<String>,
+    host_key: Option<String>,
 }
 
 /// A made-up passphrase for the vault of a test machine.
 pub const PASSPHRASE: &str = "secret-for-tests-vault-passphrase";
+
+/// A made-up key of 32 bytes, as a host application gives it to the vault
+/// (decision 0536): 64 hexadecimal digits.
+pub const HOST_KEY: &str = "5ec7e7f0a2b14c3d9e8f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5";
 
 impl Machine {
     /// A machine whose project holds the target files of `project`, with
@@ -233,6 +238,7 @@ impl Machine {
             key_store: Some(Arc::new(MemoryKeyStore::new())),
             place: StorePlace::Memory,
             passphrase: None,
+            host_key: None,
         }
     }
 
@@ -261,6 +267,24 @@ impl Machine {
         self
     }
 
+    /// The same machine with the vault's root key from a key the host
+    /// application gives (decision 0536): the installation's settings file
+    /// chooses the route, and the environment of the command that starts
+    /// the engine holds the key.
+    pub fn with_host_key(mut self) -> Self {
+        let installation = Paths::under(self.home.path()).installation_config;
+        std::fs::create_dir_all(&installation).unwrap();
+        std::fs::write(
+            installation.join("settings.toml"),
+            "[vault]\nbackend = \"host_key\"\n",
+        )
+        .unwrap();
+        self.place = StorePlace::Disk;
+        self.key_store = None;
+        self.host_key = Some(HOST_KEY.to_owned());
+        self
+    }
+
     /// The same machine as a first run finds it where the build has no key
     /// store of its own (decision 0220): the store on disk, no settings
     /// file of any layer, and the passphrase in the environment. The vault
@@ -279,6 +303,7 @@ impl Machine {
             .args(args)
             .current_dir(self.project.path())
             .env_remove(anything2mcp::PASSPHRASE_VARIABLE)
+            .env_remove(anything2mcp::HOST_KEY_VARIABLE)
             .envs(self.environment())
             // A command runs the engine inside itself, as before start on
             // demand: a test that wants an engine started removes this.
@@ -296,6 +321,9 @@ impl Machine {
                 anything2mcp::PASSPHRASE_VARIABLE.to_owned(),
                 passphrase.clone(),
             );
+        }
+        if let Some(key) = &self.host_key {
+            environment.insert(anything2mcp::HOST_KEY_VARIABLE.to_owned(), key.clone());
         }
         environment
     }

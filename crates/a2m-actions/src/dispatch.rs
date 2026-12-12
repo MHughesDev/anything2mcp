@@ -1335,6 +1335,10 @@ fn loosens(def: &ActionDef, input: &Map<String, Json>) -> bool {
         // compiled: the handler asks, as a person's act, when it does
         // (decision 0189).
         "binding.promote" => false,
+        // Whether a removal takes away what a person published, or what a
+        // sign-in uses, is known only from the store and the project: the
+        // handler asks, as a person's act, when it does (decision 0535).
+        "target.remove" | "secret.remove" => false,
         _ => true,
     }
 }

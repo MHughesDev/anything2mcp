@@ -785,7 +785,8 @@ async fn start_engine(
     }
 }
 
-/// Takes the vault's passphrase out of this process's environment, once
+/// Takes the vault's passphrase and host key out of this process's
+/// environment, once
 /// the host has copied it, so that nothing this process starts can inherit
 /// it, whatever a target lists to pass on.
 ///
@@ -802,6 +803,9 @@ unsafe fn forget_passphrase() {
     // function's contract); with one thread nothing reads the environment
     // while it changes.
     unsafe { std::env::remove_var(crate::PASSPHRASE_VARIABLE) };
+    // SAFETY: as above. The host application's key for the vault goes the
+    // same way (decision 0536).
+    unsafe { std::env::remove_var(crate::HOST_KEY_VARIABLE) };
 }
 
 /// What the program writes when a thread panics: where, never the

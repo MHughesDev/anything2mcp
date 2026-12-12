@@ -178,6 +178,9 @@ a2m_core::failure_codes! {
     VERSION_MOVED = Stale, "version_moved",
         meaning "`version.rollback` made its version current and stored that, and when it read the store back another version was current: a publish or a rollback came between.",
         next "Call `target.status` to see which version is current, and roll back again if it is not the one wanted.";
+    REMOVAL_UNDONE = Stale, "removal_undone",
+        meaning "`target.remove` or `secret.remove` removed what it names, and when it read the store and the project back they held it again: a publish, a write of the target's folder, or a `secret.set` of the name came between (decision 0535).",
+        next "Call `target.list`, or look at the secret's name, to see where it stands, and remove it again if it is still wanted gone.";
 }
 
 pub(crate) fn stale(
