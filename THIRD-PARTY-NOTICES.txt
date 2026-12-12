@@ -5,7 +5,7 @@ third-party Rust crates below, as Cargo.lock fixes them, on one or more of the e
 release builds. Each crate's licence text follows the list, once for every distinct text, under
 the crates that carry it. Written by tools/notices.py from Cargo.lock; do not edit by hand.
 
-Crates: 189. Distinct licence texts: 146.
+Crates: 191. Distinct licence texts: 146.
 
 ==============================================================================
 CRATES  (name version  |  licence  |  repository)
@@ -141,7 +141,6 @@ socket2 0.6.5  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/socket2
 stable_deref_trait 1.2.1  |  MIT OR Apache-2.0  |  https://github.com/storyyeller/stable_deref_trait
 static_assertions 1.1.0  |  MIT OR Apache-2.0  |  https://github.com/nvzqz/static-assertions-rs
 subtle 2.6.1  |  BSD-3-Clause  |  https://github.com/dalek-cryptography/subtle
-syn 2.0.119  |  MIT OR Apache-2.0  |  https://github.com/dtolnay/syn
 syn 3.0.10  |  MIT OR Apache-2.0  |  https://github.com/dtolnay/syn
 sync_wrapper 1.0.2  |  Apache-2.0  |  https://github.com/Actyx/sync_wrapper
 synstructure 0.14.0  |  MIT  |  https://github.com/mystor/synstructure
@@ -173,19 +172,22 @@ utf_types 1.0.0  |  Apache-2.0 OR MIT  |  https://github.com/hsivonen/utf_types
 uuid 1.29.3  |  Apache-2.0 OR MIT  |  https://github.com/uuid-rs/uuid
 want 0.3.2  |  MIT  |  https://github.com/seanmonstar/want
 webpki-roots 1.0.12  |  CDLA-Permissive-2.0  |  https://github.com/rustls/webpki-roots
-windows 0.62.2  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
-windows-collections 0.3.2  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
-windows-core 0.62.2  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
-windows-future 0.3.2  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-collections 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-core 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-future 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-link 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows-link 0.2.1  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows-native-keyring-store 1.1.0  |  MIT OR Apache-2.0  |  https://github.com/open-source-cooperative/windows-native-keyring-store.git
-windows-numerics 0.3.1  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
-windows-result 0.4.1  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
-windows-strings 0.5.1  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-numerics 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-reference 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-result 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-strings 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows-sys 0.52.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows-sys 0.61.2  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows-targets 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
-windows-threading 0.2.1  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-threading 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows-time 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows_aarch64_msvc 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 winnow 1.0.5  |  MIT  |  https://github.com/winnow-rs/winnow
 writeable 0.6.4  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
@@ -446,7 +448,6 @@ Carried by:
   serde_core 1.0.230 (LICENSE-MIT)
   serde_json 1.0.157 (LICENSE-MIT)
   serde_path_to_error 0.1.20 (LICENSE-MIT)
-  syn 2.0.119 (LICENSE-MIT)
   syn 3.0.10 (LICENSE-MIT)
   thiserror 2.0.21 (LICENSE-MIT)
   unicode-ident 1.0.27 (LICENSE-MIT)
@@ -4530,7 +4531,6 @@ Carried by:
   serde_core 1.0.230 (LICENSE-APACHE)
   serde_json 1.0.157 (LICENSE-APACHE)
   serde_path_to_error 0.1.20 (LICENSE-APACHE)
-  syn 2.0.119 (LICENSE-APACHE)
   syn 3.0.10 (LICENSE-APACHE)
   thiserror 2.0.21 (LICENSE-APACHE)
   unicode-ident 1.0.27 (LICENSE-APACHE)
@@ -8453,18 +8453,21 @@ insights.
 
 ==============================================================================
 Carried by:
-  windows 0.62.2 (license-apache-2.0)
-  windows-collections 0.3.2 (license-apache-2.0)
-  windows-core 0.62.2 (license-apache-2.0)
-  windows-future 0.3.2 (license-apache-2.0)
+  windows 0.101.0 (license-apache-2.0)
+  windows-collections 0.101.0 (license-apache-2.0)
+  windows-core 0.101.0 (license-apache-2.0)
+  windows-future 0.101.0 (license-apache-2.0)
+  windows-link 0.101.0 (license-apache-2.0)
   windows-link 0.2.1 (license-apache-2.0)
-  windows-numerics 0.3.1 (license-apache-2.0)
-  windows-result 0.4.1 (license-apache-2.0)
-  windows-strings 0.5.1 (license-apache-2.0)
+  windows-numerics 0.101.0 (license-apache-2.0)
+  windows-reference 0.101.0 (license-apache-2.0)
+  windows-result 0.101.0 (license-apache-2.0)
+  windows-strings 0.101.0 (license-apache-2.0)
   windows-sys 0.52.0 (license-apache-2.0)
   windows-sys 0.61.2 (license-apache-2.0)
   windows-targets 0.52.6 (license-apache-2.0)
-  windows-threading 0.2.1 (license-apache-2.0)
+  windows-threading 0.101.0 (license-apache-2.0)
+  windows-time 0.101.0 (license-apache-2.0)
   windows_aarch64_msvc 0.52.6 (license-apache-2.0)
 ------------------------------------------------------------------------------
 
@@ -8673,18 +8676,21 @@ Carried by:
 
 ==============================================================================
 Carried by:
-  windows 0.62.2 (license-mit)
-  windows-collections 0.3.2 (license-mit)
-  windows-core 0.62.2 (license-mit)
-  windows-future 0.3.2 (license-mit)
+  windows 0.101.0 (license-mit)
+  windows-collections 0.101.0 (license-mit)
+  windows-core 0.101.0 (license-mit)
+  windows-future 0.101.0 (license-mit)
+  windows-link 0.101.0 (license-mit)
   windows-link 0.2.1 (license-mit)
-  windows-numerics 0.3.1 (license-mit)
-  windows-result 0.4.1 (license-mit)
-  windows-strings 0.5.1 (license-mit)
+  windows-numerics 0.101.0 (license-mit)
+  windows-reference 0.101.0 (license-mit)
+  windows-result 0.101.0 (license-mit)
+  windows-strings 0.101.0 (license-mit)
   windows-sys 0.52.0 (license-mit)
   windows-sys 0.61.2 (license-mit)
   windows-targets 0.52.6 (license-mit)
-  windows-threading 0.2.1 (license-mit)
+  windows-threading 0.101.0 (license-mit)
+  windows-time 0.101.0 (license-mit)
   windows_aarch64_msvc 0.52.6 (license-mit)
 ------------------------------------------------------------------------------
 
