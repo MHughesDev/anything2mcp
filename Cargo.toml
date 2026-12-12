@@ -180,7 +180,7 @@ zbus_polkit = { version = "7.1.0", default-features = false, features = ["tokio"
 # Windows: Windows Hello's verifier and its interop, and the operation it
 # returns. `windows` and `windows-future` move together, since the operation
 # type is `windows-future`'s; at 0.101 they link through `windows-link` 0.101,
-# beside the 0.2 that `windows-sys` 0.61 links through (decision 0551).
+# beside the 0.2 that `windows-sys` 0.61 links through (decision 0552).
 block2 = { version = "0.6.2", default-features = false, features = ["std"] }
 objc2 = { version = "0.6.5", default-features = false, features = ["std"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std"] }

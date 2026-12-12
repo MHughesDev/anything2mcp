@@ -528,4 +528,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0544 | [A discovery with no session is prepared in the discovery profile](0544-a-discovery-with-no-session-is-prepared-in-the-discovery-profile.md) | Accepted (design decision) |
 | 0545 | [The MCP door follows only a call whose answer is its run](0545-the-mcp-door-follows-only-a-call-whose-answer-is-its-run.md) | Accepted (design decision) |
 | 0546 | [A job in hand stops when the runtime that drives it ends](0546-a-job-in-hand-stops-when-the-runtime-that-drives-it-ends.md) | Accepted (design decision) |
-| 0551 | [The December dependency updates, and the Windows crates moved together](0551-the-december-dependency-updates-and-the-windows-crates-moved-together.md) | Accepted (design decision) |
+| 0552 | [The December dependency updates, and the Windows crates moved together](0552-the-december-dependency-updates-and-the-windows-crates-moved-together.md) | Accepted (design decision) |
