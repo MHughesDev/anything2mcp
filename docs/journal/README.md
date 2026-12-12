@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-12 | [The December dependency updates](2026-12-12-the-december-dependency-updates.md) | Pull request 40's eleven updates done again: `zbus_polkit` 7 and `saphyr-parser` 0.4 fixed at the root, `windows` moved with `windows-future` to 0.101 (0547), the notices regenerated |
 | 2026-12-09 | [The door waits for a discovery, and a job stops with its runtime](2026-12-09-the-door-waits-for-a-discovery-and-a-job-stops-with-its-runtime.md) | Two follow-ups of the tests under load: the MCP door follows only a call whose answer is its run (0545), and a job in hand stops when its runtime ends, with no panic (0546) |
 | 2026-12-09 | [The tests under load, and what their failures were](2026-12-09-the-tests-under-load-and-what-their-failures-were.md) | The nightly's three failures traced to a wait counted before a browser's start, actions answering from a discovery still running, and a discovery's second browser start (0543, 0544) |
 | 2026-12-09 | [Dependency advisories and the macOS permission step](2026-12-09-dependency-advisories-and-the-macos-permission-step.md) | `serde_json` past three advisories and `serde` off a yanked release; the macOS permission step stops the permission service by process and shows it in the log |
