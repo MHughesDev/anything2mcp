@@ -1362,6 +1362,49 @@ async fn a_sign_in_that_asks_for_a_code_asks_on_the_persons_own_page_and_keeps_i
     world.kernel.close(CloseReason::Asked).await;
 }
 
+/// A press of Carry out on a sign-in is carried out until the sign-in it
+/// started has ended, whatever `sessions.login_wait_minutes` says (decision
+/// 0551). The sign-in reaches its person only through that press while it
+/// is carried out (decision 0205); a sign-in in a window asks whether the
+/// person is there once its own work lets it, and with calls that wait for
+/// no sign-in, a press that ended at once left that question with nobody to
+/// answer it, and the session `absent`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_press_on_a_sign_in_lasts_until_the_sign_in_has_asked_its_person_and_ended() {
+    use super::world::LATE;
+    let prompt = TestPrompt::answering(PASSED);
+    let world = World::signing_in_late(Arc::clone(&prompt) as _, LONG).await;
+    let http = http();
+
+    let asked = asked_of(
+        &world
+            .call("session.login", json!({"target": "example"}))
+            .await,
+    );
+    let (_, once) = open(&http, &asked.link).await;
+    let mut pressed = tokio::spawn({
+        let http = http.clone();
+        async move { press_act(&http, &asked, "confirm", &once).await }
+    });
+    within("the start of the sign-in", LATE.started.notified()).await;
+    // The sign-in has not asked its person yet. Its press is still carried
+    // out: before, it was answered at once, here within a few milliseconds.
+    assert!(
+        tokio::time::timeout(Duration::from_secs(2), &mut pressed)
+            .await
+            .is_err(),
+        "the press was answered while its sign-in had not yet asked its person"
+    );
+    LATE.open.notify_one();
+    let (status, said) = within("the press", pressed).await.unwrap();
+    assert_eq!(status, StatusCode::OK, "{said}");
+    assert!(said.contains("was carried out as you, once"), "{said}");
+    let sessions = world.call("session.status", json!({})).await;
+    let shown = sessions.to_json().to_string();
+    assert!(shown.contains("\"valid\""), "{shown}");
+    world.kernel.close(CloseReason::Asked).await;
+}
+
 /// How a field of a sign-in's secret is served (decision 0489), written out
 /// here so that the page is held to the record and not to its own constant.
 const SECRET_FIELD_SERVED: &str = "type=\"text\" class=\"secret\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"";

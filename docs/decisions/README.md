@@ -532,3 +532,4 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0548 | [`long_running` says an action may take long, and only a run's answer names its `run_id`](0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md) | Accepted (design decision) |
 | 0549 | [A call tells the door the runs it waits for, and the door follows them](0549-a-call-tells-the-door-the-runs-it-waits-for-and-the-door-follows-them.md) | Accepted (design decision) |
 | 0550 | [The canary test follows its check by its run](0550-the-canary-test-follows-its-check-by-its-run.md) | Accepted (design decision) |
+| 0551 | [A press on a sign-in is carried out until the sign-in has ended](0551-a-press-on-a-sign-in-is-carried-out-until-the-sign-in-has-ended.md) | Accepted (design decision) |

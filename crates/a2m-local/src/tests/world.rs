@@ -176,11 +176,37 @@ impl World {
         Self::build(prompt, window, declare_password_sign_in, true).await
     }
 
+    /// A world whose target's surface is signed in to through the test
+    /// provider [`LATE_PROVIDER`], which asks whether its person is there
+    /// only once [`LATE`] lets it, and whose calls wait for no sign-in
+    /// (`sessions.login_wait_minutes = 0`).
+    pub(crate) async fn signing_in_late(prompt: Arc<dyn PresencePrompt>, window: Duration) -> Self {
+        let settings = Settings::load(&a2m_actions::Sources {
+            user: Some(a2m_actions::settings::SourceFile::new(
+                "settings.toml",
+                "[sessions]\nlogin_wait_minutes = 0\n",
+            )),
+            ..a2m_actions::Sources::none()
+        })
+        .unwrap();
+        Self::build_with(prompt, window, declare_late_sign_in, true, settings).await
+    }
+
     async fn build(
         prompt: Arc<dyn PresencePrompt>,
         window: Duration,
         change: fn(&mut a2m_core::CompiledTarget),
         codes: bool,
+    ) -> Self {
+        Self::build_with(prompt, window, change, codes, Settings::defaults()).await
+    }
+
+    async fn build_with(
+        prompt: Arc<dyn PresencePrompt>,
+        window: Duration,
+        change: fn(&mut a2m_core::CompiledTarget),
+        codes: bool,
+        settings: Settings,
     ) -> Self {
         let app = TestApp::start().await.unwrap();
         let (folder, paths) = home("k");
@@ -188,7 +214,7 @@ impl World {
             Arc::new(ManualClock::starting_at(Timestamp::from_unix_millis(START)));
         let user = OsUser::current().unwrap().to_string();
         let prepared = Kernel::prepare(KernelParts {
-            settings: Settings::defaults(),
+            settings,
             paths: paths.clone(),
             place: StorePlace::Memory,
             key_store: Arc::new(MemoryKeyStore::with_random(Counted::apart())),
@@ -271,7 +297,7 @@ publisher = "Example"
 kind = "pack"
 
 [points]
-auth_provider = ["example_code", "example_password"]
+auth_provider = ["example_code", "example_password", "example_late"]
 
 [effects]
 sessions = ["json_app"]
@@ -291,6 +317,7 @@ impl a2m_provider::Pack for CodePack {
         to: &mut a2m_provider::Registrar<'_>,
     ) -> Result<(), a2m_core::Failure> {
         to.auth_provider(Arc::new(CodeProvider))?;
+        to.auth_provider(Arc::new(LateProvider))?;
         to.auth_provider(Arc::new(PasswordProvider))
     }
 }
@@ -355,6 +382,118 @@ impl a2m_auth::AuthProvider for CodeProvider {
                     _ => Err(refused()),
                 },
                 _ => Err(refused()),
+            }
+        })
+    }
+
+    fn is_signed_in<'a>(
+        &'a self,
+        _material: &'a a2m_auth::Material,
+        _now: Timestamp,
+    ) -> a2m_auth::BoxFuture<'a, a2m_auth::SignedIn> {
+        Box::pin(async { a2m_auth::SignedIn::Yes { until: None } })
+    }
+
+    fn detect_expiry(&self, _sign: &a2m_auth::RawSign) -> Option<a2m_auth::ExpirySign> {
+        None
+    }
+
+    fn refresh<'a>(
+        &'a self,
+        _material: &'a a2m_auth::Material,
+        _cx: &'a a2m_auth::SignInContext<'a>,
+    ) -> a2m_auth::BoxFuture<'a, Result<a2m_auth::Material, a2m_core::Failure>> {
+        Box::pin(async {
+            Err(a2m_core::Failure::new(
+                a2m_core::FailureClass::SessionExpired,
+                a2m_auth::codes::NEEDS_LOGIN,
+                "The test provider does not renew.",
+                "Sign in again.",
+            ))
+        })
+    }
+
+    fn sign_out<'a>(
+        &'a self,
+        _material: &'a a2m_auth::Material,
+        _cx: &'a a2m_auth::SignInContext<'a>,
+    ) -> a2m_auth::BoxFuture<'a, Result<(), a2m_core::Failure>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn inject(
+        &self,
+        _material: &a2m_auth::Material,
+        _sink: &mut dyn a2m_auth::CredentialSink,
+    ) -> Result<(), a2m_core::Failure> {
+        Ok(())
+    }
+}
+
+/// The test provider whose sign-in asks whether its person is there, as a
+/// sign-in in a window does, only once a test lets it.
+pub(crate) const LATE_PROVIDER: &str = "example_late";
+
+/// When [`LateProvider`] has begun a sign-in, and when it may go on.
+pub(crate) struct LateGate {
+    /// Told once a sign-in has begun and waits.
+    pub(crate) started: tokio::sync::Notify,
+    /// Told to let the waiting sign-in ask its person.
+    pub(crate) open: tokio::sync::Notify,
+}
+
+/// The one gate of [`LateProvider`]: one test uses it.
+pub(crate) static LATE: LateGate = LateGate {
+    started: tokio::sync::Notify::const_new(),
+    open: tokio::sync::Notify::const_new(),
+};
+
+/// Signs in once its person is there, as a sign-in in a window does: it
+/// asks `PersonAsk::Notify` and takes only `Done`. It asks only once
+/// [`LATE`] opens, as a sign-in whose start takes time asks late.
+struct LateProvider;
+
+impl a2m_auth::AuthProvider for LateProvider {
+    fn name(&self) -> a2m_auth::ProviderName {
+        a2m_auth::ProviderName::fixed(LATE_PROVIDER)
+    }
+
+    fn needs(&self) -> a2m_auth::ProviderNeeds {
+        a2m_auth::ProviderNeeds {
+            person: true,
+            silent_renewal: false,
+            light_prompt: false,
+            movable: false,
+            confirms: true,
+        }
+    }
+
+    fn check(&self, _entry: &a2m_auth::AuthEntry) -> Result<(), a2m_core::Failure> {
+        Ok(())
+    }
+
+    fn sign_in<'a>(
+        &'a self,
+        cx: &'a a2m_auth::SignInContext<'a>,
+    ) -> a2m_auth::BoxFuture<'a, Result<a2m_auth::Material, a2m_core::Failure>> {
+        Box::pin(async move {
+            LATE.started.notify_one();
+            LATE.open.notified().await;
+            match cx
+                .ask_person(a2m_auth::PersonAsk::Notify {
+                    reason: a2m_auth::PersonReason::SignIn,
+                })
+                .await
+            {
+                a2m_auth::PersonAnswer::Done(_) => {
+                    Ok(a2m_auth::Material::new(self.name()).with_plain("signed_in", "yes"))
+                }
+                _ => Err(a2m_core::Failure::new(
+                    a2m_core::FailureClass::SessionExpired,
+                    a2m_auth::codes::NEEDS_LOGIN,
+                    "Nobody was there to sign in.",
+                    "Sign in again while you are at this machine.",
+                )),
             }
         })
     }
@@ -514,6 +653,16 @@ fn declare_password_sign_in(compiled_target: &mut a2m_core::CompiledTarget) {
             reference: a2m_core::CredentialRef::new(USER_REF).unwrap(),
         },
     ];
+}
+
+/// The published compiled target, with its first surface signed in to through
+/// [`LATE_PROVIDER`], probed with the read the compiled target has first.
+fn declare_late_sign_in(compiled_target: &mut a2m_core::CompiledTarget) {
+    declare_code_sign_in(compiled_target);
+    let Some(auth) = compiled_target.auth.last_mut() else {
+        unreachable!("the code sign-in was just declared");
+    };
+    auth.provider = a2m_auth::ProviderName::fixed(LATE_PROVIDER);
 }
 
 /// The published compiled target, with its first surface signed in to through

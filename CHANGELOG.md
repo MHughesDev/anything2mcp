@@ -28,6 +28,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Fixed
 
+- A sign-in in a window, or one that asks for a one-time code, no longer fails as if nobody were there when `sessions.login_wait_minutes` is 0: the person's press of Carry out now lasts until the sign-in it started has ended, at most ten minutes, so the sign-in's questions reach the person who pressed ([decision 0551](docs/decisions/0551-a-press-on-a-sign-in-is-carried-out-until-the-sign-in-has-ended.md)).
 - A browser that has answered lets the next browser start at once: a start no longer waits for another browser's context, locks, and window notice to be made ([decision 0134](docs/decisions/0134-one-browser-starts-at-a-time-and-a-silent-start-is-slow-not-foreign.md)).
 - `test.run` and `fixture.record` stop with no panic when the engine ends while their offline tests or replays run ([decision 0546](docs/decisions/0546-a-job-in-hand-stops-when-the-runtime-that-drives-it-ends.md)).
 - A discovery of a web surface that needs a sign-in starts one browser, the one its discoverers look through, while its driver is prepared, and places the person's session in none: a busy machine no longer cuts the first discoverer short while a second browser starts ([decision 0547](docs/decisions/0547-a-discovery-is-prepared-in-the-discovery-profile-with-or-without-a-session.md)).
