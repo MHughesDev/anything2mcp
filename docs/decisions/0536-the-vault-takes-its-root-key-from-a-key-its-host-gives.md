@@ -4,7 +4,7 @@
 
 **Date:** 2026-12-09
 
-**Changes:** [section 216](../spec/2-kernel/216-the-vault-and-its-keys.md) (where the root key lives) and [section 226](../spec/2-kernel/226-configuration.md) (`vault.backend`, `vault.host_key_entry`); the [roadmap](../plan/roadmap.md#a-local-service-wrapped-by-anything2mcp-issue-49) (row LW4); the [technical reference](../reference/technical-reference.md#vault-interface) and its failure codes; `deny.toml`'s note on the vault's crates.
+**Changes:** [section 216](../spec/2-kernel/216-the-vault-and-its-keys.md) (where the root key lives) and [section 226](../spec/2-kernel/226-configuration.md) (`vault.backend`, `vault.host_key_entry`); the [roadmap](../plan/roadmap.md#a-local-service-wrapped-by-anything2mcp-issue-49) (row WL4); the [technical reference](../reference/technical-reference.md#vault-interface) and its failure codes; `deny.toml`'s note on the vault's crates.
 
 ## Context
 

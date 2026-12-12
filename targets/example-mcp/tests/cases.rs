@@ -840,6 +840,71 @@ async fn http_the_connection_is_lost_after_a_write_was_committed() -> Outcome {
     Ok(())
 }
 
+#[tokio::test]
+async fn http_answers_come_as_an_event_stream_when_switched_on_and_a_cut_stream_still_commits()
+-> Outcome {
+    let stand = HttpStand::start().await?;
+    let control = stand.control();
+    control.answer_with_event_streams(true)?;
+    let mut client = HttpClient::new(&stand)?;
+    // The handshake's answer is a stream too, and names the session.
+    let message = client.message("initialize", initialize_params(HANDSHAKE_REVISION));
+    let response = client.send(&message).await?;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok()),
+        Some("text/event-stream")
+    );
+    assert!(response.headers().get("mcp-session-id").is_some());
+    client.session = Some(response.headers()["mcp-session-id"].to_str()?.to_owned());
+    let text = response.text().await?;
+    assert!(text.starts_with("id: 0\ndata:\n\n: "));
+    assert!(text.contains(HANDSHAKE_REVISION));
+    let confirmed = client
+        .send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+        .await?;
+    assert_eq!(confirmed.status(), StatusCode::ACCEPTED);
+
+    // A call: its progress, then its answer, whose lines end in CR LF.
+    let message = client.message(
+        "tools/call",
+        json!({"name": "orders_update", "arguments": update_note("Dock 7")}),
+    );
+    let text = client.send(&message).await?.text().await?;
+    let progress = text.find("notifications/progress").ok_or("no progress")?;
+    let answer = text.find("\"result\"").ok_or("no answer")?;
+    assert!(progress < answer);
+    assert!(text.ends_with("\r\n\r\n"));
+    assert_eq!(control.streamed()?, 1);
+
+    // Cut: the write is committed, the progress leaves, and the stream ends
+    // with no answer.
+    control.set_fault(Fault::once(FaultKind::CutStream).on_tool("orders_update"))?;
+    let message = client.message(
+        "tools/call",
+        json!({"name": "orders_update", "arguments": update_note("Dock 8")}),
+    );
+    let text = client.send(&message).await?.text().await?;
+    assert!(text.contains("notifications/progress"));
+    assert!(!text.contains("\"result\""));
+    assert_eq!(note_of(control, "A-100")?, "Dock 8");
+    assert_eq!(control.write_count("A-100")?, 2);
+
+    // Padding before the answer.
+    control.set_fault(Fault::once(FaultKind::PadStream { bytes: 4096 }).on_tool("orders_get"))?;
+    let message = client.message(
+        "tools/call",
+        json!({"name": "orders_get", "arguments": {"order_id": "A-100"}}),
+    );
+    let text = client.send(&message).await?.text().await?;
+    assert!(text.len() > 4096);
+    assert!(text.contains("\"result\""));
+    Ok(())
+}
+
 // ---- slow, broken, and steering answers ------------------------------------
 
 #[tokio::test]

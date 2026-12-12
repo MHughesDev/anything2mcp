@@ -42,6 +42,8 @@ surfaces:
 environment: {locale: en-US, timezone: UTC}
 ```
 
+A surface's address is in the compiled target and its digest, so moving it means publishing again. A surface whose pack can find its address at run time names what it finds it by instead, and that is what the digest covers: an `mcp` surface for a local service whose port changes names the service's discovery file and pins its key, and the port it finds there is checked and proven at every run, never compiled ([section 304](../3-packs/304-the-mcp-pack.md), [decision 0534](../../decisions/0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md)).
+
 **Operation with two bindings.** Inputs, outputs, effect, and key are defined once; each binding says how one mode does it. A line item is unique by its order and its code together, so both inputs form the key ([section 209](209-record-identity-and-dependent-records.md)). A placeholder in a path or a `reach` address takes the input of the same name.
 
 ```yaml

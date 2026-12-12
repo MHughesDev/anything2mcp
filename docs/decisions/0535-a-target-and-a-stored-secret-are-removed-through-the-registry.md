@@ -4,7 +4,7 @@
 
 **Date:** 2026-12-09
 
-**Changes:** the [action catalog](../reference/action-catalog.md) (`target.remove`, `secret.remove`); the [roadmap](../plan/roadmap.md#a-local-service-wrapped-by-anything2mcp-issue-49) (row LW3); [section 216](../spec/2-kernel/216-the-vault-and-its-keys.md), [section 220](../spec/2-kernel/220-actions-and-the-authoring-interface.md), and [section 222](../spec/2-kernel/222-front-doors-and-the-local-engine.md); the failure code `removal_undone` in the [technical reference](../reference/technical-reference.md#failure-codes).
+**Changes:** the [action catalog](../reference/action-catalog.md) (`target.remove`, `secret.remove`); the [roadmap](../plan/roadmap.md#a-local-service-wrapped-by-anything2mcp-issue-49) (row WL3); [section 216](../spec/2-kernel/216-the-vault-and-its-keys.md), [section 220](../spec/2-kernel/220-actions-and-the-authoring-interface.md), and [section 222](../spec/2-kernel/222-front-doors-and-the-local-engine.md); the failure code `removal_undone` in the [technical reference](../reference/technical-reference.md#failure-codes).
 
 ## Context
 

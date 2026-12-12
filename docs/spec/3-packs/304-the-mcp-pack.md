@@ -11,7 +11,8 @@ The pack is one crate, `a2m-pack-mcp`. It has no base crate and depends on no ot
 | Reaches | How |
 | --- | --- |
 | A local MCP server program | Started through the supervisor the pack's context scopes to the programs the published compiled target declares, by path and digest, with its arguments and an allowlisted environment ([section 204](../2-kernel/204-supervising-subsystems.md)). The program, its digest, its arguments, and its environment are fields of its `mcp` surface. On every system it speaks over its standard streams, and before every start it is held to the provider's check of who may change it, as a command program is: its file and every folder on the way closed to other users, and no shell, interpreter, batch file, or script ([decision 0250](../../decisions/0250-one-check-of-who-may-change-a-program-and-the-mcp-packs-local-server-on-windows.md)). A server a launcher runs from its installed entry file is started through a launcher of the provider's closed table of interpreter forms, in its one form, with the entry file pinned by `entry_digest`, checked before every start, and run where it lies; a package runner, which fetches code as it starts, is refused with what to do instead ([decision 0371](../../decisions/0371-the-mcp-pack-starts-a-server-through-a-launcher-with-its-installed-entry-file-pinned-where-it-lies.md)). The publish review shows such a server as a launcher, with the entry file's path and digest and a sentence that what the entry file loads, and what that starts, is not pinned ([decision 0398](../../decisions/0398-the-review-shows-a-launched-program-as-a-launcher-and-says-what-nothing-pins.md)) |
-| A remote MCP server | Over HTTP, at the address its `mcp` surface declares, with the protocol's own authorization. As built: HTTP with a bearer token, and HTTPS in a build with the feature `tls` ([decision 0157](../../decisions/0157-tls-is-switched-on-with-the-provider-stated-in-each-client.md)); the protocol's authorization flow is not built |
+| A remote MCP server | Over HTTP, at the address its `mcp` surface declares, with the protocol's own authorization. As built: HTTP with a bearer token, and HTTPS in a build with the feature `tls` ([decision 0157](../../decisions/0157-tls-is-switched-on-with-the-provider-stated-in-each-client.md)); an answer comes as JSON or as an event stream, read up to its response within `max_stream_bytes`, each message within `max_message_bytes`, and the step's deadline, with the notifications before it dropped but for the notice that the tool list changed, and a stream that ends before its response is a request whose fate is unknown ([decision 0533](../../decisions/0533-the-mcp-pack-reads-an-answer-sent-as-an-event-stream-up-to-its-response.md)); the protocol's authorization flow is not built |
+| A local MCP service whose port changes | Over HTTP, at the loopback address its discovery file names, once the program there proved it holds the key the surface pins; the compiled target names the file and the key, never the port, so a port that moves needs no new publish. The section below gives the service's side ([decision 0534](../../decisions/0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md)) |
 | A server used only to help discovery | A mapping with `purpose: discovery`, whose tools can never be bound to an operation |
 
 | Refused | Why |
@@ -25,6 +26,27 @@ The pack is one crate, `a2m-pack-mcp`. It has no base crate and depends on no ot
 | One connection shared by two identities | A user's session is theirs alone |
 | Retrying inside a step | The engine decides what is tried again |
 | A mapped tool's resources and prompts | Tools only |
+
+## A local service named by its discovery file
+
+A long-lived local MCP service picks its port when it starts, so the port is not in the target ([decision 0534](../../decisions/0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md)). The surface names the file the service writes and pins the service's Ed25519 public key:
+
+```yaml
+surfaces:
+  local_service:
+    kind: mcp
+    address: 'discovery:/home/someone/.local/state/example-service/mcp.json'
+    service_identity: "ed25519:<64 lower-case hexadecimal digits>"
+```
+
+The path is absolute, names its file directly, and is not on a network share; such a surface names no program, and only such a surface pins a key (`mcp.service_unpinned`). An environment may give the surface another `discovery:` path, never a plain address. At every prepare, before any MCP request, the driver:
+
+1. **Reads the file:** a JSON object of `version` 1, `url`, and `service_identity`, nothing else, at most 4 KiB. Missing: `service_not_running`. Anything else wrong with it: `discovery_file_unreadable`.
+2. **Takes the address only on loopback:** `url` is plain `http` to `127.0.0.1` or `[::1]`, written as an IP address, with no user part, query, or fragment; the port is 80 when none is written. Otherwise `service_address_not_loopback`.
+3. **Compares the key:** the file's `service_identity` must be the pinned one; otherwise `service_identity_changed`, which only a publish of the new key resolves.
+4. **Asks for the proof:** `GET <origin>/.well-known/anything2mcp-proof?challenge=<c>`, with `c` 32 fresh random bytes as 64 lower-case hexadecimal digits, no credential, no redirect, and no proxy. The origin is `http://`, the host as a URL writes it (`127.0.0.1`, `[::1]`), `:`, and the port, always stated. The service answers 200 with `{"signature": "<128 lower-case hexadecimal digits>"}`, at most 1 KiB: its Ed25519 signature over the UTF-8 text `anything2mcp-proof:1`, a line feed, the origin, a line feed, and `c`. Anything else, or a signature that does not check, is `service_not_proven`; nothing answering is `service_not_running`.
+
+The service's whole contract is therefore: hold an Ed25519 key pair whose public half the person pins once, write the file at the path the target names each time it starts, listen on loopback, and answer the challenge. Every failure above is unsent. The proof and the requests after it go over separate connections, so a program that takes the port in the moment between them receives that prepare's requests; the decision records it as the residual risk.
 
 `site_tools`, which calls tools a page registers in the browser, is not this pack's. It needs a tab that can act, so it is a mode of the web pack ([section 301](301-the-web-pack.md)). The two share ideas, a pinned list of tools and a typed call, and no code.
 
@@ -109,7 +131,7 @@ A definition's digest is taken over its canonical form, with SHA-256: one JSON t
 | An unmapped tool is added | `mcp_tools` | A finding. Nothing is reachable until a person maps it |
 | The server's reported version | `prepare` | A finding, and the bindings' evidence levels fall ([section 219](../2-kernel/219-the-evidence-ladder.md)); a call still runs if every pin matches |
 
-Over HTTP this build hears no notice, and with no handshake a server promises none. That is why a write is always compared with a list read for it, at the cost of one more listing for each write, and why a read may run against a pin up to `list_max_age_ms` old, 10 seconds unless set ([decision 0136](../../decisions/0136-the-mcp-pack-refuses-free-text-reads-its-list-again-before-a-write-and-passes-on-only-listed-members.md)).
+Over HTTP this build hears a notice only on the event stream of an answer, never between requests, and with no handshake a server promises none. That is why a write is always compared with a list read for it, at the cost of one more listing for each write, and why a read may run against a pin up to `list_max_age_ms` old, 10 seconds unless set ([decision 0136](../../decisions/0136-the-mcp-pack-refuses-free-text-reads-its-list-again-before-a-write-and-passes-on-only-listed-members.md)).
 
 Not built: the canary; the bindings' fall to `shadow`, and the fall in levels, since nothing lets a driver lower a binding; and the comparison of the server's version at `prepare`. `mcp_tools` reports a changed version as a finding.
 
@@ -152,6 +174,7 @@ As built, the drafter writes the mapping entry for either kind of tool, and the 
 | `mcp.environment_refused` | Error | A local server program is handed a variable of the engine's (a name that starts with `A2M_`), one that makes a program load code other than its own ([decision 0250](../../decisions/0250-one-check-of-who-may-change-a-program-and-the-mcp-packs-local-server-on-windows.md)), or one named for a credential. The driver refuses them again at run time, and the supervisor refuses the first two |
 | `mcp.free_text` | Warning at the mapping, error at a binding | A mapped tool whose entry says `free_text: true`: a reviewer found that the server runs the text it is given. The tool is never called, and a binding that uses it does not compile. The compiler sees a tool's digest and not its schema, so the driver is what refuses a one-string tool that no reviewer has cleared |
 | `mcp.untrusted_unmarked` | Error | An output of an operation bound in this mode that is or holds text, and whose field type is not marked untrusted |
+| `mcp.service_unpinned` | Error | A surface named by a discovery file that pins no key, or one in another form, whose path is not absolute, steps back, or is on a share, or that names a program; or a key on a surface not named by a discovery file |
 | `mcp.unencrypted_credentials` | Warning | A surface declares `unencrypted_credentials: accepted`: its credentials cross an unencrypted link to another machine |
 
 ## Effects and hazards
@@ -159,7 +182,7 @@ As built, the drafter writes the mapping entry for either kind of tool, and the 
 | Effect | Declared as |
 | --- | --- |
 | Starts a process | The mapped program, by path and digest |
-| Uses the network | The mapped server address |
+| Uses the network | The mapped server address; for a local service named by its discovery file, a loopback address alone |
 | Holds a session | For surfaces of kind `mcp` |
 | The upstream server's own effects | `declared` |
 
@@ -172,15 +195,20 @@ Hazards come from operations ([section 213](../2-kernel/213-effects-hazards-and-
 | `drift` | `upstream_tool_changed` | A pin does not match |
 | `drift` | `response_schema_mismatch` | A result that does not fit the pinned output schema, or that lacks a member the mapping names under `key` or `records` |
 | `rejected` | `app_validation_error` | The tool's own error result, for a call that was well formed |
-| `unknown_variant` | `unexpected_status` | A protocol error the mapping did not foresee; an answer in another revision, sent as an event stream, or that is not a response |
+| `unknown_variant` | `unexpected_status` | A protocol error the mapping did not foresee; an answer in another revision, or that is not a response; on an event stream, an event of another type, data that is not JSON, or a response to another request; an answer or a message on a stream longer than `max_message_bytes`; a stream up to its response longer than `max_stream_bytes`; a tool list of more pages than `max_tool_pages` |
 | `possible_commit` | `no_confirmation` | A write call was sent and the connection or the program was lost before its result. The contract's code: the handle raises it for a committing step whose fate is unknown |
 | `possible_commit` | `ambiguous_match` | A lookup found more than one record |
 | `session_expired` | `needs_login` | The server refused the credential |
-| `transient` | `timeout`, `connection_lost`, `upstream_unavailable` | Before a call was sent, or on a read |
+| `transient` | `timeout`, `connection_lost`, `upstream_unavailable` | Before a call was sent, or on a read; an event stream that ends before its response is `connection_lost` with its fate unknown |
 | `policy` | `not_granted` | A call to a tool that is not mapped, if one were ever attempted; the compiler refuses it first. Also an unpinned tool, a tool of a `discovery` mapping, a write tool from a step that does not commit, a tool that runs free text or whose one string no reviewer has cleared, and an address that is not among the run's destinations |
 | `input` | `arguments_invalid` | Arguments that do not fit the pinned input schema; nothing is sent |
 | `policy` | `link_not_encrypted` | A session's credential would go over plain `http` to an address that is not a loopback address, on a surface that does not accept it; nothing was sent |
 | `unknown_variant` | `certificate_untrusted`, `certificate_name_mismatch`, `certificate_expired`, `certificate_not_verified`, `tls_handshake_failed` | An `https://` surface whose certificate or handshake fails; nothing was sent. The session keeper's codes, passed on |
+| `busy` | `service_not_running` | A local service's discovery file is not there, or nothing answers at the address it names ([decision 0534](../../decisions/0534-a-local-service-is-reached-through-a-discovery-file-it-writes-and-proves-by-a-pinned-key.md)); nothing was sent |
+| `unknown_variant` | `discovery_file_unreadable` | A discovery file that cannot be read, is longer than 4 KiB, or is not the format above; nothing was sent |
+| `policy` | `service_address_not_loopback` | A discovery file names an address that is not plain `http` to `127.0.0.1` or `[::1]`; nothing was sent |
+| `drift` | `service_identity_changed` | A discovery file names another key than the pinned one; nothing was sent |
+| `policy` | `service_not_proven` | The program at a discovered address did not sign the challenge with the pinned key over the origin it was reached at; no MCP request was sent to it |
 | `input` | `tls_not_enabled`, `not_built`, `payload_unreadable` | An `https://` surface in a build without the feature `tls`; a part of this design that is not built; a compiled target compiled by another build of the pack |
 
 ## The test stand
@@ -195,6 +223,7 @@ A small MCP server at `targets/example-mcp` ([README](../../../targets/example-m
 | Text from the server reaches a caller only marked untrusted | Test-application case 27, played by the stand |
 | Discovery calls no tool | The stand counts calls during `mcp_tools` |
 | Two identities never share a connection | A test with two sessions on one server |
+| A port that moves needs no new publish, and another program at the address gets no request | The stand started as a service on one port, then another, with the same compiled target; an impostor, a relay, and a stand with no proof route each count no request |
 
 Each row is proven by a test the [crate's design](../../architecture/crates/a2m-pack-mcp.md) names.
 

@@ -148,8 +148,10 @@ impl Control {
         self.set(|settings| settings.drift.clear())
     }
 
-    /// Asks every ready stdio connection to send the notification that the
-    /// tool list changed. The HTTP form opens no stream to send it on.
+    /// Asks every ready connection to send the notification that the tool
+    /// list changed: a stdio connection at once, and an HTTP session on the
+    /// event stream of its next answer, when answers are sent as streams.
+    /// The HTTP form opens no stream of its own to send it on.
     pub fn announce_list_changed(&self) -> Result<(), HarnessError> {
         self.set(|settings| settings.announce += 1)
     }
@@ -164,7 +166,7 @@ impl Control {
     /// # Errors
     ///
     /// Returns [`HarnessError::Timeout`] if they have not been sent after
-    /// twenty seconds, which means no ready stdio connection was there.
+    /// twenty seconds, which means no ready connection was there to send them on.
     pub async fn wait_for_announcements(&self, at_least: u64) -> Result<(), HarnessError> {
         let started = Instant::now();
         loop {
@@ -224,6 +226,26 @@ impl Control {
         self.set(|settings| {
             settings.tokens.remove(token);
         })
+    }
+
+    /// Makes the HTTP form answer every request it handles with an event
+    /// stream in place of JSON: an event that primes the stream, a comment,
+    /// a progress notification before the answer to a tool call, and then
+    /// the answer. Errors refused before handling, with a status other than
+    /// 200, stay JSON.
+    pub fn answer_with_event_streams(&self, on: bool) -> Result<(), HarnessError> {
+        self.set(|settings| settings.event_stream = on)
+    }
+
+    /// How many notifications were sent on event streams before the answer
+    /// they went with.
+    pub fn streamed(&self) -> Result<u64, HarnessError> {
+        self.with(|state| state.truth.streamed)
+    }
+
+    /// How many challenges to prove the service's key the stand answered.
+    pub fn proofs(&self) -> Result<u64, HarnessError> {
+        self.with(|state| state.truth.proofs)
     }
 
     /// Forgets every HTTP session, as a server does when it restarts. The

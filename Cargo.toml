@@ -95,6 +95,11 @@ rustls-platform-verifier = "0.7.1"
 webpki-roots = "1.0.12"
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["pem", "ring"] }
+# Ed25519 for the MCP pack's proof that a local service holds the key a
+# target pins, and the system's random bytes for its challenge (decision
+# 0534); the MCP test stand signs with it. The crate rustls's provider is
+# already, at the version the tree has; licence Apache-2.0 AND ISC.
+ring = { version = "0.17.14", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 # SHA-1 only for one-time codes, whose standard (RFC 6238) uses it by default;

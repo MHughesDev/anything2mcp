@@ -426,6 +426,18 @@ impl Lowering for McpLowering {
             if surface.address == crate::mapping::LOCAL_ADDRESS {
                 return Statement::NotStated;
             }
+            // A local service named by its discovery file is reached only
+            // at a loopback address, whichever port the file names, once it
+            // proved it holds the pinned key (decision 0534).
+            if crate::service::discovery_path(surface.address).is_some() {
+                return Statement::Stated(BindingStatement {
+                    sends: Sends::Only {
+                        surface: false,
+                        addresses: vec!["http://127.0.0.1".to_owned(), "http://[::1]".to_owned()],
+                    },
+                    ..BindingStatement::default()
+                });
+            }
             return Statement::Stated(BindingStatement {
                 sends: Sends::Only {
                     surface: true,
@@ -813,10 +825,11 @@ pub(crate) enum Rule {
     UnencryptedCredentials,
     PackageRunner,
     LauncherForm,
+    ServiceUnpinned,
 }
 
 impl Rule {
-    pub(crate) const ALL: [Self; 10] = [
+    pub(crate) const ALL: [Self; 11] = [
         Self::ToolUnmapped,
         Self::ToolUnpinned,
         Self::ProgramUnpinned,
@@ -827,6 +840,7 @@ impl Rule {
         Self::UnencryptedCredentials,
         Self::PackageRunner,
         Self::LauncherForm,
+        Self::ServiceUnpinned,
     ];
 }
 
@@ -865,6 +879,7 @@ impl LintRule for Rule {
             Self::UnencryptedCredentials => names::UNENCRYPTED_CREDENTIALS,
             Self::PackageRunner => names::PACKAGE_RUNNER,
             Self::LauncherForm => names::LAUNCHER_FORM,
+            Self::ServiceUnpinned => names::SERVICE_UNPINNED,
         }
     }
 
@@ -902,6 +917,9 @@ impl LintRule for Rule {
             }
             Self::LauncherForm => {
                 "A surface that names an entry file names a launcher of the provider's table as its program, in that launcher's one form."
+            }
+            Self::ServiceUnpinned => {
+                "A surface named by a local service's discovery file gives the file's absolute path and pins the service's key, and only such a surface pins one."
             }
         }
     }
@@ -1052,6 +1070,38 @@ impl LintRule for Rule {
                         &surface.doc.at,
                         format!("The surface `{}` {why}.", surface.name),
                         "Name a launcher of the table as `program`, with the fixed arguments of its form as `launcher_args`, and the server's installed entry file as `entry`; or name a program that is itself the server and no entry file.",
+                    ))
+                })
+                .collect(),
+            Self::ServiceUnpinned => target
+                .surfaces()
+                .into_iter()
+                .filter(|surface| *surface.kind == names::SURFACE_KIND)
+                .filter_map(|surface| {
+                    let key = surface.doc.text(crate::service::SERVICE_KEY);
+                    let why = match (crate::service::discovery_path(surface.address), key) {
+                        (None, None) => return None,
+                        (None, Some(_)) => {
+                            "pins a service's key under `service_identity`, and its address is not `discovery:` and the path of a discovery file, so nothing would check the key"
+                        }
+                        (Some(path), _) if !crate::service::path_is_usable(path) => {
+                            "is named by a discovery file whose path is not absolute, steps back with `..`, or is on another machine's share"
+                        }
+                        (Some(_), None) => {
+                            "is named by a discovery file and pins no key of the service under `service_identity`"
+                        }
+                        (Some(_), Some(key)) if crate::service::ServiceKey::parse(key).is_none() => {
+                            "pins a key that is not `ed25519:` and 64 lower-case hexadecimal digits"
+                        }
+                        (Some(_), Some(_)) if surface.doc.get("program").is_some() => {
+                            "is named by a discovery file and names a local server program as well"
+                        }
+                        (Some(_), Some(_)) => return None,
+                    };
+                    Some(problem(
+                        &surface.doc.at,
+                        format!("The surface `{}` {why}.", surface.name),
+                        "Give the address as `discovery:` and the absolute path of the file the service writes, and pin the service's public key, as its discovery file names it, under `service_identity`.",
                     ))
                 })
                 .collect(),

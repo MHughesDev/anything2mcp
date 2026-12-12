@@ -18,6 +18,7 @@ use tokio::task::JoinHandle;
 
 use crate::control::Control;
 use crate::http::ENDPOINT_PATH;
+use crate::service::{Proving, ServiceKey};
 use crate::state::Backing;
 use crate::stdio::{STATE_ENV, TOKEN_ENV};
 
@@ -74,6 +75,37 @@ impl HttpStand {
     ///
     /// Returns an error if no port could be bound.
     pub async fn start() -> Result<Self, HarnessError> {
+        Self::serve(None).await
+    }
+
+    /// Starts a new stand as a local service that holds `key`: it answers a
+    /// challenge at [`crate::service::PROOF_PATH`] with the signature over
+    /// the origin it is reached at. Write its discovery file with
+    /// [`crate::service::write_discovery`] and [`HttpStand::url`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if no port could be bound.
+    pub async fn start_service(key: ServiceKey) -> Result<Self, HarnessError> {
+        Self::serve(Some(Proving { key, origin: None })).await
+    }
+
+    /// Starts a new stand that signs a challenge with `key` over `origin`
+    /// in place of its own, as a program that passes a challenge on to the
+    /// real service at `origin` and relays its answer would.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if no port could be bound.
+    pub async fn start_relay(key: ServiceKey, origin: &str) -> Result<Self, HarnessError> {
+        Self::serve(Some(Proving {
+            key,
+            origin: Some(origin.to_owned()),
+        }))
+        .await
+    }
+
+    async fn serve(proving: Option<Proving>) -> Result<Self, HarnessError> {
         let listener = TcpListener::bind(("127.0.0.1", 0))
             .await
             .map_err(HarnessError::Start)?;
@@ -83,7 +115,7 @@ impl HttpStand {
         let server = tokio::spawn(async move {
             // The task is aborted when the stand is dropped; an error here
             // shows up in the test as a failed request.
-            let _ = crate::http::serve(listener, backing).await;
+            let _ = crate::http::serve(listener, backing, proving).await;
         });
         Ok(Self {
             base: format!("http://{address}"),

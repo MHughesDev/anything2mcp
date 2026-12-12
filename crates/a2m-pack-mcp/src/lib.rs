@@ -18,9 +18,10 @@
 //! untrusted part.
 //!
 //! HTTPS needs the feature `tls`; without it an `https` upstream is refused.
-//! Not built: the protocol's authorization flow, a credential for a local
-//! server program, a local server program on Windows, and answers sent as an
-//! event stream. Each is a named failure or is named in the crate's design.
+//! Over HTTP an answer may come as JSON or as an event stream that carries
+//! notifications before it. Not built: the protocol's authorization flow, a
+//! credential for a local server program, and resuming an event stream that
+//! broke. Each is a named failure or is named in the crate's design.
 //!
 //! The product crate registers the pack with one call:
 //! `builder.add_pack(&a2m_pack_mcp::pack())`.
@@ -39,6 +40,8 @@ mod json;
 mod lower;
 mod mapping;
 mod names;
+mod service;
+mod sse;
 
 use std::sync::Arc;
 
@@ -84,7 +87,9 @@ impl Pack for McpPack {
         let names = Names::new()?;
         let limits = client::Limits {
             max_message_bytes: setting(cx, "max_message_bytes", 4 * 1024 * 1024),
+            max_stream_bytes: setting(cx, "max_stream_bytes", 64 * 1024 * 1024),
             max_tools: setting(cx, "max_tools", 500),
+            max_tool_pages: setting(cx, "max_tool_pages", 200),
             list_max_age: std::time::Duration::from_millis(
                 u64::try_from(setting(cx, "list_max_age_ms", 10_000)).unwrap_or(u64::MAX),
             ),

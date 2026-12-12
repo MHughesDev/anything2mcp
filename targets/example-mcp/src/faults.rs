@@ -69,6 +69,17 @@ pub enum FaultKind {
         /// The HTTP status to answer with.
         status: u16,
     },
+    /// Do the work, so a write is committed, open the event stream, send
+    /// what goes before the answer, and end the stream without the answer.
+    /// Applies over HTTP with event streams switched on only.
+    CutStream,
+    /// Do the work and send a notification of about this many bytes on the
+    /// event stream before the answer. Applies over HTTP with event streams
+    /// switched on only.
+    PadStream {
+        /// How many bytes of padding the notification carries.
+        bytes: usize,
+    },
 }
 
 /// One fault and the requests it applies to. A fault applies to requests,
@@ -200,6 +211,10 @@ pub struct Settings {
     pub drift: Vec<Drift>,
     /// How many times a test asked for the notification that the list changed.
     pub announce: u64,
+    /// Answer every request over HTTP with an event stream in place of
+    /// JSON, as the protocol's reference servers do by default.
+    #[serde(default)]
+    pub event_stream: bool,
 }
 
 impl Default for Settings {
@@ -215,6 +230,7 @@ impl Default for Settings {
             faults: Vec::new(),
             drift: Vec::new(),
             announce: 0,
+            event_stream: false,
         }
     }
 }

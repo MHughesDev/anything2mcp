@@ -71,7 +71,8 @@ pub(crate) fn surface_kind_spec() -> SurfaceKindSpec {
                     REVISION_NO_HANDSHAKE,
                 ]),
             )
-            .optional(UNENCRYPTED_CREDENTIALS, JsonSchema::words(&[ACCEPTED])),
+            .optional(UNENCRYPTED_CREDENTIALS, JsonSchema::words(&[ACCEPTED]))
+            .optional(crate::service::SERVICE_KEY, JsonSchema::text()),
     )
     // A door shows a person that the surface sends a credential over an
     // unencrypted link (decisions 0193 and 0194).
@@ -212,6 +213,10 @@ pub(crate) struct SurfaceFields {
     /// unencrypted link to another machine.
     #[serde(default)]
     pub unencrypted_credentials: Option<String>,
+    /// The Ed25519 key of the local service a discovery file names, as
+    /// `ed25519:` and 64 hexadecimal digits (decision 0534).
+    #[serde(default)]
+    pub service_identity: Option<String>,
 }
 
 /// Whether an address is plain `http` to an address that is not a loopback

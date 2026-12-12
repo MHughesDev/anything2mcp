@@ -1,7 +1,8 @@
 //! The HTTP form: one endpoint on loopback that takes a POSTed JSON-RPC
-//! message and answers with JSON. It opens no event stream, so a `GET` is
-//! answered with 405 and the notification that the tool list changed is sent
-//! over stdio only.
+//! message and answers with JSON, or, when a test switches it on, with an
+//! event stream that carries notifications before the answer. It opens no
+//! stream of its own, so a `GET` is answered with 405 and the notification
+//! that the tool list changed is sent over stdio only.
 
 use std::io;
 use std::pin::Pin;
@@ -10,10 +11,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll};
 use std::time::Duration;
 
+use axum::body::{Body, Bytes};
 use axum::extract::connect_info::Connected;
 use axum::extract::{ConnectInfo, State as Shared};
-use axum::http::header::{ALLOW, AUTHORIZATION, CONTENT_TYPE, WWW_AUTHENTICATE};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::header::{ALLOW, AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE, WWW_AUTHENTICATE};
+use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::serve::{IncomingStream, Listener};
@@ -22,7 +24,10 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::{TcpListener, TcpStream};
 
-use crate::protocol::{self, INVALID_REQUEST, Incoming, Outcome, PROTOCOL_VERSION_HEADER, Reply};
+use crate::protocol::{
+    self, INVALID_REQUEST, Incoming, Outcome, PROTOCOL_VERSION_HEADER, Reply, Streamed,
+};
+use crate::service::{PROOF_PATH, Proving};
 use crate::state::{Backing, Conn, Credential, State, Transport};
 
 /// The path of the MCP endpoint.
@@ -139,6 +144,8 @@ struct App {
     backing: Arc<Backing>,
     /// The scheme, host, and port the stand is reached at.
     base: Arc<str>,
+    /// The key it proves it holds, when it is started as a service.
+    proving: Option<Arc<Proving>>,
 }
 
 /// What to answer, decided while the state was held.
@@ -237,6 +244,61 @@ fn plain(status: StatusCode, message: &str) -> Response {
         .into_response()
 }
 
+/// The frames of an event stream, as a task sends them.
+struct Frames(tokio::sync::mpsc::Receiver<Bytes>);
+
+impl futures_core::Stream for Frames {
+    type Item = Result<Bytes, io::Error>;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        self.0.poll_recv(cx).map(|frame| frame.map(Ok))
+    }
+}
+
+/// One event that carries a message, its lines ended as `ending` says:
+/// servers end them with a line feed or with a carriage return and a line
+/// feed, and a client must read both.
+fn event(message: &Value, ending: &str) -> Bytes {
+    Bytes::from(format!(
+        "event: message{ending}data: {message}{ending}{ending}"
+    ))
+}
+
+/// The answer as an event stream: an event that primes the stream with an
+/// identifier and no data, a comment, the notifications, and then, after the
+/// delay, the answer, unless the stream is cut first. The stream ends there.
+fn event_stream(streamed: Streamed, message: Value, delay_ms: u64) -> Response {
+    let (sender, receiver) = tokio::sync::mpsc::channel(8);
+    tokio::spawn(async move {
+        let mut frames = vec![
+            Bytes::from_static(b"id: 0\ndata:\n\n"),
+            Bytes::from_static(b": the stand keeps the stream open\n\n"),
+        ];
+        frames.extend(streamed.before.iter().map(|note| event(note, "\n")));
+        for frame in frames {
+            if sender.send(frame).await.is_err() {
+                return;
+            }
+        }
+        if delay_ms > 0 {
+            // Not a wait for something: being late is the behavior asked for.
+            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+        }
+        if !streamed.cut {
+            let _ = sender.send(event(&message, "\r\n")).await;
+        }
+    });
+    (
+        StatusCode::OK,
+        [
+            (CONTENT_TYPE, "text/event-stream"),
+            (CACHE_CONTROL, "no-cache"),
+        ],
+        Body::from_stream(Frames(receiver)),
+    )
+        .into_response()
+}
+
 fn status(code: u16) -> StatusCode {
     StatusCode::from_u16(code).unwrap_or(StatusCode::SERVICE_UNAVAILABLE)
 }
@@ -262,25 +324,33 @@ async fn respond(answer: io::Result<Answer>, kill: &Kill) -> Response {
             new_session,
         }) => (outcome, new_session),
     };
-    if outcome.delay_ms > 0 {
+    let streamed = match (outcome.stream, &outcome.reply) {
+        (Some(streamed), Reply::Message(message)) => {
+            Some(event_stream(*streamed, message.clone(), outcome.delay_ms))
+        }
+        _ => None,
+    };
+    if streamed.is_none() && outcome.delay_ms > 0 {
         // Not a wait for something: being late is the behavior asked for.
         tokio::time::sleep(Duration::from_millis(outcome.delay_ms)).await;
     }
-    let mut response = match outcome.reply {
-        Reply::Nothing => StatusCode::ACCEPTED.into_response(),
-        Reply::Message(message) => (status(outcome.http_status), Json(message)).into_response(),
-        Reply::Raw(text) => ([(CONTENT_TYPE, "application/json")], text).into_response(),
-        Reply::Status(code) => {
-            let body: Value =
-                json!({"error": "fault", "message": "A fault was switched on for this request."});
-            (status(code), Json(body)).into_response()
-        }
-        Reply::Drop => {
-            // Every write on this connection now fails, so the server closes
-            // the socket and the answer below never leaves.
-            kill.0.store(true, Ordering::SeqCst);
-            StatusCode::OK.into_response()
-        }
+    let mut response = match (streamed, outcome.reply) {
+        (Some(response), _) => response,
+        (None, reply) => match reply {
+            Reply::Nothing => StatusCode::ACCEPTED.into_response(),
+            Reply::Message(message) => (status(outcome.http_status), Json(message)).into_response(),
+            Reply::Raw(text) => ([(CONTENT_TYPE, "application/json")], text).into_response(),
+            Reply::Status(code) => {
+                let body: Value = json!({"error": "fault", "message": "A fault was switched on for this request."});
+                (status(code), Json(body)).into_response()
+            }
+            Reply::Drop => {
+                // Every write on this connection now fails, so the server closes
+                // the socket and the answer below never leaves.
+                kill.0.store(true, Ordering::SeqCst);
+                StatusCode::OK.into_response()
+            }
+        },
     };
     if let Some(id) = new_session
         && let Ok(value) = id.parse()
@@ -327,12 +397,48 @@ async fn resource_metadata(Shared(app): Shared<App>) -> Json<Value> {
     }))
 }
 
+/// The challenge in a query, when there is exactly one.
+fn challenge(uri: &Uri) -> Option<&str> {
+    let mut found = None;
+    for pair in uri.query()?.split('&') {
+        if let Some(value) = pair.strip_prefix("challenge=") {
+            if found.is_some() {
+                return None;
+            }
+            found = Some(value);
+        }
+    }
+    found
+}
+
+/// Answers a challenge with the signature over it, as a service started
+/// with a key does. A stand started without one has no such path.
+async fn prove(Shared(app): Shared<App>, uri: Uri) -> Response {
+    let Some(proving) = &app.proving else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Some(challenge) = challenge(&uri) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let origin = proving.origin.as_deref().unwrap_or(&app.base);
+    let signature = proving.key.sign(origin, challenge);
+    if app.backing.with(|state| state.truth.proofs += 1).is_err() {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    }
+    Json(json!({"signature": signature})).into_response()
+}
+
 /// Serves a stand on the listener until the task is stopped.
-pub(crate) async fn serve(listener: TcpListener, backing: Arc<Backing>) -> io::Result<()> {
+pub(crate) async fn serve(
+    listener: TcpListener,
+    backing: Arc<Backing>,
+    proving: Option<Proving>,
+) -> io::Result<()> {
     let base = format!("http://{}", listener.local_addr()?);
     let app = App {
         backing,
         base: base.into(),
+        proving: proving.map(Arc::new),
     };
     let router = Router::new()
         .route(
@@ -341,6 +447,7 @@ pub(crate) async fn serve(listener: TcpListener, backing: Arc<Backing>) -> io::R
         )
         .route(RESOURCE_METADATA_PATH, get(resource_metadata))
         .route(RESOURCE_METADATA_ROOT_PATH, get(resource_metadata))
+        .route(PROOF_PATH, get(prove))
         .with_state(app);
     axum::serve(
         StandListener(listener),

@@ -391,6 +391,7 @@ dependencies = [
  "example-app",
  "example-mcp",
  "reqwest",
+ "ring",
  "serde",
  "serde_json",
  "tokio",
@@ -1142,7 +1143,9 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "example-app",
+ "futures-core",
  "reqwest",
+ "ring",
  "serde",
  "serde_json",
  "tokio",
