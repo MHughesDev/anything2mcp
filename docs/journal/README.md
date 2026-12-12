@@ -8,6 +8,7 @@ Newest first.
 
 | Date | Entry | In one line |
 | --- | --- | --- |
+| 2026-12-12 | [cargo-deny 2.1.5, and the open pull requests](2026-12-12-cargo-deny-two-one-five-and-the-open-pull-requests.md) | cargo-deny's action at v2.1.5 (cargo-deny 0.22.2), checked against `deny.toml` before the push; main merged into pull request 50; the Rust updates of pull request 40 redone |
 | 2026-12-09 | [The door waits for a discovery, and a job stops with its runtime](2026-12-09-the-door-waits-for-a-discovery-and-a-job-stops-with-its-runtime.md) | Two follow-ups of the tests under load: the MCP door follows only a call whose answer is its run (0545), and a job in hand stops when its runtime ends, with no panic (0546) |
 | 2026-12-09 | [The tests under load, and what their failures were](2026-12-09-the-tests-under-load-and-what-their-failures-were.md) | The nightly's three failures traced to a wait counted before a browser's start, actions answering from a discovery still running, and a discovery's second browser start (0543, 0544) |
 | 2026-12-09 | [Dependency advisories and the macOS permission step](2026-12-09-dependency-advisories-and-the-macos-permission-step.md) | `serde_json` past three advisories and `serde` off a yanked release; the macOS permission step stops the permission service by process and shows it in the log |
