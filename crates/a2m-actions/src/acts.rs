@@ -1336,6 +1336,7 @@ impl Kernel {
             presence: Some(proof),
             given,
             decided: Some((effect, Hazard::None)),
+            runs: None,
         };
         match self.run_handler(&def, call).await {
             Ok(output) => Ok((self.capped(&def, output), decided.id)),

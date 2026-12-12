@@ -781,14 +781,9 @@ impl Tree {
                 ));
             }
         }
-        if face.long_running {
+        if let Some(note) = face.follow_note {
             out.push('\n');
-            out.push_str(&wrap(
-                "",
-                "It returns a `run_id` at once; follow it with `run get`.",
-                0,
-                width,
-            ));
+            out.push_str(&wrap("", note, 0, width));
         }
         out
     }
@@ -1284,6 +1279,66 @@ mod tests {
             .collect();
         for answer in ["asked: no.", "asked: always.", "asked: when it loosens"] {
             assert!(all.contains(answer), "{answer}");
+        }
+    }
+
+    /// A long-running action's help says how its answer is followed, and
+    /// names a `run_id` only where the answer is the run: where the action
+    /// answers as `run.get` does and takes `wait_seconds`. An action that
+    /// waits for its runs and answers from what they found, or that runs
+    /// its gates, says that it may take long, and never that it answers at
+    /// once (decision 0548).
+    #[test]
+    fn a_long_running_actions_help_names_a_run_id_only_where_its_answer_is_its_run() {
+        let (registry, tree) = every_action();
+        let read = registry.find("run.get").unwrap();
+        let mut runs = Vec::new();
+        for face in command_faces(&registry) {
+            let def = registry.find(&face.action).unwrap();
+            let said = flat(&help(&tree, &[&face.noun, &face.verb]));
+            let its_run = def.output == read.output
+                && def
+                    .input
+                    .fields
+                    .iter()
+                    .any(|field| field.name == "wait_seconds");
+            assert!(!said.contains("at once;"), "{}: {said}", face.action);
+            if its_run {
+                assert!(def.long_running, "{}", face.action);
+                assert!(
+                    said.contains("returns the run with its `run_id`")
+                        && said.contains("follow a run still working with `run get`"),
+                    "{}: {said}",
+                    face.action
+                );
+                runs.push(face.action.clone());
+            } else if def.long_running {
+                assert!(said.contains("It may take long"), "{}: {said}", face.action);
+                assert!(!said.contains("`run_id`"), "{}: {said}", face.action);
+            } else {
+                assert!(
+                    !said.contains("It may take long"),
+                    "{}: {said}",
+                    face.action
+                );
+            }
+        }
+        assert_eq!(runs, ["tool.call", "run.resume"]);
+        // The actions that answer from their runs, or from what they did.
+        for action in [
+            "target.probe",
+            "auth.detect",
+            "discover.run",
+            "scout.run",
+            "capture.stop",
+            "endpoints.infer",
+            "spec.import",
+            "draft.try",
+            "test.run",
+        ] {
+            let def = registry.find(action).unwrap();
+            assert!(def.long_running, "{action}");
+            assert!(!runs.iter().any(|run| run == action), "{action}");
         }
     }
 

@@ -336,7 +336,7 @@ pub struct CatalogEntry {
     pub who: &'static str,
     /// The catalog's "Listed" column.
     pub listed: &'static str,
-    /// Whether it returns a `run_id` at once.
+    /// Whether it may take long, as [`ActionDef::long_running`] says.
     pub long_running: bool,
     /// `nothing`, `reads`, or `writes`.
     pub needs: &'static str,

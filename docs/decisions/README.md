@@ -528,4 +528,9 @@ Some numbers have no record: 0503 and 0504 were held for the builders of pull re
 | 0544 | [A discovery with no session is prepared in the discovery profile](0544-a-discovery-with-no-session-is-prepared-in-the-discovery-profile.md) | Accepted (design decision) |
 | 0545 | [The MCP door follows only a call whose answer is its run](0545-the-mcp-door-follows-only-a-call-whose-answer-is-its-run.md) | Accepted (design decision) |
 | 0546 | [A job in hand stops when the runtime that drives it ends](0546-a-job-in-hand-stops-when-the-runtime-that-drives-it-ends.md) | Accepted (design decision) |
+| 0547 | [A discovery is prepared in the discovery profile, with or without a session](0547-a-discovery-is-prepared-in-the-discovery-profile-with-or-without-a-session.md) | Accepted (design decision) |
+| 0548 | [`long_running` says an action may take long, and only a run's answer names its `run_id`](0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md) | Accepted (design decision) |
+| 0549 | [A call tells the door the runs it waits for, and the door follows them](0549-a-call-tells-the-door-the-runs-it-waits-for-and-the-door-follows-them.md) | Accepted (design decision) |
+| 0550 | [The canary test follows its check by its run](0550-the-canary-test-follows-its-check-by-its-run.md) | Accepted (design decision) |
+| 0551 | [A press on a sign-in is carried out until the sign-in has ended](0551-a-press-on-a-sign-in-is-carried-out-until-the-sign-in-has-ended.md) | Accepted (design decision) |
 | 0552 | [The December dependency updates, and the Windows crates moved together](0552-the-december-dependency-updates-and-the-windows-crates-moved-together.md) | Accepted (design decision) |

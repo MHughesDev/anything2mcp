@@ -2687,13 +2687,18 @@ pub(crate) fn tab_setup(
     // Whose browser: the session's, or the one of a surface that needs
     // no sign-in. A browser's session lives in its own profile; a
     // credential handed over to be placed cannot be, yet.
+    //
+    // A discovery looks through the profile its discoverers use, with or
+    // without a session: it looks as nobody, and its scope carries no
+    // session. The one browser it needs is started here, while the port is
+    // prepared, and not inside the time a discoverer's manifest gives one
+    // page load; and no person's state is placed in a browser that nothing
+    // of the discovery reads through (decisions 0544 and 0547).
+    let discovery = cx.posture == Posture::Discovery;
+    let lease = lease.filter(|_| !discovery);
     let mut state = None;
     let account = match lease {
-        // A discovery with no session looks through the profile its
-        // discoverers use: the one browser it needs is started here, while
-        // the port is prepared, and not inside the time a discoverer's
-        // manifest gives one page load (decision 0544).
-        None if cx.posture == Posture::Discovery => DISCOVERY.to_owned(),
+        None if discovery => DISCOVERY.to_owned(),
         None => ANONYMOUS.to_owned(),
         Some(lease) => {
             let mut sink = StatePlace::default();
