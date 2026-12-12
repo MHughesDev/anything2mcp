@@ -157,6 +157,11 @@ pub struct BrowserSettings {
     /// than its caller's limit does, so that a test can drop it there.
     #[cfg(test)]
     pub(crate) stall_after_start: Option<Arc<StallOnce>>,
+    /// This crate's own tests only: the first launch whose browser has
+    /// given its first answer says so here and then waits for ever, as a
+    /// start whose later steps are slow does.
+    #[cfg(test)]
+    pub(crate) stall_after_answer: Option<Arc<StallOnce>>,
     /// This crate's own tests only: the launch reads one byte from the
     /// program before it writes its first request. The program that stops
     /// as it starts sends that byte once it has closed the end of its pipe
@@ -166,8 +171,8 @@ pub struct BrowserSettings {
     pub(crate) hear_before_first_request: bool,
 }
 
-/// This crate's own tests only: one launch that stops after its program
-/// started, and says when it has.
+/// This crate's own tests only: one launch that stops at a point of its
+/// start, and says when it has.
 #[cfg(test)]
 #[derive(Debug, Default)]
 pub(crate) struct StallOnce {
@@ -198,6 +203,8 @@ impl Default for BrowserSettings {
             environment_for_tests: Vec::new(),
             #[cfg(test)]
             stall_after_start: None,
+            #[cfg(test)]
+            stall_after_answer: None,
             #[cfg(test)]
             hear_before_first_request: false,
         }
@@ -1278,10 +1285,12 @@ impl Browsers {
         // One start at a time in the whole process, from the start of the
         // program to its first answer. Several browsers that start cold at
         // the same moment each take many times longer than one after the
-        // other, and a start is bounded by a deadline.
-        let _one_start = STARTING.lock().await;
+        // other, and a start is bounded by a deadline. What follows the
+        // first answer, the context, the locks, and a window's notice, is
+        // this browser's own work, and no other start waits for it.
+        let one_start = STARTING.lock().await;
         #[cfg(test)]
-        let _counted = starts::Counted::begin();
+        let counted = starts::Counted::begin();
         let link = shared
             .supervisor
             .start_foreign(
@@ -1391,11 +1400,24 @@ impl Browsers {
         let product = match owned {
             Ok(product) => product,
             Err(reason) => {
+                // A start that failed holds the gate until its program is
+                // closed, so that the next start does not race its end.
                 client.close();
                 unrecorded.stop().await;
                 return Err(failed(reason));
             }
         };
+        // The browser has answered: the next start may begin.
+        #[cfg(test)]
+        drop(counted);
+        drop(one_start);
+        #[cfg(test)]
+        if let Some(stall) = &shared.settings.stall_after_answer
+            && !stall.done.swap(true, std::sync::atomic::Ordering::SeqCst)
+        {
+            stall.started.notify_one();
+            std::future::pending::<()>().await;
+        }
         // A browser that answered needs its log no more. Where the system
         // keeps an open file from being removed, the next start removes it.
         let _ = tokio::task::spawn_blocking(move || log.remove_file()).await;

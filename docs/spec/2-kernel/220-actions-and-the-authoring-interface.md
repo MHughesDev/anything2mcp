@@ -28,7 +28,7 @@ Every action is defined once, in Rust, in `a2m-actions` ([crate design](../../ar
 | Effect | A fixed effect class, or, for `tool.call`, the effect of the published tool called |
 | Lowest role | The role column of the catalog ([section 214](214-access-control-toolsets-and-tenancy.md)) |
 | Listed | Whether its MCP tool appears in the `use` or `build` toolset, or is reached through `a2m_action_run` |
-| Long-running | Whether it returns a `run_id` at once |
+| Long-running | Whether it may take long: it waits for the work it starts, its runs or its gates, before it answers, as `wait_seconds` or its own rule says, and an answer given before that work has ended says so. Only an action whose answer is its run, as `run.get` gives it, names a `run_id`, and only with `wait_seconds` 0 at once ([decision 0548](../../decisions/0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md)) |
 | Health need | Whether it can run with the engine degraded or stopped ([section 224](224-when-the-engine-itself-fails.md)) |
 | Person need | Whether the act is a person's, such as `version.publish` or a protected `config.set`, and needs proof that a person is present |
 | Handler | The kernel's own function, a provider's handler, or, for the `engine.*` actions that act on the process, the client end ([section 222](222-front-doors-and-the-local-engine.md)) |
@@ -58,7 +58,7 @@ A front door authenticates the caller and builds a request; it decides nothing. 
 3. **Health.** The action's health need against the engine's health state.
 4. **Decide.** One decision from the policy engine, recorded whether it allows or refuses. The dispatcher refuses to go on without one.
 5. **Person.** For an act that is a person's, proof of presence from the role's person surface. A caller marked as an agent never satisfies it: its ask is shown to the person on a page of the person surface, and only a press there, and the prompt it raises, carries the act out, once ([decision 0163](../../decisions/0163-a-persons-act-an-agent-asks-for-is-carried-out-on-a-page-of-the-person-surface.md)); on one machine the proof comes only from the operating system's prompt.
-6. **Run.** The handler. A long-running action is submitted to the scheduler and returns its `run_id` at once.
+6. **Run.** The handler. A long-running action submits its work to the scheduler and waits for it as its `wait_seconds` or its own rule says: `tool.call` and `run.resume`, whose answer is their run, answer with its `run_id` once it rests or ends or the wait is over; one that answers from its runs, such as `target.probe` or `scout.run`, says in its answer what has not ended ([decision 0548](../../decisions/0548-long-running-says-an-action-may-take-long-and-only-a-run-s-answer-names-its-run-id.md)).
 7. **Shape.** Every outgoing string passes the redactor. Text that came from a target is marked untrusted. The result is cut to its size cap, and says which limit cut it. A large result is kept as a blob and returned as a reference with a size and a summary. `next` is added.
 
 The response has the same structure for every face: `ok`, `action`, `result` or `error`, `warnings`, `next`, and an exit class. Each face renders it without branching on its content.

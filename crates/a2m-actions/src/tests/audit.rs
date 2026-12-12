@@ -712,6 +712,7 @@ async fn a_tool_that_is_not_the_one_the_decision_was_made_for_is_not_run() {
         presence: None,
         given: None,
         decided: Some((a2m_core::EffectClass::Read, a2m_core::Hazard::None)),
+        runs: None,
     };
     let handler = crate::handlers::handler_for("tool.call").unwrap();
     let refused = handler(&world.kernel, call).await.unwrap_err();

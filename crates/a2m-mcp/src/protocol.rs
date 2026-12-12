@@ -12,14 +12,17 @@
 //! in its `_meta`; a result of the handshake revision carries neither. A
 //! tool call whose caller asked for progress is answered as a stream: its
 //! progress, then its response. The progress of a call that starts or
-//! continues a run is what the run does, read from the run's events. Any
-//! other request is answered with one message.
+//! continues a run is what the run does, read from the run's events; that
+//! of any other call is what the runs it tells the door it waits for do.
+//! Any other request is answered with one message.
 //!
 //! This layer is this crate's own (decision 0130). It names no outside
 //! protocol library.
 
 use std::sync::Arc;
 
+use a2m_actions::RunTap;
+use a2m_core::RunId;
 use axum::http::StatusCode;
 use serde_json::{Map, Value as Json, json};
 use tokio::sync::mpsc;
@@ -313,7 +316,7 @@ async fn call(core: &Arc<Core>, asker: Asker, params: &Json, id: &Json, stateles
     route.key = key;
     let Some(token) = token else {
         // No progress was asked for: one message, when the call is done.
-        let work = whole(core, route, asker);
+        let work = whole(core, route, None, asker);
         let mut waiting = Waiting {
             core,
             answered: false,
@@ -346,10 +349,11 @@ async fn call(core: &Arc<Core>, asker: Asker, params: &Json, id: &Json, stateles
 
 /// One dispatch on a task of its own, to its end, whether or not the
 /// caller waits for it: a closed stream never tears a dispatch in the
-/// middle. The run it started is stopped with `a2m_run_cancel`.
-fn whole(core: &Arc<Core>, route: Route, asker: Asker) -> JoinHandle<Called> {
+/// middle. The run it started is stopped with `a2m_run_cancel`. Given
+/// `runs`, the call tells it each run it waits for before it answers.
+fn whole(core: &Arc<Core>, route: Route, runs: Option<RunTap>, asker: Asker) -> JoinHandle<Called> {
     let core = Arc::clone(core);
-    tokio::spawn(async move { core.call(route, &asker).await })
+    tokio::spawn(async move { core.call(route, runs, &asker).await })
 }
 
 /// The progress of one call, as it is sent: a rising count, and a sentence
@@ -434,26 +438,49 @@ async fn with_progress(
         return dispatched(finished, progress).await;
     }
     // Any other call is dispatched as it was written. One that continues a
-    // run the caller names is followed while it is waited for.
-    let mut following = match route.follows {
-        Follows::Continued(run) => core.resume_from(run, asker).await,
-        _ => None,
+    // run the caller names is followed while it is waited for, and so is
+    // each run the call starts and waits for before it answers, such as a
+    // probe's discoveries, from the moment the call tells it (decision
+    // 0549).
+    let mut following: Vec<Following> = match route.follows {
+        Follows::Continued(run) => core.resume_from(run, asker).await.into_iter().collect(),
+        _ => Vec::new(),
     };
-    let mut work = whole(core, route, asker.clone());
+    let (runs, mut told) = RunTap::new();
+    let mut known: Vec<RunId> = Vec::new();
+    let mut ended: Vec<Following> = Vec::new();
+    let mut work = whole(core, route, Some(runs), asker.clone());
     let outcome = loop {
         let notes = tokio::select! {
             () = progress.messages.closed() => return None,
             joined = &mut work => break joined.ok(),
+            Some(run) = told.recv() => of_the_call(run, &mut known, &mut following),
             notes = followed(core, &mut following, asker) => notes,
         };
         if !progress.tell_all(notes).await {
             return None;
         }
         // A run that has ended says nothing more.
-        if following.as_ref().is_some_and(Following::over) {
-            following = None;
-        }
+        let (over, going) = following.into_iter().partition(Following::over);
+        following = going;
+        ended.extend(over);
     };
+    // What the call's own runs said before it answered is told before the
+    // answer, read without a wait: a run the call no longer waits for is
+    // not waited for here either.
+    while let Ok(run) = told.try_recv() {
+        if !progress
+            .tell_all(of_the_call(run, &mut known, &mut following))
+            .await
+        {
+            return None;
+        }
+    }
+    for run in ended.iter_mut().chain(&mut following) {
+        if run.named() && !progress.tell_all(core.caught_up(run, asker).await).await {
+            return None;
+        }
+    }
     if matches!(outcome, Some(Called::Answered(_)))
         && !progress.tell("The call was answered.").await
     {
@@ -472,13 +499,37 @@ async fn dispatched<T>(work: JoinHandle<T>, progress: &Progress) -> Option<Optio
     }
 }
 
-/// The next notes of a followed run, or a wait without end when no run is
-/// followed.
-async fn followed(core: &Core, following: &mut Option<Following>, asker: &Asker) -> Vec<String> {
-    match following {
-        Some(following) => core.follow(following, asker).await,
-        None => std::future::pending().await,
+/// A run the call told it waits for: followed from its first event, once,
+/// however often it is told. The note that names it.
+fn of_the_call(run: RunId, known: &mut Vec<RunId>, following: &mut Vec<Following>) -> Vec<String> {
+    if known.contains(&run) {
+        return Vec::new();
     }
+    known.push(run);
+    following.push(Following::of_the_call(run));
+    vec![format!("The call waits for the run `{run}`.")]
+}
+
+/// The next notes of whichever followed run says something first, or a
+/// wait without end when no run is followed. Every read it does not take
+/// is dropped unfinished, which a follow allows.
+async fn followed(core: &Core, following: &mut [Following], asker: &Asker) -> Vec<String> {
+    if following.is_empty() {
+        return std::future::pending().await;
+    }
+    let mut reads: Vec<_> = following
+        .iter_mut()
+        .map(|run| Box::pin(core.follow(run, asker)))
+        .collect();
+    std::future::poll_fn(|cx| {
+        for read in &mut reads {
+            if let std::task::Poll::Ready(notes) = read.as_mut().poll(cx) {
+                return std::task::Poll::Ready(notes);
+            }
+        }
+        std::task::Poll::Pending
+    })
+    .await
 }
 
 #[cfg(test)]
