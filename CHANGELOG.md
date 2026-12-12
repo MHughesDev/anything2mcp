@@ -29,6 +29,7 @@ The design's own history is in the [decision records](docs/decisions/README.md),
 
 ### Fixed
 
+- A browser that goes silent while it starts, its pipe still open, after it answered its first request, is now `transient`/`timeout`, as a silent start already was, instead of `unknown_variant`/`browser_not_owned`; and the failure of every silent start ends with the last error lines the browser wrote in its log, redacted and cut, or says it wrote none. The log file in the browser's data directory is kept while the browser runs, and removed once the engine has ended it ([decision 0556](docs/decisions/0556-a-browser-silent-as-it-starts-is-named-with-what-it-last-wrote.md)).
 - A sign-in in a window, or one that asks for a one-time code, no longer fails as if nobody were there when `sessions.login_wait_minutes` is 0: the person's press of Carry out now lasts until the sign-in it started has ended, at most ten minutes, so the sign-in's questions reach the person who pressed ([decision 0551](docs/decisions/0551-a-press-on-a-sign-in-is-carried-out-until-the-sign-in-has-ended.md)).
 - A browser that has answered lets the next browser start at once: a start no longer waits for another browser's context, locks, and window notice to be made ([decision 0134](docs/decisions/0134-one-browser-starts-at-a-time-and-a-silent-start-is-slow-not-foreign.md)).
 - `test.run` and `fixture.record` stop with no panic when the engine ends while their offline tests or replays run ([decision 0546](docs/decisions/0546-a-job-in-hand-stops-when-the-runtime-that-drives-it-ends.md)).
