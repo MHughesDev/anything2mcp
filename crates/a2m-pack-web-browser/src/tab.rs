@@ -66,6 +66,21 @@ pub const OUTSIDE: &str = "OUTSIDE";
 const ABORTED: &str = "Aborted";
 const BLOCKED: &str = "BlockedByClient";
 
+/// The most a page's wait for a condition is cut short by, so that the
+/// page's own "not yet" reaches the engine before the engine's deadline
+/// (decision 0554). A wait shorter than twice this is cut by half.
+const REPLY_ROOM_MOST: Duration = Duration::from_secs(1);
+
+/// How long the page itself waits for a condition when the engine has
+/// `left` until its deadline. The page and the engine both ending at the
+/// one deadline would leave it to chance whether a condition that did not
+/// hold is reported as such or as a browser that did not answer; with the
+/// room kept here, a deadline that passes before the page's answer means
+/// the browser did not answer in that room.
+fn page_wait(left: Duration) -> Duration {
+    left.saturating_sub((left / 2).min(REPLY_ROOM_MOST))
+}
+
 /// The helper's source for a tab opened for these origins.
 fn helper_for(origins: &Origins) -> String {
     let list: Vec<&str> = origins.iter().collect();
@@ -1938,7 +1953,8 @@ impl Page {
                 "function (condition, timeout) { return __a2m.until(condition, timeout); }",
                 || {
                     let left = if page_waits {
-                        u64::try_from(deadline.remaining().as_millis()).unwrap_or(u64::MAX)
+                        u64::try_from(page_wait(deadline.remaining()).as_millis())
+                            .unwrap_or(u64::MAX)
                     } else {
                         0
                     };
@@ -4734,6 +4750,17 @@ impl ObserveTab {
 mod tests {
     use super::*;
     use crate::protocol::PausedRequest;
+
+    #[test]
+    fn a_page_stops_waiting_for_a_condition_in_time_to_say_so() {
+        assert_eq!(
+            page_wait(Duration::from_millis(300)),
+            Duration::from_millis(150)
+        );
+        assert_eq!(page_wait(Duration::from_secs(2)), Duration::from_secs(1));
+        assert_eq!(page_wait(Duration::from_secs(30)), Duration::from_secs(29));
+        assert_eq!(page_wait(Duration::ZERO), Duration::ZERO);
+    }
 
     #[test]
     fn a_look_that_times_out_says_what_it_waited_for_and_that_it_sent_no_input() {
