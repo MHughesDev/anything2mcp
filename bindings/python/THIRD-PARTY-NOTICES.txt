@@ -5,7 +5,7 @@ third-party Rust crates below, as Cargo.lock fixes them, on one or more of the e
 release builds. Each crate's licence text follows the list, once for every distinct text, under
 the crates that carry it. Written by tools/notices.py from Cargo.lock; do not edit by hand.
 
-Crates: 191. Distinct licence texts: 146.
+Crates: 192. Distinct licence texts: 146.
 
 ==============================================================================
 CRATES  (name version  |  licence  |  repository)
@@ -34,7 +34,7 @@ chacha20 0.10.2  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/stream-c
 chacha20poly1305 0.11.0  |  Apache-2.0 OR MIT  |  https://github.com/RustCrypto/AEADs
 cipher 0.5.2  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/traits
 cmov 0.5.4  |  Apache-2.0 OR MIT  |  https://github.com/RustCrypto/utils
-command-fds 0.3.3  |  Apache-2.0  |  https://github.com/google/command-fds/
+command-fds 0.3.4  |  Apache-2.0  |  https://github.com/google/command-fds/
 core-foundation 0.10.1  |  MIT OR Apache-2.0  |  https://github.com/servo/core-foundation-rs
 core-foundation-sys 0.8.7  |  MIT OR Apache-2.0  |  https://github.com/servo/core-foundation-rs
 cpufeatures 0.3.1  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/utils
@@ -54,7 +54,7 @@ futures-io 0.3.34  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/futures
 futures-task 0.3.34  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/futures-rs
 futures-util 0.3.34  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/futures-rs
 getrandom 0.2.17  |  MIT OR Apache-2.0  |  https://github.com/rust-random/getrandom
-getrandom 0.4.3  |  MIT OR Apache-2.0  |  https://github.com/rust-random/getrandom
+getrandom 0.4.4  |  MIT OR Apache-2.0  |  https://github.com/rust-random/getrandom
 hashbrown 0.17.1  |  MIT OR Apache-2.0  |  https://github.com/rust-lang/hashbrown
 hashlink 0.12.2  |  MIT OR Apache-2.0  |  https://github.com/djc/hashlink
 hex 0.4.3  |  MIT OR Apache-2.0  |  https://github.com/KokaKiwi/rust-hex
@@ -92,7 +92,7 @@ mime 0.3.18  |  MIT OR Apache-2.0  |  https://github.com/hyperium/mime
 miniz_oxide 0.9.1  |  MIT OR Zlib OR Apache-2.0  |  https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
 mio 1.2.5  |  MIT  |  https://github.com/tokio-rs/mio
 msft-typelib 0.2.0  |  Apache-2.0  |  https://github.com/ATRAPSLLC/msft-typelib
-nix 0.31.4  |  MIT  |  https://github.com/nix-rust/nix
+nix 0.32.0  |  MIT  |  https://github.com/nix-rust/nix
 num-traits 0.2.19  |  MIT OR Apache-2.0  |  https://github.com/rust-num/num-traits
 objc2 0.6.5  |  MIT  |  https://github.com/madsmtm/objc2
 objc2-application-services 0.3.2  |  Zlib OR Apache-2.0 OR MIT  |  https://github.com/madsmtm/objc2
@@ -100,7 +100,7 @@ objc2-core-foundation 0.3.2  |  Zlib OR Apache-2.0 OR MIT  |  https://github.com
 objc2-encode 4.1.0  |  MIT  |  https://github.com/madsmtm/objc2
 objc2-foundation 0.3.2  |  MIT  |  https://github.com/madsmtm/objc2
 objc2-local-authentication 0.3.2  |  Zlib OR Apache-2.0 OR MIT  |  https://github.com/madsmtm/objc2
-object 0.41.0  |  Apache-2.0 OR MIT  |  https://github.com/gimli-rs/object
+object 0.41.1  |  Apache-2.0 OR MIT  |  https://github.com/gimli-rs/object
 once_cell 1.21.4  |  MIT OR Apache-2.0  |  https://github.com/matklad/once_cell
 openssl-probe 0.2.2  |  MIT OR Apache-2.0  |  https://github.com/rustls/openssl-probe
 ordered-stream 0.2.0  |  MIT OR Apache-2.0  |  https://github.com/danieldg/ordered-stream
@@ -119,7 +119,7 @@ ring 0.17.14  |  Apache-2.0 AND ISC  |  https://github.com/briansmith/ring
 rusqlite 0.43.0  |  MIT  |  https://github.com/rusqlite/rusqlite
 rust_decimal 1.43.0  |  MIT  |  https://github.com/paupino/rust-decimal
 rustix 1.1.6  |  Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT  |  https://github.com/bytecodealliance/rustix
-rustls 0.23.46  |  Apache-2.0 OR ISC OR MIT  |  https://github.com/rustls/rustls
+rustls 0.23.48  |  Apache-2.0 OR ISC OR MIT  |  https://github.com/rustls/rustls
 rustls-native-certs 0.8.5  |  Apache-2.0 OR ISC OR MIT  |  https://github.com/rustls/rustls-native-certs
 rustls-pki-types 1.16.0  |  MIT OR Apache-2.0  |  https://github.com/rustls/pki-types
 rustls-platform-verifier 0.7.1  |  MIT OR Apache-2.0  |  https://github.com/rustls/rustls-platform-verifier
@@ -133,7 +133,7 @@ serde_json 1.0.157  |  MIT OR Apache-2.0  |  https://github.com/serde-rs/json
 serde_path_to_error 0.1.20  |  MIT OR Apache-2.0  |  https://github.com/dtolnay/path-to-error
 serde_spanned 1.1.3  |  MIT OR Apache-2.0  |  https://github.com/toml-rs/toml
 sha1 0.11.0  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/hashes
-sha2 0.11.1  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/hashes
+sha2 0.11.3  |  MIT OR Apache-2.0  |  https://github.com/RustCrypto/hashes
 signal-hook-registry 1.4.8  |  MIT OR Apache-2.0  |  https://github.com/vorner/signal-hook
 slab 0.4.12  |  MIT  |  https://github.com/tokio-rs/slab
 smallvec 1.16.5  |  MIT OR Apache-2.0  |  https://github.com/servo/rust-smallvec
@@ -189,6 +189,7 @@ windows-targets 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/wi
 windows-threading 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows-time 0.101.0  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 windows_aarch64_msvc 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
+windows_x86_64_msvc 0.52.6  |  MIT OR Apache-2.0  |  https://github.com/microsoft/windows-rs
 winnow 1.0.5  |  MIT  |  https://github.com/winnow-rs/winnow
 writeable 0.6.4  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
 yoke 0.8.4  |  Unicode-3.0  |  https://github.com/unicode-org/icu4x
@@ -497,7 +498,7 @@ Carried by:
   inout 0.2.6 (LICENSE-APACHE)
   poly1305 0.9.1 (LICENSE-APACHE)
   sha1 0.11.0 (LICENSE-APACHE)
-  sha2 0.11.1 (LICENSE-APACHE)
+  sha2 0.11.3 (LICENSE-APACHE)
   universal-hash 0.6.1 (LICENSE-APACHE)
 ------------------------------------------------------------------------------
 
@@ -1138,7 +1139,7 @@ Carried by:
   log 0.4.35 (LICENSE-APACHE)
   mime 0.3.18 (LICENSE-APACHE)
   num-traits 0.2.19 (LICENSE-APACHE)
-  object 0.41.0 (LICENSE-APACHE)
+  object 0.41.1 (LICENSE-APACHE)
   once_cell 1.21.4 (LICENSE-APACHE)
   openssl-probe 0.2.2 (LICENSE-APACHE)
   ordered-stream 0.2.0 (LICENSE-APACHE)
@@ -1147,7 +1148,7 @@ Carried by:
   regex-automata 0.4.19 (LICENSE-APACHE)
   regex-syntax 0.8.12 (LICENSE-APACHE)
   rustix 1.1.6 (LICENSE-APACHE)
-  rustls 0.23.46 (LICENSE-APACHE)
+  rustls 0.23.48 (LICENSE-APACHE)
   rustls-native-certs 0.8.5 (LICENSE-APACHE)
   security-framework 3.7.0 (LICENSE-APACHE)
   security-framework-sys 2.17.0 (LICENSE-APACHE)
@@ -1841,7 +1842,7 @@ DEALINGS IN THE SOFTWARE.
 ==============================================================================
 Carried by:
   cmov 0.5.4 (LICENSE-APACHE)
-  command-fds 0.3.3 (LICENSE)
+  command-fds 0.3.4 (LICENSE)
   ctutils 0.4.8 (LICENSE-APACHE)
   rustls-platform-verifier 0.7.1 (LICENSE-APACHE)
   static_assertions 1.1.0 (LICENSE-APACHE)
@@ -2886,7 +2887,7 @@ DEALINGS IN THE SOFTWARE.
 ==============================================================================
 Carried by:
   getrandom 0.2.17 (LICENSE-APACHE)
-  getrandom 0.4.3 (LICENSE-APACHE)
+  getrandom 0.4.4 (LICENSE-APACHE)
 ------------------------------------------------------------------------------
 
                               Apache License
@@ -3127,7 +3128,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 Carried by:
-  getrandom 0.4.3 (LICENSE-MIT)
+  getrandom 0.4.4 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2018-2026 The rust-random Project Developers
@@ -4020,7 +4021,7 @@ THE SOFTWARE.
 ==============================================================================
 Carried by:
   hyper-rustls 0.27.10 (LICENSE-ISC)
-  rustls 0.23.46 (LICENSE-ISC)
+  rustls 0.23.48 (LICENSE-ISC)
   rustls-native-certs 0.8.5 (LICENSE-ISC)
 ------------------------------------------------------------------------------
 
@@ -4044,7 +4045,7 @@ THIS SOFTWARE.
 ==============================================================================
 Carried by:
   hyper-rustls 0.27.10 (LICENSE-MIT)
-  rustls 0.23.46 (LICENSE-MIT)
+  rustls 0.23.48 (LICENSE-MIT)
   rustls-native-certs 0.8.5 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
@@ -5650,7 +5651,7 @@ compatible with the Apache 2.0 license.
 
 ==============================================================================
 Carried by:
-  nix 0.31.4 (LICENSE)
+  nix 0.32.0 (LICENSE)
 ------------------------------------------------------------------------------
 
 The MIT License (MIT)
@@ -5858,7 +5859,7 @@ SOFTWARE.
 
 ==============================================================================
 Carried by:
-  object 0.41.0 (LICENSE-MIT)
+  object 0.41.1 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2015 The Gimli Developers
@@ -7163,7 +7164,7 @@ SOFTWARE.
 ==============================================================================
 Carried by:
   sha1 0.11.0 (LICENSE-MIT)
-  sha2 0.11.1 (LICENSE-MIT)
+  sha2 0.11.3 (LICENSE-MIT)
 ------------------------------------------------------------------------------
 
 Copyright (c) 2016-2026 The RustCrypto Project Developers
@@ -8469,6 +8470,7 @@ Carried by:
   windows-threading 0.101.0 (license-apache-2.0)
   windows-time 0.101.0 (license-apache-2.0)
   windows_aarch64_msvc 0.52.6 (license-apache-2.0)
+  windows_x86_64_msvc 0.52.6 (license-apache-2.0)
 ------------------------------------------------------------------------------
 
                                  Apache License
@@ -8692,6 +8694,7 @@ Carried by:
   windows-threading 0.101.0 (license-mit)
   windows-time 0.101.0 (license-mit)
   windows_aarch64_msvc 0.52.6 (license-mit)
+  windows_x86_64_msvc 0.52.6 (license-mit)
 ------------------------------------------------------------------------------
 
     MIT License
