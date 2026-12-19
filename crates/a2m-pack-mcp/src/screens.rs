@@ -188,6 +188,11 @@ pub(crate) fn read_tree(root: &Json) -> Option<Vec<Node>> {
             Some(Json::Array(children)) => children.as_slice(),
             Some(_) => return None,
         };
+        // Count pending siblings too, before copying the parent role for each child.
+        let remaining = MAX_NODES - nodes.len() - 1;
+        if children.len() > remaining.saturating_sub(stack.len()) {
+            return None;
+        }
         for child in children.iter().rev() {
             stack.push((child, role.clone(), depth + 1));
         }
@@ -535,5 +540,7 @@ mod tests {
         assert!(read_tree(&deep).is_none());
         let wide = json!({"role": "list", "children": vec![json!({"role": "item"}); MAX_NODES]});
         assert!(read_tree(&wide).is_none());
+        let exact = json!({"role": "list", "children": vec![json!({"role": "item"}); MAX_NODES - 1]});
+        assert_eq!(read_tree(&exact).map(|nodes| nodes.len()), Some(MAX_NODES));
     }
 }
