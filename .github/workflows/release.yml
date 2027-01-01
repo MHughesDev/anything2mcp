@@ -303,7 +303,7 @@ jobs:
           name: pip-wheel-${{ matrix.target }}
           path: wheel
       # Pinned by commit; this is v7.1.0.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Take the binary out of the wheel, put it in the platform package, and pack it
@@ -344,7 +344,7 @@ jobs:
         with:
           persist-credentials: false
       # Pinned by commit; this is v7.1.0.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Pack the launcher
@@ -378,7 +378,7 @@ jobs:
           merge-multiple: true
           path: npm-dist
       # Pinned by commit; this is v7.1.0.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Check that the nine packed files agree, hold what they should, and install and run
@@ -666,7 +666,7 @@ jobs:
           path: npm-dist
       # Pinned by commit; this is v7.1.0. No registry-url: that would write a
       # token placeholder into .npmrc, and none is used.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Use an npm that can publish with a short-lived credential
