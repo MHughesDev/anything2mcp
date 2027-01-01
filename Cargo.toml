@@ -74,7 +74,7 @@ a2m-vault = { path = "crates/a2m-vault", version = "0.1.0" }
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
 # One SQLite for the whole workspace: the store, the data pack, and the test
 # stands all use this crate, because two crates that link SQLite cannot coexist.
-rusqlite = { version = "0.43.0", features = ["bundled"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 # The data pack's server store, behind its `postgres` feature and nowhere else
 # (decision 0168; research note 23). `runtime` is its TCP and socket connect.
 tokio-postgres = { version = "0.7.18", default-features = false, features = ["runtime"] }
@@ -130,7 +130,7 @@ windows-native-keyring-store = { version = "1.1.0", default-features = false }
 zeroize = "1.9.1"
 # The YAML parser for target files: an event parser that gives the line and
 # column of every value; a2m-files builds its own located tree (decision 0078).
-saphyr-parser = "0.4.1"
+saphyr-parser = "0.5.0"
 # Inflate for a workbook's package, the one outside crate of a2m-sources; the
 # csv, json, package, and XML readers are its own (decision 0086).
 miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
@@ -144,7 +144,7 @@ toml = { version = "1.2.1", default-features = false, features = ["std", "serde"
 toml_edit = { version = "0.25.19", default-features = false, features = ["parse", "display"] }
 command-fds = { version = "0.3.3", features = ["tokio"] }
 rustix = { version = "1.1.6", default-features = false, features = ["std", "process"] }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation"] }
 # The macOS system calls of a2m-netstate, and nothing else (decision 0243):
 # the interface list and the routing socket's table dump. Already in the
 # tree of tokio, rustix, and getrandom.
@@ -156,7 +156,7 @@ regex = { version = "1.13.1", default-features = false, features = ["std", "unic
 # The HTTP pack's reader of answers in XML (decision 0217): a streaming
 # reader with no default features, which reads no document type and fetches
 # nothing. Its one dependency, memchr, is already in the tree.
-quick-xml = { version = "0.42.0", default-features = false }
+quick-xml = { version = "0.43.0", default-features = false }
 # The command pack's reader of the plain facts of a binary (X5): the
 # headers, imports, exports, and code-signature blobs of ELF, PE, and
 # Mach-O, read from bytes and never run. Only the readers of those three
